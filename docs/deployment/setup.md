@@ -90,25 +90,20 @@ owner task. This repository does not request it.
 
 ## 4. GitHub environment (`production`)
 
-Repository variables, also read by **CDK Diff** on pull requests:
+Organization variables, also read by **CDK Diff** on pull requests:
 `AWS_REGION`, `CDK_BOOTSTRAP_QUALIFIER` (`siutindei`), `CDK_PARAM_FILE`
-(`backend/infrastructure/params/production.json`). The account id is
-the repository variable `AWS_ACCOUNT_ID`. A secret of the same name
-still wins and is masked. While the variable is used, the first step's
-settings block shows the value and later lines are masked. The job
-does not warn about it. The `diff` check passes with a warning and
-does not compare the account until that variable and `AWS_REGION` are
-both set. Once they are, it writes the diff to the job summary and
-fails on a real error. It is not a required check, so it does not
-block a merge. A Dependabot pull request can read the variable.
+(`backend/infrastructure/params/production.json`). `AWS_ACCOUNT_ID` is
+an organization secret. Workflows read `secrets.AWS_ACCOUNT_ID`. A
+variable of the same name is not read. The `diff` check passes with a
+warning and does not compare the account until that secret and
+`AWS_REGION` are both set. Once they are, it writes the diff to the
+job summary and fails on a real error. It is not a required check, so
+it does not block a merge.
 
 Environment `production` variables:
 
 | Variable | Purpose |
 | --- | --- |
-| `AWS_REGION` | Target region. Must match the existing `siutindei` bootstrap. |
-| `CDK_BOOTSTRAP_QUALIFIER` | `siutindei`. |
-| `CDK_PARAM_FILE` | `backend/infrastructure/params/production.json`. |
 | `ADMIN_WEB_DOMAIN_NAME` | `admin.<domain>`. Required. The deploy fails when this is empty. |
 | `ADMIN_WEB_CERTIFICATE_ARN` | ACM certificate in us-east-1, status ISSUED. Required. Set it as a production secret. A variable of the same name still works and the log warns until that variable is deleted. |
 | `ADMIN_GOOGLE_CLIENT_ID` | Google OAuth client id. It also appears in the browser during sign-in. |
@@ -129,8 +124,8 @@ Secrets:
 Do not put any of these values in git. Copy an email variable into the
 secret of the same name, then delete the variable. Until the secret
 exists, the deploy uses the variable, warns, and the log shows the
-value. The deploy fails only when both are empty. The account id stays
-a repository variable.
+value. The deploy fails only when both are empty. `AWS_ACCOUNT_ID` is
+an organization secret.
 
 ## Troubleshooting
 
