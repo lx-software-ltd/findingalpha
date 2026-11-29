@@ -17,6 +17,8 @@ SWITCHES: dict[str, str] = {
     "screen": "ingestEnabled",
     "backfill_monthly_stats": "ingestEnabled",
     "backtest": "ingestEnabled",
+    "monthly_rebalance": "committeeEnabled",
+    "monthly_review": "committeeEnabled",
 }
 
 Handler = Callable[..., dict[str, Any]]
@@ -140,6 +142,76 @@ def _kb_eval(event: dict[str, Any], _run: job_runs.JobRun, _context: Any = None)
     return kb_eval.run(event)
 
 
+def _budget_status(run: job_runs.JobRun, result: dict[str, Any]) -> None:
+    if result.get("status") == "stopped_budget":
+        run.status = "failed"
+        run.error_class = "stopped_budget"
+        run.error_message = "model budget exhausted"
+
+
+def _rebalance(event: dict[str, Any], run: job_runs.JobRun, context: Any = None) -> dict[str, Any]:
+    import committee
+    import screen
+
+    screened = screen.run(event, context)
+    if screened.get("status") != "done":
+        return screened
+    result = committee.run(_run_id(run), context, rebalance=True)
+    _budget_status(run, result)
+    return result
+
+
+def _review(event: dict[str, Any], run: job_runs.JobRun, context: Any = None) -> dict[str, Any]:
+    import monthly_review
+
+    return monthly_review.run(_run_id(run), context)
+
+
+def _dry_run(event: dict[str, Any], run: job_runs.JobRun, context: Any = None) -> dict[str, Any]:
+    import committee
+    import committee_runtime
+
+    if not committee_runtime.switch_on():
+        run.skip()
+        return {"ok": True, "status": "skipped_disabled"}
+    symbols = (event.get("params") or {}).get("symbols")
+    if not isinstance(symbols, list) or len(symbols) != 3:
+        return {"ok": False, "status": "failed", "error": "three symbols"}
+    result = committee.run(_run_id(run), context, symbols=list(symbols), held=[], write_thesis=False)
+    _budget_status(run, result)
+    return result
+
+
+def _committee_eval(event: dict[str, Any], run: job_runs.JobRun, context: Any = None) -> dict[str, Any]:
+    import committee_eval
+    import committee_runtime
+
+    if not committee_runtime.switch_on():
+        run.skip()
+        return {"ok": True, "status": "skipped_disabled"}
+    return committee_eval.run(_run_id(run), context)
+
+
+def _resume_committee(event: dict[str, Any], _run: job_runs.JobRun, context: Any = None) -> dict[str, Any]:
+    import committee
+    import store
+
+    params = event.get("params") if isinstance(event.get("params"), dict) else {}
+    if "runId" not in params:
+        job = str(event.get("job") or "")
+        params = (store.get(f"JOB#{job}", "STATE") or {}).get("params") or {}
+    run_id = str(params.get("runId") or "")
+    if not run_id:
+        return {"ok": False, "status": "failed", "error": "missing run"}
+    result = committee.run(run_id, context)
+    _budget_status(_run, result)
+    return result
+
+
+def _run_id(run: job_runs.JobRun) -> str:
+    return run.start.replace(":", "-")
+
+
 JOBS = {
     "noop": _noop,
     "tick": _tick,
@@ -155,6 +227,10 @@ JOBS = {
     "backtest": _backtest,
     "kb_sync_check": _kb_sync,
     "kb_eval": _kb_eval,
+    "monthly_rebalance": _rebalance,
+    "monthly_review": _review,
+    "committee_dry_run": _dry_run,
+    "committee_eval": _committee_eval,
 }
 
 
@@ -163,12 +239,16 @@ def handler_for(job: str) -> Handler | None:
     found = JOBS.get(job)
     if found is not None:
         return found
+    if job.startswith("committee-analyst-") or job.startswith("committee-debate-"):
+        return _resume_committee
     if job.startswith(ingest_jobs.FILINGS_JOB_PREFIX):
         return _filings
     return None
 
 
 def switch_for(job: str) -> str:
+    if job.startswith("committee-analyst-") or job.startswith("committee-debate-"):
+        return "committeeEnabled"
     if job.startswith(ingest_jobs.FILINGS_JOB_PREFIX) or job in {
         ingest_jobs.UNIVERSE_REFRESH_JOB,
         ingest_jobs.UNIVERSE_BUILD_JOB,

@@ -14,6 +14,98 @@ export const budgets = {
     "maxTopK": 12,
     "storageUsdPerGb": 5,
     "retrievalUsdPerThousand": 1
+  },
+  "llm": {
+    "dailyUsd": 1.0,
+    "rebalanceDayUsd": 8.0,
+    "monthlyUsd": 25.0,
+    "maxOutputTokens": {
+      "analyst": 900,
+      "bear": 900,
+      "chair": 1200,
+      "review": 2000
+    }
+  },
+  "fixed": {
+    "awsMonthlyUsd": 8,
+    "ceilingUsd": 45
+  }
+} as const;
+
+export const committee = {
+  "version": 1,
+  "appTitle": "findingalpha",
+  "appUrl": "https://github.com/lx-software-ltd/findingalpha",
+  "stages": {
+    "analystInputSize": 60,
+    "debateSize": 30
+  },
+  "temperature": 0.2,
+  "doctrineTopK": 6,
+  "doctrineQuestions": [
+    {
+      "id": "quality",
+      "query": "What makes a business structurally high quality and durable?"
+    },
+    {
+      "id": "moat",
+      "query": "How should competitive advantage be assessed?"
+    },
+    {
+      "id": "capitalAllocation",
+      "query": "How should management's capital allocation be judged?"
+    },
+    {
+      "id": "valuation",
+      "query": "How should a fair price or margin of safety be determined?"
+    },
+    {
+      "id": "balanceSheet",
+      "query": "When is a company's debt dangerous?"
+    },
+    {
+      "id": "sellDiscipline",
+      "query": "When should a position be sold?"
+    },
+    {
+      "id": "mistakes",
+      "query": "What are common errors in stock selection?"
+    }
+  ],
+  "killCriteria": [
+    {
+      "id": "roicBelow",
+      "field": "roic",
+      "op": "<",
+      "min": 0.0,
+      "max": 0.2
+    },
+    {
+      "id": "netDebtToEbitdaAbove",
+      "field": "netDebtToEbitda",
+      "op": ">",
+      "min": 2.0,
+      "max": 6.0
+    },
+    {
+      "id": "fcfMarginBelow",
+      "field": "fcfMargin",
+      "op": "<",
+      "min": -0.05,
+      "max": 0.2
+    },
+    {
+      "id": "compositeRankAbove",
+      "field": "compositeRank",
+      "op": ">",
+      "min": 100,
+      "max": 600
+    }
+  ],
+  "limits": {
+    "thesisChars": 1500,
+    "claims": 8,
+    "qualitativeKillCriteria": 3
   }
 } as const;
 
@@ -124,7 +216,7 @@ export const jobs = {
       "cron": "0 8 ? * 7#1 *",
       "timeZone": "Asia/Hong_Kong",
       "killSwitch": "CommitteeEnabled",
-      "manualRun": false,
+      "manualRun": true,
       "keyRun": true
     },
     {
@@ -133,7 +225,7 @@ export const jobs = {
       "cron": "0 10 ? * 1#1 *",
       "timeZone": "Asia/Hong_Kong",
       "killSwitch": "CommitteeEnabled",
-      "manualRun": false,
+      "manualRun": true,
       "keyRun": true
     },
     {
@@ -1114,7 +1206,7 @@ export const roadmap = {
       "title": "Investment committee",
       "plan": "docs/plans/08-investment-committee.md",
       "zone": "yellow",
-      "status": "not_started",
+      "status": "in_progress",
       "dependsOn": [
         "M06",
         "M07"
@@ -1124,57 +1216,57 @@ export const roadmap = {
         {
           "id": "M08-T01",
           "title": "Choose models (memo)",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M08-T02",
           "title": "OpenRouter client",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M08-T03",
           "title": "Budget guard",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M08-T04",
           "title": "Committee contract",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M08-T05",
           "title": "Fact sheet and doctrine pack",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M08-T06",
           "title": "Prompts",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M08-T07",
           "title": "Output schema and validation",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M08-T08",
           "title": "Orchestration",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M08-T09",
           "title": "Committee evaluation",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M08-T10",
           "title": "Monthly review",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M08-T11",
           "title": "API and dashboard",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M08-T12",

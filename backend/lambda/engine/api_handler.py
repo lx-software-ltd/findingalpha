@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 from typing import Any
 
+import committee_api
 import wire_format
 from http_common import (
     _claims,
@@ -209,6 +210,15 @@ def _run_params(name: str, event: dict[str, Any]) -> str | tuple[dict[str, Any],
     body = _request_object(event)
     if body is None:
         return "body must be a JSON object"
+    if name == "committee_dry_run":
+        symbols = body.get("symbols")
+        if (
+            not isinstance(symbols, list)
+            or len(symbols) != 3
+            or any(not isinstance(item, str) or not item.strip() for item in symbols)
+        ):
+            return "symbols must be three tickers"
+        return {"symbols": [item.strip() for item in symbols]}, None
     if name == "kb_sync_check":
         if not body:
             return {}, None
@@ -369,6 +379,12 @@ ROUTES = (
     Route("GET", "/kb/status", knowledge_base_status, "jwt", key_scope="research"),
     Route("GET", "/kb/eval/latest", knowledge_base_eval, "jwt", key_scope="research"),
     Route("POST", "/kb/sync", start_knowledge_base_sync, "jwt", key_scope="operate", key_write=True),
+    Route("GET", "/committee/runs", committee_api.list_runs, "jwt", key_scope="research"),
+    Route("GET", "/committee/runs/", committee_api.get_run, "jwt", match=committee_api.is_run, key_scope="research"),
+    Route("GET", "/theses", committee_api.list_theses, "jwt", key_scope="research"),
+    Route("GET", "/theses/", committee_api.get_thesis, "jwt", match=committee_api.is_thesis, key_scope="research"),
+    Route("GET", "/proposals", committee_api.list_proposals, "jwt", key_scope="research"),
+    Route("GET", "/costs", committee_api.costs, "jwt", key_scope="system"),
 )
 
 

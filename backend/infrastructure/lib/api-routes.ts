@@ -28,6 +28,12 @@ export const ROUTES: AdminApiRoute[] = [
   { path: "/v1/admin/kb/status", methods: [Method.GET], auth: "jwt" },
   { path: "/v1/admin/kb/eval/latest", methods: [Method.GET], auth: "jwt" },
   { path: "/v1/admin/kb/sync", methods: [Method.POST], auth: "jwt" },
+  { path: "/v1/admin/committee/runs", methods: [Method.GET], auth: "jwt" },
+  { path: "/v1/admin/committee/runs/{run_id}", methods: [Method.GET], auth: "jwt" },
+  { path: "/v1/admin/theses", methods: [Method.GET], auth: "jwt" },
+  { path: "/v1/admin/theses/{symbol}", methods: [Method.GET], auth: "jwt" },
+  { path: "/v1/admin/proposals", methods: [Method.GET], auth: "jwt" },
+  { path: "/v1/admin/costs", methods: [Method.GET], auth: "jwt" },
   { path: "/v1/partner", methods: [Method.GET], auth: "key", throttle: { rate: 2, burst: 10 } },
   { path: "/v1/partner/{proxy+}", methods: [Method.GET], auth: "key", throttle: { rate: 2, burst: 10 } },
   {

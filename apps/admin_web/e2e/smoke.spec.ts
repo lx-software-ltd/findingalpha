@@ -97,6 +97,23 @@ test("knowledge base shows the sync and a question", async ({ page }) => {
   expect(await overflows(page)).toBe(false);
 });
 
+test("theses and costs show a case and the month total", async ({ page }) => {
+  await page.goto("/theses");
+  await expect(page.getByRole("heading", { name: "Theses" })).toBeVisible();
+  await page.getByRole("button", { name: /AAA buy/ }).click();
+  await expect(page.getByText("Own the business for one to three years.")).toBeVisible();
+  await expect(page.getByText("K1 quality.pdf 12")).toBeVisible();
+  await page.getByRole("tab", { name: "Committee runs" }).click();
+  await expect(page.getByText("succeeded")).toBeVisible();
+  await page.getByRole("tab", { name: "Proposals" }).click();
+  await expect(page.getByText(/Raise the floor/)).toBeVisible();
+  await page.goto("/costs");
+  await expect(page.getByRole("heading", { name: "Costs" })).toBeVisible();
+  await expect(page.getByRole("progressbar", { name: "Month total" })).toBeVisible();
+  await expect(page.getByText("$13.01 of $45.00")).toBeVisible();
+  expect(await overflows(page)).toBe(false);
+});
+
 test("system shows the three tables", async ({ page }, testInfo) => {
   await page.goto("/system");
   await expect(page.getByRole("heading", { name: "Switches" })).toBeVisible();

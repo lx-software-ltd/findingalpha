@@ -1,0 +1,101 @@
+"""Every validation rule, including fences, prose, and unknown refs."""
+
+from __future__ import annotations
+
+import unittest
+
+import committee_schema
+
+KNOWN = {"F1", "F2", "K1", "N1"}
+
+
+def _analyst(**overrides):
+    body = {
+        "verdict": "advance",
+        "score": 4,
+        "thesis": "A case.",
+        "evidence": [{"claim": "Returns", "refs": ["F1", "F2"]}],
+        "risks": ["Slowdown"],
+        "extra": "drop me",
+    }
+    body.update(overrides)
+    return body
+
+
+def _chair(**overrides):
+    body = {
+        "decision": "hold",
+        "conviction": 3,
+        "thesis": "Wait.",
+        "killCriteria": [{"id": "roicBelow", "threshold": 0.08}],
+        "qualitativeKillCriteria": ["Debt"],
+        "citations": ["K1"],
+        "rationale": "Not enough.",
+        "extra": "drop me",
+    }
+    body.update(overrides)
+    return body
+
+
+class SchemaTests(unittest.TestCase):
+    def test_a_code_fence_parses_and_extra_prose_fails(self) -> None:
+        fenced, errors = committee_schema.parse_reply('```json\n{"verdict": "advance"}\n```')
+        self.assertEqual(errors, [])
+        self.assertEqual(fenced["verdict"], "advance")
+        _value, prose = committee_schema.parse_reply('{"verdict": "advance"} thanks')
+        self.assertEqual(prose, ["extra prose"])
+
+    def test_unknown_keys_are_dropped_and_enums_are_checked(self) -> None:
+        clean, errors = committee_schema.validate_analyst(_analyst(), KNOWN)
+        self.assertEqual(errors, [])
+        self.assertNotIn("extra", clean)
+        _clean, bad = committee_schema.validate_analyst(_analyst(verdict="maybe", score=9), KNOWN)
+        self.assertIn("verdict", bad)
+        self.assertIn("score", bad)
+
+    def test_an_unknown_ref_fails(self) -> None:
+        _clean, errors = committee_schema.validate_analyst(
+            _analyst(evidence=[{"claim": "Nope", "refs": ["F9"]}]),
+            KNOWN,
+        )
+        self.assertIn("refs", errors)
+
+    def test_a_buy_needs_a_citation_two_facts_and_a_kill_criterion(self) -> None:
+        analyst = {"evidence": [{"claim": "Returns", "refs": ["F1", "F2"]}]}
+        clean, errors = committee_schema.validate_chair(_chair(decision="buy"), KNOWN, analyst)
+        self.assertEqual(errors, [])
+        self.assertEqual(clean["decision"], "buy")
+        _clean, thin = committee_schema.validate_chair(
+            _chair(decision="buy", citations=[], killCriteria=[]),
+            KNOWN,
+            {"evidence": [{"refs": ["F1"]}]},
+        )
+        self.assertIn("buy citations", thin)
+        self.assertIn("buy facts", thin)
+        self.assertIn("buy kill criteria", thin)
+
+    def test_a_threshold_outside_the_contract_fails(self) -> None:
+        _clean, errors = committee_schema.validate_chair(
+            _chair(killCriteria=[{"id": "roicBelow", "threshold": 0.9}, {"id": "madeUp", "threshold": 1}]),
+            KNOWN,
+        )
+        self.assertIn("threshold", errors)
+        self.assertIn("killCriteria", errors)
+
+    def test_the_length_limits_apply(self) -> None:
+        _clean, errors = committee_schema.validate_chair(
+            _chair(thesis="x" * 1501, qualitativeKillCriteria=["a", "b", "c", "d"]),
+            KNOWN,
+        )
+        self.assertIn("thesis", errors)
+        self.assertIn("qualitativeKillCriteria", errors)
+        bear, bear_errors = committee_schema.validate_bear(
+            {"objections": [{"claim": "One", "refs": ["F1"]}], "thesisBreakers": ["Fail"], "severity": "fatal"},
+            KNOWN,
+        )
+        self.assertEqual(bear_errors, [])
+        self.assertEqual(bear["severity"], "fatal")
+
+
+if __name__ == "__main__":
+    unittest.main()

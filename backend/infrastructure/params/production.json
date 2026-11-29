@@ -3,6 +3,8 @@
   "findingalpha:BriefFromLocalPart": "brief",
   "findingalpha:IngestEnabled": "true",
   "findingalpha:CommitteeEnabled": "false",
+  "findingalpha:CommitteeAnalystModel": "mistralai/mistral-large-4-0",
+  "findingalpha:CommitteeChairModel": "mistralai/mistral-large-4-0",
   "findingalpha:TradingEnabled": "false",
   "findingalpha:LeverageEnabled": "false",
   "findingalpha:BriefEmailEnabled": "false",

@@ -84,6 +84,12 @@ DECISIONS = {
     ("GET", "/kb/status"): "research",
     ("GET", "/kb/eval/latest"): "research",
     ("POST", "/kb/sync"): "operate",
+    ("GET", "/committee/runs"): "research",
+    ("GET", "/committee/runs/"): "research",
+    ("GET", "/theses"): "research",
+    ("GET", "/theses/"): "research",
+    ("GET", "/proposals"): "research",
+    ("GET", "/costs"): "system",
 }
 
 

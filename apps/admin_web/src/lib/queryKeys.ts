@@ -12,4 +12,9 @@ export const queryKeys = {
   backtest: (runId: string) => ["backtest", runId] as const,
   knowledgeBase: ["kb", "status"] as const,
   knowledgeBaseEval: ["kb", "eval"] as const,
+  theses: ["theses"] as const,
+  committeeRuns: ["committee", "runs"] as const,
+  committeeRun: (runId: string) => ["committee", "run", runId] as const,
+  proposals: ["proposals"] as const,
+  costs: ["costs"] as const,
 };

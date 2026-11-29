@@ -1,6 +1,6 @@
 # Plan: M08 investment committee
 
-**Status**: Draft
+**Status**: In progress. The software for T01–T11 is in. T12, the live run, waits on the owner.
 **Zone**: yellow. Red parts: `contracts/committee.json`,
 `contracts/budgets.json`, new parameters, schedules and routes in CDK.
 
