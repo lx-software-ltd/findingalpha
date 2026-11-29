@@ -1054,7 +1054,7 @@ export const roadmap = {
       "title": "Knowledge base",
       "plan": "docs/plans/07-knowledge-base.md",
       "zone": "red",
-      "status": "in_progress",
+      "status": "done",
       "dependsOn": [
         "M02"
       ],
@@ -1063,7 +1063,8 @@ export const roadmap = {
         "https://github.com/lx-software-ltd/findingalpha/pull/40",
         "https://github.com/lx-software-ltd/findingalpha/pull/42",
         "https://github.com/lx-software-ltd/findingalpha/pull/44",
-        "https://github.com/lx-software-ltd/findingalpha/pull/50"
+        "https://github.com/lx-software-ltd/findingalpha/pull/50",
+        "https://github.com/lx-software-ltd/findingalpha/pull/70"
       ],
       "steps": [
         {
@@ -1094,12 +1095,12 @@ export const roadmap = {
         {
           "id": "M07-T06",
           "title": "Cite the register",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M07-T07",
           "title": "MCP server",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M07-T08",
