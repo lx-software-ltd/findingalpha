@@ -192,7 +192,14 @@ def _read_http_error(exc: Any) -> bytes:
         _close_http_error(exc)
 
 
+def _require_chat_endpoint(url: str) -> None:
+    """Only the fixed chat URL. ``urlopen`` also accepts ``file://``."""
+    if url != DEFAULT_ENDPOINT:
+        raise OpenRouterError("OpenRouter URL is not the chat endpoint")
+
+
 def _read_plain(req: Any, sock_timeout: int) -> str:
+    # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
     resp = urlrequest.urlopen(req, timeout=sock_timeout)  # noqa: S310 # nosec B310
     try:
         raw = resp.read()
@@ -218,6 +225,7 @@ def _read_http_response(req: Any, sock_timeout: int, deadline: float | None) -> 
     def _worker() -> None:
         resp = None
         try:
+            # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
             resp = urlrequest.urlopen(req, timeout=bounded)  # noqa: S310 # nosec B310
             box["resp"] = resp
             raw = resp.read()
@@ -261,6 +269,7 @@ def post_json(
     wall_clock_seconds: float | None = None,
 ) -> str:
     """POST JSON. Retry a truncated read or a retryable status. Do not retry a timeout."""
+    _require_chat_endpoint(url)
     deadline = _clock() + max(1.0, float(timeout))
     hard_deadline: float | None = None
     if wall_clock_seconds is not None:

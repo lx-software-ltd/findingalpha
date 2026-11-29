@@ -130,6 +130,16 @@ class OpenRouterTests(unittest.TestCase):
         self.assertEqual(calls["n"], 1)
         self.assertIn("timed out", str(caught.exception))
 
+    def test_post_json_refuses_a_url_that_is_not_the_chat_endpoint(self) -> None:
+        def refuse(req, timeout=None):  # noqa: ARG001
+            raise AssertionError("urlopen")
+
+        with patch("openrouter_client.urlrequest.urlopen", refuse):
+            for url in ("file:///etc/passwd", "https://example.com/chat"):
+                with self.assertRaises(openrouter_client.OpenRouterError) as caught:
+                    openrouter_client.post_json(url=url, api_key="sk", payload={}, timeout=5)
+                self.assertIn("chat endpoint", str(caught.exception))
+
     def test_post_json_skips_a_retry_when_the_backoff_exceeds_the_timeout(self) -> None:
         calls = {"n": 0}
 
