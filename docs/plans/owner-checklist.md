@@ -64,19 +64,19 @@ unset one reads as empty, which is what "optional" means below.
 
 The repository is public, and Actions prints every variable value in
 the job log. An email is a secret, so the log shows `***` instead.
-The account id is a repository variable on purpose: the first settings
-block shows it and later lines are masked, with no warning. The deploy
-reads a secret, and the variable of the same name when that secret is
-empty. Copy an email variable into the secret, then delete the
-variable. Do not paste the value in chat. An empty allow-list, with
+Copy an email variable into the secret of the same name, then delete
+the variable. Until the secret exists, the deploy uses the variable,
+warns, and the log shows the value. The deploy fails only when both
+are empty. Do not paste the value in chat. An empty allow-list, with
 neither a secret nor a variable, fails the deploy and does not remove
 access.
 
-**Repository variables** (Settings, Secrets and variables, Actions,
-Variables). `cdk-diff` on a pull request from this repository can read
-these. `AWS_REGION` is required for CDK Diff. `AWS_ACCOUNT_ID` is a
-repository secret, and the variable of that name is not read. It can
-be deleted. A Dependabot pull request can read a variable.
+**Organization.** `AWS_ACCOUNT_ID` is an organization secret. Workflows
+read `secrets.AWS_ACCOUNT_ID`. A variable of the same name is not read.
+`AWS_REGION`, `CDK_BOOTSTRAP_QUALIFIER`, and `CDK_PARAM_FILE` are
+organization variables. `cdk-diff` on a pull request from this
+repository can read those variables. `AWS_REGION` is required for CDK
+Diff. A Dependabot pull request can read a variable.
 
 | Variable | Value |
 | --- | --- |

@@ -117,18 +117,17 @@ come from the GitHub `production` environment, not from the file.
 
 ### GitHub variables and secrets
 
-Repository variables (read by `cdk-diff` on pull requests as well):
+Organization variables (read by `cdk-diff` on pull requests as well):
 `AWS_REGION`, `CDK_BOOTSTRAP_QUALIFIER` (`siutindei`), `CDK_PARAM_FILE`
-(`backend/infrastructure/params/production.json`). The account id is
-the repository variable `AWS_ACCOUNT_ID`. A secret of the same name
-still wins. `cdk-diff` passes with a warning and does not compare the
-account until that variable and `AWS_REGION` are both set. A
-Dependabot pull request can read the variable.
+(`backend/infrastructure/params/production.json`). `AWS_ACCOUNT_ID` is
+an organization secret. Workflows read `secrets.AWS_ACCOUNT_ID`. A
+variable of the same name is not read. `cdk-diff` passes with a warning
+and does not compare the account until that secret and `AWS_REGION`
+are both set.
 
 Environment `production`: every "GitHub var" above as a variable. Every
 "GitHub secret" above, plus `PUBLIC_API_KEY_GPG_PASSPHRASE` (M03A), as
-secrets. `AWS_ACCOUNT_ID` is a repository variable, so `cdk-diff` on a
-pull request from this repository can read it.
+secrets. `AWS_ACCOUNT_ID` is an organization secret.
 
 The list with values and timing is in
 [`owner-checklist.md`](owner-checklist.md), under O04.
