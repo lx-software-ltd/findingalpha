@@ -196,10 +196,13 @@ def _resume_committee(event: dict[str, Any], _run: job_runs.JobRun, context: Any
     import committee
     import store
 
-    params = event.get("params") if isinstance(event.get("params"), dict) else {}
+    raw_params = event.get("params")
+    params: dict[str, Any] = raw_params if isinstance(raw_params, dict) else {}
     if "runId" not in params:
         job = str(event.get("job") or "")
-        params = (store.get(f"JOB#{job}", "STATE") or {}).get("params") or {}
+        state = store.get(f"JOB#{job}", "STATE") or {}
+        stored = state.get("params") if isinstance(state, dict) else None
+        params = stored if isinstance(stored, dict) else {}
     run_id = str(params.get("runId") or "")
     if not run_id:
         return {"ok": False, "status": "failed", "error": "missing run"}

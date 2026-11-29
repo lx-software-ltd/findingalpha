@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import unittest
+from typing import Any
 from unittest.mock import patch
 
 import committee
@@ -71,20 +72,20 @@ def _chair(decision: str = "buy") -> str:
 
 class _Memory:
     def __init__(self) -> None:
-        self.items: dict[tuple[str, str], dict[str, object]] = {}
+        self.items: dict[tuple[str, str], dict[str, Any]] = {}
 
-    def get(self, pk: str, sk: str) -> dict[str, object] | None:
+    def get(self, pk: str, sk: str) -> dict[str, Any] | None:
         item = self.items.get((pk, sk))
         return dict(item) if item else None
 
-    def put(self, item: dict[str, object]) -> None:
+    def put(self, item: dict[str, Any]) -> None:
         self.items[(str(item["pk"]), str(item["sk"]))] = dict(item)
 
-    def query_pk(self, pk: str, prefix: str = "") -> list[dict[str, object]]:
+    def query_pk(self, pk: str, prefix: str = "") -> list[dict[str, Any]]:
         return [dict(item) for (key, sk), item in self.items.items() if key == pk and sk.startswith(prefix)]
 
     def update(
-        self, pk: str, sk: str, expression: str, values: dict[str, object], names: dict[str, str] | None = None
+        self, pk: str, sk: str, expression: str, values: dict[str, Any], names: dict[str, str] | None = None
     ) -> None:
         del expression, names
         row = self.items.setdefault((pk, sk), {"pk": pk, "sk": sk})
@@ -101,7 +102,7 @@ class _Memory:
         values: dict[str, str],
         condition: str,
         names: dict[str, str] | None = None,
-    ) -> dict[str, object] | None:
+    ) -> dict[str, Any] | None:
         del expression, condition, names
         current = self.items.get((pk, sk), {})
         lease = str(current.get("leaseUntil") or "")
@@ -126,7 +127,7 @@ class _Memory:
 
 class _Files:
     def __init__(self) -> None:
-        self.objects: dict[str, object] = {}
+        self.objects: dict[str, Any] = {}
 
     def exists(self, _bucket: str, key: str, *, client: object = None) -> bool:
         del client
@@ -175,11 +176,13 @@ class CommitteeRunTests(unittest.TestCase):
             patch("s3io.put_json", self.files.put_json),
             patch("config.data_bucket_name", return_value="bucket"),
         ]
-        for item in self.patches:
+        started: list[Any] = self.patches
+        for item in started:
             item.start()
 
     def tearDown(self) -> None:
-        for item in self.patches:
+        started: list[Any] = self.patches
+        for item in started:
             item.stop()
 
     def _run(self, chat, **kwargs):
@@ -212,6 +215,7 @@ class CommitteeRunTests(unittest.TestCase):
         self.assertEqual(result["status"], "succeeded")
         self.assertEqual(result["counts"]["buy"], 1)
         thesis = self.memory.get("THESIS#AAA", next(sk for (pk, sk) in self.memory.items if pk == "THESIS#AAA"))
+        assert thesis is not None
         self.assertEqual(thesis["decision"], "buy")
         self.assertEqual(thesis["status"], "active")
         self.assertEqual(calls, ["analyst", "bear", "chair"])
@@ -226,6 +230,7 @@ class CommitteeRunTests(unittest.TestCase):
 
         result = self._run(chat, write_thesis=False)
         case = self.memory.get("COMMITTEE#run-1", "CASE#AAA")
+        assert case is not None
         self.assertEqual(result["counts"]["avoid"], 1)
         self.assertEqual(case["chair"]["decision"], "avoid")
         self.assertTrue(case["chair"]["invalid"])
@@ -329,6 +334,7 @@ class ThesisStoreTests(unittest.TestCase):
                 {"symbol": "AAA", "held": True, "chair": {"decision": "avoid", "thesis": "Leave."}, "runId": "run-1"},
                 now="2026-11-01T00:00:00.000Z",
             )
+        assert written is not None
         self.assertEqual(written["status"], "exit")
         self.assertNotIn("gsi1pk", written)
 

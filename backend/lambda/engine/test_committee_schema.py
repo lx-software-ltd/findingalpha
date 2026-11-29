@@ -41,6 +41,7 @@ class SchemaTests(unittest.TestCase):
     def test_a_code_fence_parses_and_extra_prose_fails(self) -> None:
         fenced, errors = committee_schema.parse_reply('```json\n{"verdict": "advance"}\n```')
         self.assertEqual(errors, [])
+        assert fenced is not None
         self.assertEqual(fenced["verdict"], "advance")
         _value, prose = committee_schema.parse_reply('{"verdict": "advance"} thanks')
         self.assertEqual(prose, ["extra prose"])

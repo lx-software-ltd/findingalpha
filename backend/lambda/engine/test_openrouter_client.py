@@ -6,6 +6,7 @@ import io
 import json
 import unittest
 from email.message import Message
+from typing import Any
 from unittest.mock import patch
 from urllib import error as urlerror
 
@@ -16,7 +17,9 @@ import secrets_read
 def req_headers(headers: object) -> list[tuple[str, str]]:
     if isinstance(headers, dict):
         return [(str(key), str(value)) for key, value in headers.items()]
-    return [(str(item[0]), str(item[1])) for item in headers]  # type: ignore[index]
+    if not isinstance(headers, (list, tuple)):
+        return []
+    return [(str(item[0]), str(item[1])) for item in headers]
 
 
 class _Resp:
@@ -39,7 +42,7 @@ class OpenRouterTests(unittest.TestCase):
         self.assertEqual(str(caught.exception), "not configured")
 
     def test_chat_completion_denies_retention_and_sends_attribution(self) -> None:
-        captured: dict[str, object] = {}
+        captured: dict[str, Any] = {}
 
         def fake_urlopen(req, timeout=None):  # noqa: ARG001
             captured["body"] = json.loads(req.data.decode("utf-8"))
@@ -79,7 +82,7 @@ class OpenRouterTests(unittest.TestCase):
         self.assertEqual(completion.text, '{"ok": true}')
 
     def test_post_json_retries_429_without_mutating_the_provider(self) -> None:
-        calls = {"n": 0, "bodies": []}
+        calls: dict[str, Any] = {"n": 0, "bodies": []}
 
         def fake_urlopen(req, timeout=None):  # noqa: ARG001
             calls["n"] += 1

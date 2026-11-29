@@ -67,6 +67,8 @@ class ApiTests(unittest.TestCase):
 
     def test_a_dry_run_takes_three_symbols(self) -> None:
         event = {"body": json.dumps({"symbols": ["AAA", "BBB", "CCC"]})}
-        params, _size = api_handler._run_params("committee_dry_run", event)
+        parsed = api_handler._run_params("committee_dry_run", event)
+        assert isinstance(parsed, tuple)
+        params, _size = parsed
         self.assertEqual(params["symbols"], ["AAA", "BBB", "CCC"])
         self.assertEqual(api_handler._run_params("committee_dry_run", {"body": "{}"}), "symbols must be three tickers")

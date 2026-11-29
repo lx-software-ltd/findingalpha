@@ -69,7 +69,8 @@ def assemble(
                 "rank": _rank(factor.get("rank")),
             }
         )
-    groups = score.get("groups") if isinstance(score.get("groups"), dict) else {}
+    raw_groups = score.get("groups")
+    groups: dict[str, Any] = raw_groups if isinstance(raw_groups, dict) else {}
     for name in sorted(str(key) for key in groups):
         facts.append(_plain(f"F{len(facts) + 1}", f"Group {name}", _number(groups.get(name))))
     facts.append(_plain(f"F{len(facts) + 1}", "Composite", _number(score.get("composite"))))

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import unittest
+from unittest.mock import patch
 
 import doctrine
 
@@ -25,3 +26,16 @@ class DoctrineTests(unittest.TestCase):
         self.assertEqual(calls[-1][1], ["journal"])
         again = doctrine.pack(retrieve=retrieve, top_k=2)
         self.assertEqual([item["id"] for item in again["passages"]], [item["id"] for item in packed["passages"]])
+
+    def test_the_default_retrieve_does_not_treat_cache_as_a_switch(self) -> None:
+        seen: dict[str, object] = {}
+
+        def retrieve(query: str, top_k: int | None = None, source_types: list[str] | None = None, **kwargs: object):
+            del query, top_k, source_types
+            seen["cache"] = kwargs.get("cache")
+            return [{"document": "book.pdf", "locator": "1", "text": "A passage."}]
+
+        with patch("kb_client.retrieve", retrieve):
+            packed = doctrine.pack(top_k=1)
+        self.assertIsNone(seen["cache"])
+        self.assertEqual(packed["passages"][0]["id"], "K1")

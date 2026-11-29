@@ -182,7 +182,8 @@ def _debate(
     case = store.get(f"COMMITTEE#{meta['runId']}", f"CASE#{symbol}") or {"symbol": symbol}
     sheet = _sheet(symbol, sheet_for, meta)
     bundle = _pack(meta["runId"])
-    analyst = case.get("analyst") if isinstance(case.get("analyst"), dict) else {}
+    raw_analyst = case.get("analyst")
+    analyst: dict[str, Any] = raw_analyst if isinstance(raw_analyst, dict) else {}
     known = committee_schema.known_ids(sheet, bundle)
     _bear_raw, bear, _bear_errors = _role(
         "bear",

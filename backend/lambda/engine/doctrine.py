@@ -44,4 +44,4 @@ def pack(*, retrieve: Retrieve | None = None, top_k: int | None = None) -> dict[
 def _retrieve(query: str, top_k: int, source_types: list[str]) -> list[dict[str, Any]]:
     import kb_client
 
-    return kb_client.retrieve(query, top_k=top_k, source_types=source_types, cache=True)
+    return kb_client.retrieve(query, top_k=top_k, source_types=source_types)
