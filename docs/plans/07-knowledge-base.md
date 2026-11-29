@@ -1,6 +1,6 @@
 # Plan: M07 knowledge base
 
-**Status**: Draft
+**Status**: Done
 **Zone**: red (CDK resources, IAM, the register's citations)
 
 ## Goal
@@ -373,6 +373,13 @@ formula (then M05's golden file and M06's backtest are rerun), keep it
 as `owner_accepted` with a note, or remove it. Apply the decisions in
 one red-zone pull request.
 
+PR 70 on 20 November 2026 (Hong Kong) moved the register to version 6:
+one `cited` entry (`freeCashFlow_ttm`) and sixteen `owner_accepted`.
+The live screen for 19 November 2026 and backtest `85b4aa67ed074442`
+(20 names) store register hash `7d0128cf9f69a41d`, which is version 6.
+The 15-name and 30-name sensitivity runs stay with M06-T05. T06 is
+done.
+
 ### M07-T07 MCP server
 
 `.cursor/mcp.json`:
@@ -408,6 +415,14 @@ sidecar format, the caps, how to read the Knowledge base page, the
 same MCP block for Claude Desktop, and this warning: queries made
 through the MCP server are billed by AWS but are not counted by the
 system's own monthly cap.
+
+`.cursor/mcp.json` pins `awslabs.bedrock-kb-retrieval-mcp-server==1.1.2`.
+On 29 November 2026 (Hong Kong) that server, with profile
+`findingalpha-kb-read`, answered `ListKnowledgeBases` (knowledge base
+`findingalpha-theory`, type `MANAGED`, data sources `theory`,
+`formula-notes`, `journal`) and `QueryKnowledgeBases` for the ROIC
+formula. The tool calls are in the close-out pull request, not the
+passage. T07 is done.
 
 ### M07-T08 API and dashboard
 
@@ -461,6 +476,8 @@ in M08.
 - The MCP server answers a query in Cursor. Paste the tool call (not
   the passage) in the pull request.
 - The memo `docs/research/managed-kb.md` is merged.
+
+Those are met. T06 and T07 are `done`. The milestone is `done`.
 
 ## Rollback
 
