@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import unittest
+from decimal import Decimal
 
 import committee_prompts
 
@@ -66,6 +67,15 @@ class PromptTests(unittest.TestCase):
             self.assertNotIn("LESSON-TEXT", outside)
             self.assertIn("SECRET-HEADLINE", user)
             self.assertIn("<untrusted_data>", user)
+
+    def test_a_stored_case_with_decimals_renders_as_plain_numbers(self) -> None:
+        analyst = {"score": Decimal("4"), "verdict": "advance", "evidence": [{"weight": Decimal("0.5")}]}
+        bear = {"severity": "minor", "count": Decimal("2")}
+        user = committee_prompts.chair_messages(SHEET, PACK, analyst, bear)[1]["content"]
+        self.assertIn('"score": 4', user)
+        self.assertIn('"weight": 0.5', user)
+        self.assertIn('"count": 2', user)
+        self.assertIn('"score": 4', committee_prompts.bear_messages(SHEET, PACK, analyst)[1]["content"])
 
     def test_a_closing_tag_in_the_headline_cannot_leave_the_block(self) -> None:
         sheet = {
