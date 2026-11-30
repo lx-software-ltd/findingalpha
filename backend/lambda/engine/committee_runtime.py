@@ -74,14 +74,94 @@ def live_chat(messages: list[dict[str, str]], role: str, model: str) -> tuple[st
         messages,
         model,
         None,
-        60,
+        45,
         json_mode=True,
         temperature=float(committee_contract.load()["temperature"]),
         max_tokens=llm_budget.max_output_tokens(role),
         deny_data_collection=True,
-        wall_clock_seconds=90,
+        wall_clock_seconds=45,
     )
     return completion.text, completion.usage
+
+
+CALL_NEED_MS = 165_000
+
+
+class RoleOutcome:
+    """One role. ``halted`` is a budget, switch, or time stop, which is not an invalid reply."""
+
+    def __init__(self, text: str | None, clean: dict[str, Any], errors: list[str], halted: bool) -> None:
+        self.text = text
+        self.clean = clean
+        self.errors = errors
+        self.halted = halted
+
+
+class SteadyClock:
+    def get_remaining_time_in_millis(self) -> int:
+        return 900_000
+
+
+steady_clock = SteadyClock()
+
+
+def millis(clock: Any) -> int:
+    fn = getattr(clock, "get_remaining_time_in_millis", None)
+    if not callable(fn):
+        return 900_000
+    try:
+        return int(fn())
+    except (TypeError, ValueError):
+        return 900_000
+
+
+def case_shell(meta: dict[str, Any], symbol: str, current: dict[str, Any] | None) -> dict[str, Any]:
+    case = dict(current or {})
+    case["pk"] = f"COMMITTEE#{meta['runId']}"
+    case["sk"] = f"CASE#{symbol}"
+    case["symbol"] = symbol
+    return case
+
+
+def seal(job: str) -> None:
+    """A budget stop must not be resumed by the next tick."""
+    import store
+
+    row = store.get(f"JOB#{job}", "STATE")
+    if not isinstance(row, dict):
+        return
+    row["status"] = "done"
+    row.pop("leaseUntil", None)
+    store.put(row)
+
+
+def order_key(value: Any) -> float:
+    """A sort key. ``unknown`` and NaN sort as zero."""
+    try:
+        number = float(value or 0)
+    except (TypeError, ValueError):
+        return 0.0
+    if number != number:
+        return 0.0
+    return number
+
+
+def composite_of(sheet: dict[str, Any]) -> float:
+    """The composite fact as a finite float. ``unknown`` sorts as zero."""
+    for fact in sheet.get("facts") or []:
+        if not isinstance(fact, dict) or fact.get("label") != "Composite":
+            continue
+        text = str(fact.get("value") or "").strip()
+        if not text or text.lower() == "unknown":
+            return 0.0
+        try:
+            number = float(text)
+        except ValueError:
+            return 0.0
+        if number != number:
+            return 0.0
+        return number
+    return 0.0
 
 
 class Clock:

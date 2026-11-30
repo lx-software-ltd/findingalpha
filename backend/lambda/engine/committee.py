@@ -18,6 +18,13 @@ logger = logging.getLogger(__name__)
 
 _FINISHED = {"succeeded", "stopped_budget"}
 Chat = Callable[[list[dict[str, str]], str, str], Any]
+RoleOutcome = committee_runtime.RoleOutcome
+_CALL_NEED_MS = committee_runtime.CALL_NEED_MS
+_steady_clock = committee_runtime.steady_clock
+_millis = committee_runtime.millis
+_case_shell = committee_runtime.case_shell
+_seal = committee_runtime.seal
+_composite = committee_runtime.composite_of
 
 
 def complete_role(
@@ -31,9 +38,9 @@ def complete_role(
     symbol: str,
     halted: dict[str, str],
     validate: Callable[[dict[str, Any]], tuple[dict[str, Any], list[str]]],
-) -> tuple[str | None, dict[str, Any], list[str]]:
-    """Ask one role, retry once, and return the text, the clean object, and the errors."""
-    return _role(role, messages, chat, budget, enabled, models, meta, symbol, halted, validate)
+) -> RoleOutcome:
+    """Ask one role and retry once. A halt is reported separately from an invalid reply."""
+    return _role(role, messages, chat, budget, enabled, models, meta, symbol, halted, validate, _steady_clock)
 
 
 def run(
@@ -69,12 +76,11 @@ def run(
     wrapped = committee_runtime.HaltClock(clock, halted)
 
     def analyst(symbol: str) -> None:
-        if halted:
-            return
-        _analyst(meta, str(symbol), ask, books, guard, chosen, sheet_for, halted)
+        _analyst(meta, str(symbol), ask, books, guard, chosen, sheet_for, halted, clock)
 
     outcome = _drive(f"committee-analyst-{run_id}", list(meta["symbols"]), analyst, wrapped, {"runId": run_id})
     if halted.get("reason") == "budget":
+        _seal(f"committee-analyst-{run_id}")
         return _stop(meta, "stopped_budget")
     if halted.get("reason") == "disabled" or outcome.get("status") in {"paused", "running"}:
         return _leave(meta, outcome)
@@ -85,12 +91,11 @@ def run(
         store.put(meta)
 
     def debate(symbol: str) -> None:
-        if halted:
-            return
-        _debate(meta, str(symbol), ask, books, guard, chosen, sheet_for, halted)
+        _debate(meta, str(symbol), ask, books, guard, chosen, sheet_for, halted, clock)
 
     outcome = _drive(f"committee-debate-{run_id}", list(meta["debate"]), debate, wrapped, {"runId": run_id})
     if halted.get("reason") == "budget":
+        _seal(f"committee-debate-{run_id}")
         return _stop(meta, "stopped_budget")
     if outcome.get("status") != "done":
         return _leave(meta, outcome)
@@ -143,11 +148,14 @@ def _analyst(
     models: dict[str, str],
     sheet_for: Any,
     halted: dict[str, str],
+    clock: Any,
 ) -> None:
+    import chunked
+
     sheet = _sheet(symbol, sheet_for, meta)
     bundle = _pack(meta["runId"])
     known = committee_schema.known_ids(sheet, bundle)
-    _raw, clean, errors = _role(
+    outcome = _role(
         "analyst",
         committee_prompts.analyst_messages(sheet, bundle),
         chat,
@@ -158,10 +166,15 @@ def _analyst(
         symbol,
         halted,
         lambda payload: committee_schema.validate_analyst(payload, known),
+        clock,
     )
-    if halted and not clean:
+    if outcome.halted:
+        raise chunked.Stop()
+    if "transport" in outcome.errors:
+        _save_case(meta, symbol, sheet, {"error": "transport"})
         return
-    invalid = bool(errors) or clean.get("verdict") not in {"advance", "reject"}
+    clean = outcome.clean
+    invalid = bool(outcome.errors) or clean.get("verdict") not in {"advance", "reject"}
     if invalid:
         clean = {"verdict": "reject", "score": 1, "thesis": "", "evidence": [], "risks": [], "invalid": True}
     _save_case(meta, symbol, sheet, {"analyst": clean, "analystInvalid": invalid})
@@ -176,30 +189,47 @@ def _debate(
     models: dict[str, str],
     sheet_for: Any,
     halted: dict[str, str],
+    clock: Any,
 ) -> None:
+    import chunked
     import store
 
-    case = store.get(f"COMMITTEE#{meta['runId']}", f"CASE#{symbol}") or {"symbol": symbol}
+    case = _case_shell(meta, symbol, store.get(f"COMMITTEE#{meta['runId']}", f"CASE#{symbol}"))
     sheet = _sheet(symbol, sheet_for, meta)
     bundle = _pack(meta["runId"])
     raw_analyst = case.get("analyst")
     analyst: dict[str, Any] = raw_analyst if isinstance(raw_analyst, dict) else {}
     known = committee_schema.known_ids(sheet, bundle)
-    _bear_raw, bear, _bear_errors = _role(
-        "bear",
-        committee_prompts.bear_messages(sheet, bundle, analyst),
-        chat,
-        budget,
-        enabled,
-        models,
-        meta,
-        symbol,
-        halted,
-        lambda payload: committee_schema.validate_bear(payload, known),
-    )
-    if halted and not bear:
+    if not case.get("bearSaved"):
+        bear_outcome = _role(
+            "bear",
+            committee_prompts.bear_messages(sheet, bundle, analyst),
+            chat,
+            budget,
+            enabled,
+            models,
+            meta,
+            symbol,
+            halted,
+            lambda payload: committee_schema.validate_bear(payload, known),
+            clock,
+        )
+        if bear_outcome.halted:
+            store.put(case)
+            raise chunked.Stop()
+        if "transport" in bear_outcome.errors:
+            case["error"] = "transport"
+            store.put(case)
+            return
+        case["bear"] = bear_outcome.clean
+        case["bearInvalid"] = bool(bear_outcome.errors)
+        case["bearSaved"] = True
+        store.put(case)
+    raw_bear = case.get("bear")
+    bear: dict[str, Any] = raw_bear if isinstance(raw_bear, dict) else {}
+    if case.get("chairSaved"):
         return
-    _chair_raw, chair, chair_errors = _role(
+    chair_outcome = _role(
         "chair",
         committee_prompts.chair_messages(sheet, bundle, analyst, bear),
         chat,
@@ -210,27 +240,33 @@ def _debate(
         symbol,
         halted,
         lambda payload: committee_schema.validate_chair(payload, known, analyst),
+        clock,
     )
-    if halted and not chair:
-        case["bear"] = bear
-        store.put({**case, "pk": f"COMMITTEE#{meta['runId']}", "sk": f"CASE#{symbol}", "symbol": symbol})
+    if chair_outcome.halted:
+        store.put(case)
+        raise chunked.Stop()
+    if "transport" in chair_outcome.errors:
+        case["error"] = "transport"
+        store.put(case)
         return
-    if chair_errors or not chair:
+    chair = chair_outcome.clean
+    if chair_outcome.errors or not chair:
         chair = {**chair, "decision": "avoid", "invalid": True}
     case.update(
         {
-            "bear": bear,
             "chair": chair,
             "held": symbol in set(meta.get("held") or []),
             "registerHash": meta.get("registerHash") or sheet.get("registerHash") or "",
+            "citationDetail": _citation_detail(bundle, chair.get("citations") or []),
         }
     )
-    case["citationDetail"] = _citation_detail(bundle, chair.get("citations") or [])
     store.put(case)
     if meta.get("writeThesis") and chair.get("decision"):
         import thesis_store
 
         thesis_store.apply({**case, "runId": meta["runId"]})
+    case["chairSaved"] = True
+    store.put(case)
 
 
 def _role(
@@ -244,22 +280,27 @@ def _role(
     symbol: str,
     halted: dict[str, str],
     validate: Callable[[dict[str, Any]], tuple[dict[str, Any], list[str]]],
-) -> tuple[str | None, dict[str, Any], list[str]]:
+    clock: Any,
+) -> RoleOutcome:
     model = models["analyst"] if role == "analyst" else models["chair"]
-    text = _call(role, messages, chat, budget, enabled, model, bool(meta.get("rebalance")), halted)
-    if text is None:
-        return None, {}, ["missing"]
+    text, flag = _call(role, messages, chat, budget, enabled, model, bool(meta.get("rebalance")), halted, clock)
+    if flag == "halt":
+        return RoleOutcome(None, {}, [], True)
+    if flag == "transport" or text is None:
+        return RoleOutcome(None, {}, ["transport"], False)
     _archive(meta["runId"], symbol, role, messages, text)
     clean, errors = _parsed(text, validate)
     if not errors:
-        return text, clean, []
+        return RoleOutcome(text, clean, [], False)
     retry = [*messages, {"role": "user", "content": "The previous reply was invalid: " + ", ".join(errors)}]
-    second = _call(role, retry, chat, budget, enabled, model, bool(meta.get("rebalance")), halted)
-    if second is None:
-        return text, clean, errors
+    second, flag = _call(role, retry, chat, budget, enabled, model, bool(meta.get("rebalance")), halted, clock)
+    if flag == "halt":
+        return RoleOutcome(text, {}, errors, True)
+    if flag == "transport" or second is None:
+        return RoleOutcome(text, {}, ["transport"], False)
     _archive(meta["runId"], symbol, f"{role}-retry", retry, second)
     clean, errors = _parsed(second, validate)
-    return second, clean, errors
+    return RoleOutcome(second, clean, errors, False)
 
 
 def _call(
@@ -271,21 +312,31 @@ def _call(
     model: str,
     rebalance: bool,
     halted: dict[str, str],
-) -> str | None:
+    clock: Any,
+) -> tuple[str | None, str]:
+    import openrouter_client
+
     if not enabled():
         halted["reason"] = "disabled"
-        return None
+        return None, "halt"
+    if _millis(clock) < _CALL_NEED_MS:
+        halted["reason"] = "time"
+        return None, "halt"
     try:
         budget.check(rebalance)
     except llm_budget.BudgetExceeded:
         halted["reason"] = "budget"
-        return None
-    result = chat(messages, role, model)
+        return None, "halt"
+    try:
+        result = chat(messages, role, model)
+    except openrouter_client.OpenRouterError:
+        logger.warning("committee model call failed role=%s", role)
+        return None, "transport"
     text, usage = (
         result if isinstance(result, tuple) else (str(result), {"cost": 0, "promptTokens": 0, "completionTokens": 0})
     )
     budget.record(usage if isinstance(usage, dict) else {}, role, model)
-    return text
+    return text, ""
 
 
 def _parsed(
@@ -312,7 +363,11 @@ def _select(meta: dict[str, Any]) -> list[str]:
         analyst = (cases.get(symbol) or {}).get("analyst") or {}
         if analyst.get("verdict") == "advance" and not analyst.get("invalid"):
             pool.append(
-                (-int(analyst.get("score") or 0), -float((cases.get(symbol) or {}).get("composite") or 0), symbol)
+                (
+                    -int(analyst.get("score") or 0),
+                    -committee_runtime.order_key((cases.get(symbol) or {}).get("composite")),
+                    symbol,
+                )
             )
     pool.sort()
     room = max(size - len(held), 0)
@@ -332,16 +387,6 @@ def _save_case(meta: dict[str, Any], symbol: str, sheet: dict[str, Any], fields:
     current.update(fields)
     current["composite"] = _composite(sheet)
     store.put(current)
-
-
-def _composite(sheet: dict[str, Any]) -> float:
-    for fact in sheet.get("facts") or []:
-        if fact.get("label") == "Composite":
-            try:
-                return float(str(fact.get("value")).replace("unknown", "nan"))
-            except ValueError:
-                return 0.0
-    return 0.0
 
 
 def _sheet(symbol: str, sheet_for: Callable[[str], dict[str, Any]] | None, meta: dict[str, Any]) -> dict[str, Any]:

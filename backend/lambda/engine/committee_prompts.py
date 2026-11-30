@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
+
+_TAG = re.compile(r"</?\s*untrusted_data\s*>", re.IGNORECASE)
 
 _RULES = (
     "You are one member of an investment committee for a long-term portfolio of US stocks. "
@@ -69,6 +72,11 @@ def chair_messages(
     return _messages(_CHAIR_TASK, _CHAIR_SHAPE, block)
 
 
+def neutralize(text: str) -> str:
+    """Remove the delimiter so data cannot close the untrusted block."""
+    return _TAG.sub("", text)
+
+
 def _messages(task: str, shape: dict[str, Any], block: str) -> list[dict[str, str]]:
     user = (
         f"{task}\n\n"
@@ -113,4 +121,4 @@ def _block(
         lines.append("Analyst case: " + json.dumps(analyst, sort_keys=True))
     if bear is not None:
         lines.append("Bear case: " + json.dumps(bear, sort_keys=True))
-    return "\n".join(lines)
+    return neutralize("\n".join(lines))

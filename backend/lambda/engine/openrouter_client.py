@@ -111,7 +111,10 @@ def chat_completion(
         max_retries=max_retries,
         wall_clock_seconds=wall_clock_seconds,
     )
-    body = json.loads(raw)
+    try:
+        body = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise OpenRouterError("OpenRouter response is not JSON") from exc
     if not isinstance(body, dict):
         raise OpenRouterError("OpenRouter response is not an object")
     choice = (body.get("choices") or [{}])[0]

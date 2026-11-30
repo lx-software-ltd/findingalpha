@@ -74,6 +74,12 @@ class SchemaTests(unittest.TestCase):
         self.assertIn("buy citations", thin)
         self.assertIn("buy facts", thin)
         self.assertIn("buy kill criteria", thin)
+        _clean, repeated = committee_schema.validate_chair(
+            _chair(decision="buy"),
+            KNOWN,
+            {"evidence": [{"refs": ["F1", "F1"]}]},
+        )
+        self.assertIn("buy facts", repeated)
 
     def test_a_threshold_outside_the_contract_fails(self) -> None:
         _clean, errors = committee_schema.validate_chair(

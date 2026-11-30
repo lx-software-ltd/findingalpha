@@ -181,11 +181,14 @@ def _kill(value: Any) -> tuple[list[dict[str, Any]], list[str]]:
 
 
 def _fact_refs(analyst: dict[str, Any] | None) -> int:
+    """Distinct fact ids. Repeating ``F1`` does not count as a second fact."""
     if not analyst:
         return 0
-    count = 0
+    found: set[str] = set()
     for item in analyst.get("evidence") or []:
         if not isinstance(item, dict):
             continue
-        count += sum(1 for ref in item.get("refs") or [] if isinstance(ref, str) and ref.startswith("F"))
-    return count
+        for ref in item.get("refs") or []:
+            if isinstance(ref, str) and ref.startswith("F"):
+                found.add(ref)
+    return len(found)

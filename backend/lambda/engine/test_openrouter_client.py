@@ -81,6 +81,15 @@ class OpenRouterTests(unittest.TestCase):
         self.assertEqual(completion.usage["cost"], 0.01)
         self.assertEqual(completion.text, '{"ok": true}')
 
+    def test_a_non_json_body_is_an_openrouter_error(self) -> None:
+        with (
+            patch.object(openrouter_client, "resolve_api_key", return_value="sk-test"),
+            patch("openrouter_client.urlrequest.urlopen", lambda *_args, **_kwargs: _Resp(b"not-json")),
+        ):
+            with self.assertRaises(openrouter_client.OpenRouterError) as caught:
+                openrouter_client.chat_completion([{"role": "user", "content": "hi"}], "m", None, 5)
+        self.assertEqual(str(caught.exception), "OpenRouter response is not JSON")
+
     def test_post_json_retries_429_without_mutating_the_provider(self) -> None:
         calls: dict[str, Any] = {"n": 0, "bodies": []}
 

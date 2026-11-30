@@ -8,8 +8,10 @@ from typing import Any
 from unittest.mock import patch
 
 import committee
+import committee_runtime
 import doctrine
 import llm_budget
+import openrouter_client
 import store
 
 SHEET = {
@@ -194,7 +196,7 @@ class CommitteeRunTests(unittest.TestCase):
             write_thesis=kwargs.get("write_thesis", True),
             chat=chat,
             budget=kwargs.get("budget", _Cap(20)),
-            enabled=lambda: True,
+            enabled=kwargs.get("enabled", lambda: True),
             sheet_for=lambda symbol: {**SHEET, "symbol": symbol},
             pack=PACK,
             models={"analyst": "analyst-model", "chair": "chair-model"},
@@ -310,6 +312,108 @@ class CommitteeRunTests(unittest.TestCase):
         self.assertEqual(built["n"], 1)
         self.assertEqual(self.files.objects["committee/run-pack/doctrine.json"]["passages"][0]["id"], "K1")
 
+    def test_a_budget_stop_on_the_chair_retry_does_not_exit_a_holding(self) -> None:
+        def chat(_messages, role, _model):
+            if role == "chair":
+                return "not json"
+            return _analyst() if role == "analyst" else _bear()
+
+        result = self._run(chat, held=["AAA"], budget=_Cap(3))
+        self.assertEqual(result["status"], "stopped_budget")
+        self.assertFalse(any(pk.startswith("THESIS#") for pk, _sk in self.memory.items))
+        case = self.memory.get("COMMITTEE#run-1", "CASE#AAA")
+        assert case is not None
+        self.assertEqual(case["pk"], "COMMITTEE#run-1")
+        self.assertEqual(case["sk"], "CASE#AAA")
+        self.assertNotIn("chair", case)
+        job = self.memory.get("JOB#committee-debate-run-1", "STATE")
+        assert job is not None
+        self.assertEqual(job["status"], "done")
+        self.assertEqual(int(job.get("failures") or 0), 0)
+
+    def test_a_switch_off_mid_run_does_not_mark_the_company_done(self) -> None:
+        def chat(_messages, role, _model):
+            return {"analyst": _analyst, "bear": _bear, "chair": _chair}[role]()
+
+        result = self._run(chat, held=["AAA"], enabled=lambda: False)
+        self.assertEqual(result["status"], "running")
+        job = self.memory.get("JOB#committee-analyst-run-1", "STATE")
+        assert job is not None
+        self.assertEqual(int(job["cursor"]), 0)
+        self.assertEqual(job["status"], "running")
+        self.assertEqual(int(job.get("failures") or 0), 0)
+        self.assertIsNone(self.memory.get("COMMITTEE#run-1", "CASE#AAA"))
+        self.assertFalse(any(pk.startswith("THESIS#") for pk, _sk in self.memory.items))
+
+    def test_a_transport_error_stays_on_that_company(self) -> None:
+        def chat(messages, role, _model):
+            if "BBB" in messages[-1]["content"] and role == "analyst":
+                raise openrouter_client.OpenRouterError("context too long")
+            return {"analyst": _analyst, "bear": _bear, "chair": _chair}[role]()
+
+        result = self._run(chat, symbols=["AAA", "BBB"], write_thesis=False)
+        self.assertEqual(result["status"], "succeeded")
+        failed = self.memory.get("COMMITTEE#run-1", "CASE#BBB")
+        assert failed is not None
+        self.assertEqual(failed["error"], "transport")
+        self.assertIsNotNone(self.memory.get("COMMITTEE#run-1", "CASE#AAA"))
+        analyst_job = self.memory.get("JOB#committee-analyst-run-1", "STATE")
+        assert analyst_job is not None
+        self.assertEqual(analyst_job["status"], "done")
+        self.assertEqual(int(analyst_job.get("failures") or 0), 0)
+
+    def test_an_invalid_bear_is_flagged_and_a_missing_case_still_has_keys(self) -> None:
+        def chat(_messages, role, _model):
+            if role == "bear":
+                return "not json"
+            return _analyst() if role == "analyst" else _chair("hold")
+
+        self._run(chat, held=["AAA"], write_thesis=False)
+        flagged = self.memory.get("COMMITTEE#run-1", "CASE#AAA")
+        assert flagged is not None
+        self.assertTrue(flagged["bearInvalid"])
+        self.files.put_json("bucket", "committee/run-2/doctrine.json", PACK)
+        meta = {
+            "runId": "run-2",
+            "symbols": ["CCC"],
+            "held": ["CCC"],
+            "writeThesis": False,
+            "rebalance": False,
+            "registerHash": "abc123abc123abcd",
+        }
+        committee._debate(
+            meta,
+            "CCC",
+            chat,
+            _Cap(5),
+            lambda: True,
+            {"analyst": "analyst-model", "chair": "chair-model"},
+            lambda symbol: {**SHEET, "symbol": symbol},
+            {},
+            _Clock(),
+        )
+        bare = self.memory.get("COMMITTEE#run-2", "CASE#CCC")
+        assert bare is not None
+        self.assertEqual(bare["pk"], "COMMITTEE#run-2")
+        self.assertEqual(bare["sk"], "CASE#CCC")
+
+    def test_an_unknown_composite_sorts_as_zero(self) -> None:
+        self.assertEqual(
+            committee_runtime.composite_of({"facts": [{"label": "Composite", "value": "unknown"}]}),
+            0.0,
+        )
+        self.memory.put(
+            {
+                "pk": "COMMITTEE#run-1",
+                "sk": "CASE#BBB",
+                "symbol": "BBB",
+                "composite": float("nan"),
+                "analyst": {"verdict": "advance", "score": 3, "invalid": False},
+            }
+        )
+        chosen = committee._select({"runId": "run-1", "symbols": ["BBB"], "held": []})
+        self.assertEqual(chosen, ["BBB"])
+
 
 class ThesisStoreTests(unittest.TestCase):
     def test_avoid_on_a_name_we_do_not_hold_writes_nothing(self) -> None:
@@ -336,7 +440,7 @@ class ThesisStoreTests(unittest.TestCase):
             )
         assert written is not None
         self.assertEqual(written["status"], "exit")
-        self.assertNotIn("gsi1pk", written)
+        self.assertEqual(written["gsi1pk"], "THESIS_EXIT")
 
 
 if __name__ == "__main__":
