@@ -198,17 +198,29 @@ def _block(
     analyst: dict[str, Any] | None = None,
     bear: dict[str, Any] | None = None,
 ) -> str:
-    lines = [f"Company {sheet.get('symbol')} as of {sheet.get('asOf')}."]
+    who = f"Company {sheet.get('symbol')}"
+    name = str(sheet.get("name") or "").strip()
+    sector = str(sheet.get("sector") or "").strip()
+    if name:
+        who += f" ({name})"
+    if sector:
+        who += f", {sector} sector"
+    lines = [f"{who} as of {sheet.get('asOf')}."]
     lines.append(f"Register {sheet.get('registerHash')}.")
+    size = sheet.get("universeSize")
+    if isinstance(size, int) and not isinstance(size, bool) and size:
+        lines.append(f"Rank is across {size} names in the universe. 1 is the highest value.")
     for fact in sheet.get("facts") or []:
-        lines.append(
-            f"{fact.get('id')} {fact.get('label')}: {fact.get('value')}"
-            + (
-                f" (sector median {fact.get('sectorMedian')}, rank {fact.get('rank')})"
-                if fact.get("sectorMedian")
-                else ""
-            )
-        )
+        extra = ""
+        if fact.get("sectorMedian"):
+            extra = f" (sector median {fact.get('sectorMedian')}"
+            if fact.get("rank"):
+                extra += f", universe rank {fact.get('rank')}"
+                if isinstance(size, int) and not isinstance(size, bool) and size:
+                    extra += f" of {size}"
+                extra += ", 1 is highest"
+            extra += ")"
+        lines.append(f"{fact.get('id')} {fact.get('label')}: {fact.get('value')}{extra}")
     for price in sheet.get("prices") or []:
         lines.append(f"{price.get('id')} {price.get('label')}: {price.get('value')}")
     for filing in sheet.get("filings") or []:

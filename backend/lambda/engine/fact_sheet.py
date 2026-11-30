@@ -100,10 +100,14 @@ def assemble(
             }
         )
     digest = register_hash or _register_hash()
+    size = score.get("universeSize")
     return {
         "symbol": symbol,
         "asOf": day,
         "registerHash": digest,
+        "sector": str(score.get("sector") or ""),
+        "name": str(score.get("name") or ""),
+        "universeSize": int(size) if isinstance(size, int) and not isinstance(size, bool) else 0,
         "facts": facts,
         "prices": price_rows,
         "filings": filing_rows,
@@ -169,6 +173,9 @@ def _parse(value: str) -> date:
 
 
 def _factor_value(factor_id: str, value: Any) -> str:
+    number = _float(value)
+    if factor_id == "roic" and number is not None and abs(number) > 1:
+        return "not meaningful"
     if any(part in factor_id.lower() for part in _PERCENT):
         return _percent(value)
     return _number(value)
@@ -293,6 +300,7 @@ def _with_ranks(score: dict[str, Any], universe: list[dict[str, Any]]) -> dict[s
         )
     updated = dict(score)
     updated["factors"] = ranked
+    updated["universeSize"] = len(universe)
     return updated
 
 
@@ -397,8 +405,9 @@ def _quarter_rows(bucket: str, cik: str, day: str) -> list[dict[str, Any]]:
     for end in ends[-12:]:
         if not end:
             continue
-        operating_cash = _flow(visible, "operatingCashFlow", end)
-        capex = _flow(visible, "capex", end)
+        earlier = [item for item in ends if item < end]
+        operating_cash = _quarter_cash(visible, "operatingCashFlow", end, earlier)
+        capex = _quarter_cash(visible, "capex", end, earlier)
         table.append(
             {
                 "periodEnd": end,
@@ -412,22 +421,46 @@ def _quarter_rows(bucket: str, cik: str, day: str) -> list[dict[str, Any]]:
 
 
 def _is_quarter(row: dict[str, Any]) -> bool:
-    import fundamentals_pit
-
-    if row.get("kind") != "flow":
-        return False
-    start = fundamentals_pit._as_date(row.get("start"))
-    end = fundamentals_pit._as_date(row.get("end"))
-    return start is not None and end is not None and fundamentals_pit.period_class(start, end) == "quarter"
+    return row.get("kind") == "flow" and _period(row) == "quarter"
 
 
-def _flow(rows: list[dict[str, Any]], field: str, end: str) -> float | None:
+def _flow(rows: list[dict[str, Any]], field: str, end: str, classes: set[str] | None = None) -> float | None:
+    wanted = classes or {"quarter"}
     matches = [
-        row for row in rows if row.get("field") == field and str(row.get("end") or "")[:10] == end and _is_quarter(row)
+        row
+        for row in rows
+        if row.get("field") == field and str(row.get("end") or "")[:10] == end and _period(row) in wanted
     ]
     if not matches:
         return None
     return _float(matches[-1].get("value"))
+
+
+def _period(row: dict[str, Any]) -> str | None:
+    import fundamentals_pit
+
+    start = fundamentals_pit._as_date(row.get("start"))
+    end = fundamentals_pit._as_date(row.get("end"))
+    if start is None or end is None:
+        return None
+    return fundamentals_pit.period_class(start, end)
+
+
+def _quarter_cash(rows: list[dict[str, Any]], field: str, end: str, earlier: list[str]) -> float | None:
+    """Quarter-length if present, otherwise this year's year-to-date less the prior period."""
+    direct = _flow(rows, field, end)
+    if direct is not None:
+        return direct
+    ytd = _flow(rows, field, end, {"half", "nine_months", "year"})
+    if ytd is None:
+        return None
+    prev = max((item for item in earlier if item[:4] == end[:4]), default="")
+    if not prev:
+        return ytd
+    prior = _flow(rows, field, prev, {"quarter", "half", "nine_months", "year"})
+    if prior is None:
+        return None
+    return ytd - prior
 
 
 def _net_debt(rows: list[dict[str, Any]], end: str) -> float | None:

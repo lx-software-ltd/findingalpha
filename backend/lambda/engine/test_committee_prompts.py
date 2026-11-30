@@ -130,6 +130,13 @@ class PromptTests(unittest.TestCase):
         for score in ("Score 5", "Score 4", "Score 3", "Score 2", "Score 1"):
             self.assertIn(score, task)
 
+    def test_the_fact_block_names_the_sector_and_the_rank_scale(self) -> None:
+        sheet = {**SHEET, "sector": "Energy", "name": "Example Midstream", "universeSize": 80}
+        user = committee_prompts.analyst_messages(sheet, PACK)[1]["content"]
+        self.assertIn("Company AAA (Example Midstream), Energy sector as of", user)
+        self.assertIn("Rank is across 80 names in the universe. 1 is the highest value.", user)
+        self.assertIn("universe rank 4 of 80, 1 is highest", user)
+
     def test_every_role_doubts_a_figure_far_from_the_sector(self) -> None:
         for messages in (
             committee_prompts.analyst_messages(SHEET, PACK),

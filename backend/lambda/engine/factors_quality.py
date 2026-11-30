@@ -31,7 +31,7 @@ def roic(snapshot: dict, params: dict) -> float | None:
     """NOPAT_ttm / average(investedCapital)."""
     operating = _num(snapshot.get("operatingIncome_ttm"))
     invested = _average_invested_capital(snapshot)
-    if operating is None or not invested:
+    if operating is None or invested is None or invested <= 0:
         return None
     pretax = _num(snapshot.get("pretaxIncome_ttm"))
     tax = _num(snapshot.get("incomeTax_ttm"))
