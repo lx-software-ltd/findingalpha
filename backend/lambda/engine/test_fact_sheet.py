@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import unittest
 from datetime import date, timedelta
+from typing import Any
 from unittest.mock import patch
 
 import fact_sheet
@@ -248,3 +249,83 @@ class FactSheetTests(unittest.TestCase):
         self.assertEqual(sheet["news"][0]["headline"], "Inside")
         self.assertEqual([item["form"] for item in sheet["filings"]], ["10-Q"])
         self.assertEqual(sheet["registerHash"], "abc123abc123abcd")
+        change = next(item for item in sheet["facts"] if item["label"] == "Revenue vs a year earlier")
+        self.assertEqual(change["value"], "unknown")
+
+    def test_the_sheet_states_the_change_from_a_year_earlier(self) -> None:
+        quarters = [
+            {"periodEnd": "2024-06-30", "revenue": 100, "operatingIncome": 40},
+            {"periodEnd": "2024-09-30", "revenue": 100, "operatingIncome": 40},
+            {"periodEnd": "2025-06-30", "revenue": 90, "operatingIncome": 20},
+            {"periodEnd": "2025-09-30", "revenue": 80, "operatingIncome": 10},
+            {"periodEnd": "2025-12-31", "revenue": 50, "operatingIncome": -5},
+        ]
+        sheet = fact_sheet.assemble(
+            "AAA",
+            "2026-11-01",
+            score=SCORE,
+            prices=PRICES,
+            filings=[],
+            news=[],
+            quarters=quarters,
+            register_hash="abc123abc123abcd",
+        )
+        facts = {item["label"]: item["value"] for item in sheet["facts"]}
+        self.assertEqual(facts["Revenue vs a year earlier"], "-15.0%")
+        self.assertEqual(facts["Operating income vs a year earlier"], "-62.5%")
+
+    def test_a_year_change_needs_two_quarters_and_a_positive_base(self) -> None:
+        one = [{"periodEnd": "2025-09-30", "revenue": 10, "operatingIncome": 1}]
+        losses = [
+            {"periodEnd": "2024-06-30", "revenue": 10, "operatingIncome": -4},
+            {"periodEnd": "2024-09-30", "revenue": 10, "operatingIncome": -4},
+            {"periodEnd": "2025-06-30", "revenue": 8, "operatingIncome": -1},
+            {"periodEnd": "2025-09-30", "revenue": 8, "operatingIncome": -1},
+        ]
+        self.assertIsNone(fact_sheet._year_change(one, "revenue"))
+        self.assertIsNone(fact_sheet._year_change(losses, "operatingIncome"))
+        self.assertAlmostEqual(fact_sheet._year_change(losses, "revenue") or 0, -0.2)
+
+    def test_a_cache_reads_prices_once_for_the_day(self) -> None:
+        calls = {"bars": 0}
+
+        def closes(*_args: object, **_kwargs: object) -> tuple[list[str], dict[str, list[dict[str, Any]]]]:
+            calls["bars"] += 1
+            return ["2026-11-01"], {"AAA": [{"date": "2026-11-01", "close": 10.0}]}
+
+        universe = [
+            {"symbol": "AAA", "sector": "Tech", "cik": "1", "factors": {"roic": 0.2}, "rank": 1, "marketCap": 1}
+        ]
+        files: dict[str, Any] = {"screens/date=2026-11-01/scores.jsonl.gz": universe}
+
+        def exists(_bucket: str, key: str, **_kwargs: object) -> bool:
+            return key in files
+
+        def list_keys(_bucket: str, prefix: str, **_kwargs: object) -> list[str]:
+            return [key for key in files if key.startswith(prefix)]
+
+        def get_jsonl(_bucket: str, key: str, **_kwargs: object) -> list[Any]:
+            payload = files[key]
+            return list(payload) if isinstance(payload, list) else []
+
+        cache: dict[str, object] = {}
+        with (
+            patch("store.query_gsi1", return_value=[{"asOf": "2026-11-01"}]),
+            patch("store.get", return_value={"registerHash": "abc123abc123abcd"}),
+            patch("s3io.exists", exists),
+            patch("s3io.list_keys", list_keys),
+            patch("s3io.get_jsonl_gz", get_jsonl),
+            patch("config.data_bucket_name", return_value="bucket"),
+            patch("market_files.sessions", return_value=["2026-11-01"]),
+            patch("market_files.closes_for_screen", closes),
+        ):
+            fact_sheet.build("AAA", "2026-11-01", cache=cache)
+            fact_sheet.build("BBB", "2026-11-01", cache=cache)
+        self.assertEqual(calls["bars"], 1)
+
+    def test_the_shared_cache_keeps_one_day(self) -> None:
+        fact_sheet._SHARED.clear()
+        fact_sheet.shared_cache("2026-11-01")["kept"] = 1
+        self.assertEqual(fact_sheet.shared_cache("2026-11-01")["kept"], 1)
+        self.assertEqual(fact_sheet.shared_cache("2026-11-02"), {})
+        fact_sheet._SHARED.clear()

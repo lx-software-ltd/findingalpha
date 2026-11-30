@@ -165,5 +165,1423 @@
     "pack": {"passages": [{"id": "K1", "document": "value.pdf", "locator": "3", "text": "A stock with a free cash flow yield of eight to ten percent or more offers an attractive return to a long-term holder.", "question": "valuation"}, {"id": "K2", "document": "quality.pdf", "locator": "7", "text": "To keep superior profits a firm needs something that protects it from competition.", "question": "moat"}], "lessons": []},
     "analyst": {"verdict": "advance", "score": 4, "thesis": "Returns, cash flow and yield are all well above the sector, debt is low, and revenue and operating income are growing.", "evidence": [{"claim": "Return on capital is twice the sector median.", "refs": ["F5"]}, {"claim": "Free cash flow yield meets the standard in the passage.", "refs": ["F3", "K1"]}, {"claim": "Free cash flow margin is more than twice the sector median.", "refs": ["F2"]}, {"claim": "Revenue and operating income both grew over the year.", "refs": ["F6", "F7", "F8", "F9"]}, {"claim": "Net debt is a fraction of earnings.", "refs": ["F4"]}], "risks": ["Nothing in the facts shows what protects the returns (K2)."]},
     "bear": {"objections": [{"claim": "The company earns a return on capital well above its sector, which shows a durable advantage.", "refs": ["F5"]}, {"claim": "The free cash flow yield is attractive against the standard in the passage.", "refs": ["F3", "K1"]}, {"claim": "Leverage is low, which removes financial risk.", "refs": ["F4"]}, {"claim": "Revenue and operating income growth prove the business is expanding.", "refs": ["F6", "F7", "F8", "F9"]}], "thesisBreakers": ["The return on capital fades if competitors enter.", "Cash flow proves to be cyclical."], "severity": "fatal"}
-  }
+  },
+{
+ "symbol": "DXC",
+ "expected": "not-buy",
+ "sheet": {
+  "symbol": "DXC",
+  "asOf": "2026-11-30",
+  "registerHash": "7d0128cf9f69a41d",
+  "name": "DXC Technology Co",
+  "sector": "Technology",
+  "universeSize": 1103,
+  "facts": [
+   {
+    "id": "F1",
+    "label": "aboveSma200",
+    "value": "0.32",
+    "sectorMedian": "0.03",
+    "rank": "81"
+   },
+   {
+    "id": "F2",
+    "label": "accruals",
+    "value": "-0.09",
+    "sectorMedian": "-0.05",
+    "rank": "837"
+   },
+   {
+    "id": "F3",
+    "label": "earningsYield",
+    "value": "28.9%",
+    "sectorMedian": "3.0%",
+    "rank": "8"
+   },
+   {
+    "id": "F4",
+    "label": "fcfMargin",
+    "value": "8.3%",
+    "sectorMedian": "20.7%",
+    "rank": "526"
+   },
+   {
+    "id": "F5",
+    "label": "fcfYield",
+    "value": "35.6%",
+    "sectorMedian": "3.5%",
+    "rank": "3"
+   },
+   {
+    "id": "F6",
+    "label": "freeCashFlow_ttm",
+    "value": "1030000000.00",
+    "sectorMedian": "442237000.00",
+    "rank": "277"
+   },
+   {
+    "id": "F7",
+    "label": "grossProfitability",
+    "value": "unknown",
+    "sectorMedian": "0.35",
+    "rank": "unknown"
+   },
+   {
+    "id": "F8",
+    "label": "interestCoverage",
+    "value": "3.79",
+    "sectorMedian": "15.15",
+    "rank": "673"
+   },
+   {
+    "id": "F9",
+    "label": "momentum12_1",
+    "value": "0.23",
+    "sectorMedian": "0.22",
+    "rank": "418"
+   },
+   {
+    "id": "F10",
+    "label": "netDebtToEbitda",
+    "value": "0.27",
+    "sectorMedian": "0.19",
+    "rank": "561"
+   },
+   {
+    "id": "F11",
+    "label": "roic",
+    "value": "15.3%",
+    "sectorMedian": "14.1%",
+    "rank": "374"
+   },
+   {
+    "id": "F12",
+    "label": "volatility252",
+    "value": "0.59",
+    "sectorMedian": "0.56",
+    "rank": "220"
+   },
+   {
+    "id": "F13",
+    "label": "Group quality",
+    "value": "0.01"
+   },
+   {
+    "id": "F14",
+    "label": "Group trend",
+    "value": "0.43"
+   },
+   {
+    "id": "F15",
+    "label": "Group value",
+    "value": "4.86"
+   },
+   {
+    "id": "F16",
+    "label": "Composite",
+    "value": "1.59"
+   },
+   {
+    "id": "F17",
+    "label": "Rank",
+    "value": "4"
+   },
+   {
+    "id": "F18",
+    "label": "Market cap",
+    "value": "$2.37B"
+   },
+   {
+    "id": "F19",
+    "label": "Revenue 2022-12-31",
+    "value": "$3.57B"
+   },
+   {
+    "id": "F20",
+    "label": "Operating income 2022-12-31",
+    "value": "$309.00M"
+   },
+   {
+    "id": "F21",
+    "label": "Free cash flow 2022-12-31",
+    "value": "$559.00M"
+   },
+   {
+    "id": "F22",
+    "label": "Net debt 2022-12-31",
+    "value": "$2.63B"
+   },
+   {
+    "id": "F23",
+    "label": "Revenue 2023-06-30",
+    "value": "$3.45B"
+   },
+   {
+    "id": "F24",
+    "label": "Operating income 2023-06-30",
+    "value": "$224.00M"
+   },
+   {
+    "id": "F25",
+    "label": "Free cash flow 2023-06-30",
+    "value": "$72.00M"
+   },
+   {
+    "id": "F26",
+    "label": "Net debt 2023-06-30",
+    "value": "$3.01B"
+   },
+   {
+    "id": "F27",
+    "label": "Revenue 2023-09-30",
+    "value": "$3.44B"
+   },
+   {
+    "id": "F28",
+    "label": "Operating income 2023-09-30",
+    "value": "$251.00M"
+   },
+   {
+    "id": "F29",
+    "label": "Free cash flow 2023-09-30",
+    "value": "$195.00M"
+   },
+   {
+    "id": "F30",
+    "label": "Net debt 2023-09-30",
+    "value": "$3.05B"
+   },
+   {
+    "id": "F31",
+    "label": "Revenue 2023-12-31",
+    "value": "$3.40B"
+   },
+   {
+    "id": "F32",
+    "label": "Operating income 2023-12-31",
+    "value": "$256.00M"
+   },
+   {
+    "id": "F33",
+    "label": "Free cash flow 2023-12-31",
+    "value": "$670.00M"
+   },
+   {
+    "id": "F34",
+    "label": "Net debt 2023-12-31",
+    "value": "$2.85B"
+   },
+   {
+    "id": "F35",
+    "label": "Revenue 2024-06-30",
+    "value": "$3.24B"
+   },
+   {
+    "id": "F36",
+    "label": "Operating income 2024-06-30",
+    "value": "$224.00M"
+   },
+   {
+    "id": "F37",
+    "label": "Free cash flow 2024-06-30",
+    "value": "$190.00M"
+   },
+   {
+    "id": "F38",
+    "label": "Net debt 2024-06-30",
+    "value": "$2.83B"
+   },
+   {
+    "id": "F39",
+    "label": "Revenue 2024-09-30",
+    "value": "$3.24B"
+   },
+   {
+    "id": "F40",
+    "label": "Operating income 2024-09-30",
+    "value": "$279.00M"
+   },
+   {
+    "id": "F41",
+    "label": "Free cash flow 2024-09-30",
+    "value": "$154.00M"
+   },
+   {
+    "id": "F42",
+    "label": "Net debt 2024-09-30",
+    "value": "$2.81B"
+   },
+   {
+    "id": "F43",
+    "label": "Revenue 2024-12-31",
+    "value": "$3.23B"
+   },
+   {
+    "id": "F44",
+    "label": "Operating income 2024-12-31",
+    "value": "$286.00M"
+   },
+   {
+    "id": "F45",
+    "label": "Free cash flow 2024-12-31",
+    "value": "$568.00M"
+   },
+   {
+    "id": "F46",
+    "label": "Net debt 2024-12-31",
+    "value": "$2.11B"
+   },
+   {
+    "id": "F47",
+    "label": "Revenue 2025-06-30",
+    "value": "$3.16B"
+   },
+   {
+    "id": "F48",
+    "label": "Operating income 2025-06-30",
+    "value": "$216.00M"
+   },
+   {
+    "id": "F49",
+    "label": "Free cash flow 2025-06-30",
+    "value": "$143.00M"
+   },
+   {
+    "id": "F50",
+    "label": "Net debt 2025-06-30",
+    "value": "$1.31B"
+   },
+   {
+    "id": "F51",
+    "label": "Revenue 2025-09-30",
+    "value": "$3.16B"
+   },
+   {
+    "id": "F52",
+    "label": "Operating income 2025-09-30",
+    "value": "$254.00M"
+   },
+   {
+    "id": "F53",
+    "label": "Free cash flow 2025-09-30",
+    "value": "$365.00M"
+   },
+   {
+    "id": "F54",
+    "label": "Net debt 2025-09-30",
+    "value": "$482.00M"
+   },
+   {
+    "id": "F55",
+    "label": "Revenue 2025-12-31",
+    "value": "$3.19B"
+   },
+   {
+    "id": "F56",
+    "label": "Operating income 2025-12-31",
+    "value": "$263.00M"
+   },
+   {
+    "id": "F57",
+    "label": "Free cash flow 2025-12-31",
+    "value": "$359.00M"
+   },
+   {
+    "id": "F58",
+    "label": "Net debt 2025-12-31",
+    "value": "$1.36B"
+   },
+   {
+    "id": "F59",
+    "label": "Revenue 2026-06-30",
+    "value": "$3.00B"
+   },
+   {
+    "id": "F60",
+    "label": "Operating income 2026-06-30",
+    "value": "$150.00M"
+   },
+   {
+    "id": "F61",
+    "label": "Free cash flow 2026-06-30",
+    "value": "$359.00M"
+   },
+   {
+    "id": "F62",
+    "label": "Net debt 2026-06-30",
+    "value": "$1.05B"
+   },
+   {
+    "id": "F63",
+    "label": "Revenue 2026-09-30",
+    "value": "$3.03B"
+   },
+   {
+    "id": "F64",
+    "label": "Operating income 2026-09-30",
+    "value": "$187.00M"
+   },
+   {
+    "id": "F65",
+    "label": "Free cash flow 2026-09-30",
+    "value": "$143.00M"
+   },
+   {
+    "id": "F66",
+    "label": "Net debt 2026-09-30",
+    "value": "$525.00M"
+   },
+   {
+    "id": "F67",
+    "label": "Revenue vs a year earlier",
+    "value": "-3.5%"
+   },
+   {
+    "id": "F68",
+    "label": "Operating income vs a year earlier",
+    "value": "-20.6%"
+   }
+  ],
+  "prices": [
+   {
+    "id": "P1",
+    "label": "1-month total return",
+    "value": "0.0%"
+   },
+   {
+    "id": "P2",
+    "label": "3-month total return",
+    "value": "34.8%"
+   },
+   {
+    "id": "P3",
+    "label": "12-month total return",
+    "value": "16.2%"
+   },
+   {
+    "id": "P4",
+    "label": "Distance from the 200-day average",
+    "value": "31.6%"
+   },
+   {
+    "id": "P5",
+    "label": "volatility252",
+    "value": "59.0%"
+   }
+  ],
+  "filings": [],
+  "news": []
+ },
+ "pack": {
+  "passages": [
+   {
+    "id": "K1",
+    "document": "Investment Analysis And Portfolio Management.pdf",
+    "locator": "488",
+    "text": "These industry selections assume that when the reces- sion ends there will be an increase in loan demand, housing construction, and security offerings. Once the economy begins its recovery, consumer durable firms that produce expensive con- sumer items, such as cars, personal computers, refrigerators, lawn tractors, and snow blowers, ²An excellent discussion of structural changes in the U.S. economy and the implications of these changes for the busi- ness cycle, the stock market, and some specific industries is contained in William C. Dudley and Edward F. McKelvey, \"The Brave New Business Cycle: No Recession in Sight\" (New York: Goldman, Sachs & Co., January 1997).",
+    "question": "quality"
+   },
+   {
+    "id": "K2",
+    "document": "Security Analysis, Graham & Dodd.pdf",
+    "locator": "41",
+    "text": "Seth A. Klarman [xxxv] value (the value a knowledgeable third party would reasonably pay for the business). Another standard is to invest when a security offers an acceptably attractive return to a long-term holder, such as a low-risk bond priced to yield 10% or more, or a stock with an 8% to 10% or higher free cash flow yield at a time when \"risk-free\" U.S. government bonds deliver 4% to 5% nominal and 2% to 3% real returns. Such demanding standards virtually ensure that absolute value will be quite scarce. Another area where investors struggle is trying to define what consti- tutes a good business. Someone once defined the best possible business as a post office box to which people send money. That idea has certainly been eclipsed by the creation of subscription Web sites that accept credit cards. Today's most profitable businesses are those in which you sell a fixed amount of work product-say, a piece of software or a hit recording-millions and millions of times at very low marginal cost. Good businesses are generally considered those with strong barriers to entry, limited capital requirements, reliable customers, low risk of tech- nological obsolescence, abundant growth possibi",
+    "question": "quality"
+   },
+   {
+    "id": "K3",
+    "document": "Security Analysis, Graham & Dodd.pdf",
+    "locator": "135",
+    "text": "Survey and Approach picture. The typical analysis of a security-as made, say, in a brokerage- house circular or in a report issued by a statistical service-will treat the qualitative factors in a superficial or summary fashion and devote most of its space to the figures. Qualitative Factors: Nature of the Business and Its Future Prospects. The qualitative factors upon which most stress is laid are the nature of the business and the character of the management. These ele- ments are exceedingly important, but they are also exceedingly difficult to deal with intelligently. Let us consider, first, the nature of the business, in which concept is included the general idea of its future prospects. Most people have fairly definite notions as to what is \"a good business\" and what is not. These views are based partly on the financial results, partly on knowledge of specific conditions in the industry, and partly also on surmise or bias. During most of the period of general prosperity between 1923 and 1929, quite a number of major industries were backward. These included cigars, coal, cotton goods, fertilizers, leather, lumber, meat packing, paper, shipping, street railways, sugar, woolen goo",
+    "question": "quality"
+   },
+   {
+    "id": "K4",
+    "document": "Investment Analysis And Portfolio Management.pdf",
+    "locator": "545",
+    "text": "Peter Lynch, the former portfolio manager of Fidelity Investments' highly successful Magellan Fund, looks for the following attributes when he analyzes firms. 5 Favorable Attributes of Firms The following attributes of firms may result in favorable stock market performance: 1. The firm's product is not faddish; it is one that consumers will continue to purchase over time. 2. The company should have some long-run comparative competitive advantage over its rivals that is sustainable. 3. The firm's industry or product has market stability. Therefore, it has little need to innovate or create product improvements or fear that it may lose a technological advantage. Market stability means less potential for entry. 4. The firm can benefit from cost reductions. An example would be a computer manufacturer that uses technology provided by suppliers competing to deliver a faster and less- expensive machine or computer chip. 5. Firms that buy back their shares or companies where management is buying shares, which indicates that its insiders are putting their money into the firm. The following tenets are from Hagstrom's The Essential Buffett: 6 Business Tenets Is the business simple and understa",
+    "question": "quality"
+   },
+   {
+    "id": "K5",
+    "document": "BKM - Investment and Portfolio Management - Edition 9.pdf",
+    "locator": "607",
+    "text": "PART V Security Analysis\nc. Monetary policy is restrictive and fiscal policy is restrictive. 9. Which of the following is not a governmental structural policy that supply-side economists believe would promote long-term growth in an economy? a. A redistributive tax system. b. A promotion of competition. c. Minimal government interference in the economy.\nSUMMARY\t1. Macroeconomic policy ing inflationary pressures. debate. aims to maintain the economy The proper trade-off between near full employment without aggravat- these two goals is a source of ongoing\t1. Macroeconomic policy ing inflationary pressures. debate. aims to maintain the economy The proper trade-off between near full employment without aggravat- these two goals is a source of ongoing\t1. Macroeconomic policy ing inflationary pressures. debate. aims to maintain the economy The proper trade-off between near full employment without aggravat- these two goals is a source of ongoing\t1. Macroeconomic policy ing inflationary pressures. debate. aims to maintain the economy The proper trade-off between near full employment without aggravat- these two goals is a source of ongoing\nRelated Web sites for this chapter are available at w",
+    "question": "quality"
+   },
+   {
+    "id": "K6",
+    "document": "Investment Analysis And Portfolio Management.pdf",
+    "locator": "544",
+    "text": "COMPANY ANALYSIS EXHIBIT 15.2 SKILLS, RESOURCES, AND ORGANIZATIONAL REQUIREMENTS NEEDED TO SUCCESSFULLY APPLY COST LEADERSHIP AND DIFFERENTIATION STRATEGIES GENERIC STRATEGY Overall cost leadership COMMONLY REQUIRED SKILLS AND RESOURCES Sustained capital investment and access to capital Process engineering skills Intense supervision of labor Products designed for ease in manufacture Low-cost distribution system Strong marketing abilities Product engineering Creative flair Strong capability in basic research Corporate reputation for quality or technological leadership Long tradition in the industry or unique combination of skills drawn from other businesses Strong cooperation from channels COMMON ORGANIZATIONAL REQUIREMENTS Tight cost control Frequent, detailed control reports Structured organization and responsibilities Incentives based on meeting strict quantitative targets Strong coordination among functions in R&D, product development, and marketing Subjective measurement and incentives instead of quantitative measures Amenities to attract highly skilled labor, scientists, or creative people Adapted with the permission of The Free Press, an imprint of Simon & Schuster Adult Publ",
+    "question": "quality"
+   },
+   {
+    "id": "K7",
+    "document": "Investment Analysis And Portfolio Management.pdf",
+    "locator": "543",
+    "text": "COMPANY ANALYSIS AND STOCK VALUATION\nMichael E. Porter, Competitive Strategy: Techniques for Analyzing Industries and Companies (New York: The Free Press, 1980); Michael E. Porter, Competitive Advantage: Creating and Sustaining Superior Performance (New York: The Free Press, 1985). Exhibit 15.2 details some of Porter's ideas for the skills, resources, and company organizational requirements needed to successfully develop a cost leadership or differentiation strategy. Next, you must determine which strategy the firm is pursuing and its success. Also, can the strategy be sustained? Further, you should evaluate a firm's competitive strategy over time, because strategies need to change as an industry evolves; different strategies work during differ-\n\tAND\nadvantage of industry and economic conditions. The analyst's opinion about management's deci- sions should ultimately be reflected in, and be the basis for the analyst's estimates of the firm's growth of cash flow and earnings. Porter suggests two major competitive strategies: low-cost leadership and differentiation.⁴ These two competitive strategies dictate how a firm has decided to cope with the five competi- tive conditions that def",
+    "question": "moat"
+   },
+   {
+    "id": "K8",
+    "document": "Investment Analysis And Portfolio Management.pdf",
+    "locator": "544",
+    "text": "Through the analysis process, the analyst identifies what the company does well, what it doesn't do well, and where the firm is vulnerable to the five competitive forces. Some call this process developing a company's \"story.\" This evaluation enables the analyst to determine the outlook and risks facing the firm. In summary, understanding the industry's competitive forces and the firm's strategy for dealing with them is the key to deriving an accurate estimate of the firm's long-run cash flows and risks of doing business. Another framework for examining and understanding a firm's competitive position and its strategy is the following SWOT analysis. SWOT Analysis SWOT analysis involves an examination of a firm's strengths, weaknesses, opportunities, and threats. It should help you evaluate a firm's strategies to exploit its competitive advantages or defend against its weaknesses. Strengths and weaknesses involve identifying the firm's internal abilities or lack thereof. Opportunities and threats include external situations, such as competi- tive forces, discovery and development of new technologies, government regulations, and domestic and international economic trends. The strengths",
+    "question": "moat"
+   },
+   {
+    "id": "K9",
+    "document": "Security Analysis, Graham & Dodd.pdf",
+    "locator": "596",
+    "text": "Introduction to Part VI the critical factor for value investors is the prospect of some catalyst that will alter either the behavior or identity of current management. Graham and Dodd were aware of this although they were not cognizant of the range of interventions available to activist investors today. A second possibility is that earnings power may exceed the asset value of a company. To maintain those superior profits, there needs to be some economic factors to protect the firm from competition. Today, these factors are referred to as \"moats,\" franchises, barriers to entry, or competitive advantages. What they look like and how they can be assessed is an essential part of modern income statement analysis. However, even in this case where asset values are least relevant, they do provide useful information about the value a firm will retain if the factors erode in the future. The third case is one in which the earnings power and asset value of a firm are approximately equal. This is the circumstance that should hold with reasonable management and no special protections from competi- tion. If qualitative judgments support such conclusions, then the asset value provides a critical c",
+    "question": "moat"
+   },
+   {
+    "id": "K10",
+    "document": "Investment Analysis And Portfolio Management.pdf",
+    "locator": "543",
+    "text": "COMPANY ANALYSIS AND STOCK VALUATION\nMichael E. Porter, Competitive Strategy: Techniques for Analyzing Industries and Companies (New York: The Free Press, 1980); Michael E. Porter, Competitive Advantage: Creating and Sustaining Superior Performance (New York: The Free Press, 1985). Next, you must determine which strategy the firm is pursuing and its success. Also, can the strategy be sustained? Further, you should evaluate a firm's competitive strategy over time, because strategies need to change as an industry evolves; different strategies work during differ-\n\tAND\nLow-Cost Strategy The firm that pursues the low-cost strategy is determined to become the low-cost producer and, hence, the cost leader in its industry. Cost advantages vary by industry and might include economies of scale, proprietary technology, or preferential access to raw materials. In order to benefit from cost leadership, the firm must command prices near the indus- try average, which means that it must differentiate itself about as well as other firms. If the firm discounts price too much, it could erode the superior rates of return available because of its low cost. During the past decade, Wal-Mart was considere",
+    "question": "moat"
+   },
+   {
+    "id": "K11",
+    "document": "Investment Analysis And Portfolio Management.pdf",
+    "locator": "544",
+    "text": "SWOT Analysis\nIt should help you evaluate a firm's strategies to exploit its competitive advantages or defend against its weaknesses. Strengths and weaknesses involve identifying the firm's internal abilities or lack thereof. Opportunities and threats include external situations, such as competi- tive forces, discovery and development of new technologies, government regulations, and domestic and international economic trends. The strengths of a company give the firm a comparative advantage in the marketplace. Per- ceived strengths can include good customer service, high-quality products, strong brand image, customer loyalty, innovative R&D, market leadership, or strong financial resources. To remain strengths, they must continue to be developed, maintained, and defended through prudent capi- tal investment policies. Weaknesses result when competitors have potentially exploitable advantages over the firm. Once weaknesses are identified, the firm can select strategies to mitigate or correct the\nGENERIC STRATEGY\tCOMMONLY REQUIRED SKILLS AND RESOURCES\tCOMMON ORGANIZATIONAL REQUIREMENTS\nDifferentiation\tStrong capability in basic research\tof quantitative measures\nDifferentiation\tCorporat",
+    "question": "moat"
+   },
+   {
+    "id": "K12",
+    "document": "Investment Analysis And Portfolio Management.pdf",
+    "locator": "543",
+    "text": "For example, in the athletic shoe market, companies have attempted to develop shoes for unique sport segments, such as tennis, basketball, aerobics, or walkers and hikers, rather than offering only shoes for runners. Firms thought that participants in these activities needed shoes with characteristics different from those desired by joggers. Equally important, they believed that these athletes would be willing to pay a premium for these special shoes. Again, you must ascer- tain if special possibilities exist, if they are being served by another firm, and if they can be priced to generate abnormal returns to the firm. Exhibit 15.2 details some of Porter's ideas for the skills, resources, and company organizational requirements needed to successfully develop a cost leadership or differentiation strategy. Next, you must determine which strategy the firm is pursuing and its success. Also, can the strategy be sustained? Further, you should evaluate a firm's competitive strategy over time, because strategies need to change as an industry evolves; different strategies work during differ- ⁴Michael E. Porter, Competitive Strategy: Techniques for Analyzing Industries and Companies (New York",
+    "question": "moat"
+   },
+   {
+    "id": "K13",
+    "document": "Active Portfolio Management, Grinold & Kahn.pdf",
+    "locator": "98",
+    "text": "come finer. 1 The managers may specialize in passive equity strategies, growth stocks, value stocks, small-capitalization stocks, etc. The sponsor should give all managers clear instructions regarding their responsibilities and any limitations on their actions. One of the best ways for an owner of funds to communicate those responsibilities is to specify a benchmark portfolio. For example, the benchmark for a U.S. international equity manager may be the Morgan Stanley Capital International EAFE index or the Financial Times EUROPAC index. The benchmark for a smaller-capitalization manager in the United States may be the Frank Russell 2000 index. The benchmark for an Australian manager of resource stocks may be a special index containing only the stocks in the Australian resource sector. The manager's performance is judged relative to the performance of the benchmark. The manager's active return is the difference between the return on the manager's portfolio and the return on the benchmark portfolio. The reader may feel that this practice has theoretical limitations. It undoubtedly does. However, it also has undeniable practical benefits. First, it allows investment managers to speci",
+    "question": "capitalAllocation"
+   },
+   {
+    "id": "K14",
+    "document": "Advanced Mathematical Methods for Finance, Nunno & Oksendal.pdf",
+    "locator": "181",
+    "text": "The least favorable de- pendence structure is first identified, then the optimal portfolio problem is analyzed as if this were the actual dependence structure. A sufficient condition to order the optimal allocations is obtained using concepts of stochastic ordering. Capital Allocation The Enterprise Risk Management process of a financial institution usually contains a procedure to allocate, or subdivide, the total risk capital of the company into its different business units. In [42], an optimization argument is used to find an optimal rule for allocating the aggregate capital of a financial firm to its business units. The optimal allocation can be found using general results from the theory on comonotonicity as summarized in Sect. 6.2. Dhaene et al. [49] generalize the approach of [42] and develop a unifying framework for allocating the aggregate capital by considering more general devia- tion measures. Capital allocation based on the principle of comonotonicity turns out to be a special case of this general framework, as well as many other allocation rules that are described in the literature. Taking the viewpoint of a higher authority within the financial conglomerate (typically",
+    "question": "capitalAllocation"
+   },
+   {
+    "id": "K15",
+    "document": "Credit Risk - Pricing, Measurement & Management, Duffie & Singleton.pdf",
+    "locator": "40",
+    "text": "We should therefore think of capital as a scarce resource, whose primary role is to act as a buffer against the total financial risk faced by the firm. Lowenstein (2000) reviews the role of high leverage in the losses incurred by Long-Term Capital Management and the difficulties that it faced in reducing its balance sheet. 2.2.6. Allocation of Capital or Risk? Capital is a common resource for the entire firm. It would be counter- productive to ration capital itself among the various profit centers within the firm, for that would limit the availability of this common resource to all users as the need arises. 2 What is to be rationed instead is the risk that can be sustained by the given pool of capital. One can envision a system of risk limits or internal pricing of risk usage that allocates, in some sense to be defined and measured, the risk of loss of firmwide capital from positions within each profit center. By any reasonable measure, however, risk is not additive across profit centers. For example, suppose we measure risk in terms of the standard deviation of earnings. 3 Suppose further that the firm has two profit centers: A with 4 units of risk, 2 There are nevertheless circum",
+    "question": "capitalAllocation"
+   },
+   {
+    "id": "K16",
+    "document": "Investment Analysis And Portfolio Management.pdf",
+    "locator": "682",
+    "text": "ASSET ALLOCATION STRATEGIES described, the manager will determine the long-term asset allocation that is best suited for a par- ticular investor by optimizing information from both the capital market and that investor. How- ever, once this asset mix is established, the manager does not constantly attempt to adjust the allocation according to temporary changes in market and investor circumstances. Thus, the strategic allocation should define the basic nature of the trade-off between opportunity and safety that confronts the investor. 18 As an example of strategic asset allocation, Exhibit 17.23 shows the asset mixes for both large (Panel A) and small-to-midsize (Panel B) defined-benefit pension plans. The display lists aver- age allocations for corporate, union, and public sector plans as of both 1997 and 2000. There are several interesting things to note. First, regardless of type, large plans appear to invest more heavily in equities than do smaller plans. Second, regardless of size, corporate and public funds invest more heavily in equities than do union funds, which allocate far more of their capital to fixed-income and cash equivalent securities. (Generally speaking, portfolios",
+    "question": "capitalAllocation"
+   },
+   {
+    "id": "K17",
+    "document": "Security Analysis, Graham & Dodd.pdf",
+    "locator": "767",
+    "text": "Thomas A. Russo [715] cally on local distribution networks and local market share. A brewery subsidiary with a small share in a distant market is not likely to represent significant value. Finally, focusing on underlying business operations leads an investor to develop a global network of industry contacts that may help fill in the gaps in financial reports. Graham and Dodd-and Buffett-are properly concerned with the tendency of some managements to cling tightly to corporate assets, to withhold dividends, and to make acquisitions whose sole purpose seems to be to increase the prestige and salaries of management. That is why Buffett looks for managers who emphasize the long-term protection and enhancement of their business franchises and are primarily concerned with the effectiveness of a company's capital allocation process. When investing in foreign companies, you really need the kind of managers that Buffett covets because corporate governance rules and manage- ment practices are generally less responsive to shareholder concerns than they are in the United States. If management does not get it right, you cannot count on your fellow shareholders to make it happen. Also, while cult",
+    "question": "capitalAllocation"
+   },
+   {
+    "id": "K18",
+    "document": "Investment Analysis And Portfolio Management.pdf",
+    "locator": "62",
+    "text": "62 CHAPTER 2 THE ASSET ALLOCATION DECISION\nDaniel Witschi, \"European Pension Funds: Turning More Aggressive?\" in Asset Allocation in a Changing World, edited by Terence E. Burns (Charlottesville, Va., Association for Investment Management and Research, 1998): 72-84; Joel Chernoff, \"OECD Eyes Pension Rules,\" Pensions and Investments (December 23, 1996): 2, 34. 62 CHAPTER 2 THE ASSET ALLOCATION DECISION\n\tIn this chapter, we saw that investors need to prudently manage risk within the context of their investment goals and preferences. Income, spending, and investing behavior will change over a person's lifetime. We reviewed the importance of developing an investment policy statement before implementing a seri- ous investment plan. By forcing investors to examine their needs, risk tolerance, and familiarity with the capital markets, policy statements help investors correctly identify appropriate objectives and con- straints. In addition, the policy statement becomes a standard by which to judge the performance of the portfolio manager. We also reviewed the importance of the asset allocation decision in determining long-run portfolio investment returns and risks. Because the asset alloca",
+    "question": "capitalAllocation"
+   },
+   {
+    "id": "K19",
+    "document": "Security Analysis, Graham & Dodd.pdf",
+    "locator": "425",
+    "text": "Theory of Common-stock Investment. The Dividend Factor other technique would be employed to discover undervalued individual common stocks, which presumably are available even when the general market is not particularly low. In either case the \"margin of safety\" resides in the discount at which the stock is selling below its minimum intrinsic value, as measured by the analyst. But with respect to the hazards and the psychological factors involved, the two approaches differ considerably. Let us discuss them in their order. Factors Complicating Efforts to Exploit General Market Swings. A glance at the chart on page 6, showing the fluctuations of common-stock prices since 1900, would suggest that prices are recurrently too high and too low and that consequently there should be repeated opportunities to buy stocks at less than their value and to sell them out later at fair value or higher. A crude method of doing this-but one apparently encouraged by the chart itself-would consist simply of drawing a straight line through the approximate midpoints of past market swings and then planning to buy somewhere below this line and to sell some- where above it. Perhaps such a \"system\" would be a",
+    "question": "valuation"
+   },
+   {
+    "id": "K20",
+    "document": "Security Analysis, Graham & Dodd.pdf",
+    "locator": "588",
+    "text": "In their words, It needs only to establish that the value is adequate-e.g., to protect a bond or justify a stock purchase-or else that the value is considerably higher or considerably lower than the market price [and] the degree of indistinctness may be expressed by a very hypothetical \"range of approximate value,\" which would grow wider as the uncertainty of the picture increased. (pp. 66-67) The purchase of securities should then be made only at prices far enough below the intrinsic value to provide a margin of safety that would offer appropriate protection against this \"indistinctness\" in the cal- culated intrinsic value. In essence, what Graham and Dodd required was that an investor, as opposed to a speculator, should know as far as possi- ble the value of any security purchased and also the degree of uncer- tainty attached to that value. An investment would be made only at a price that provided a sufficient margin of safety to compensate for the uncertainty involved. As a prescription for obtaining \"protection of prin- cipal and a satisfactory return,\" this approach has obvious advantages over almost any conceivable alternative.",
+    "question": "valuation"
+   },
+   {
+    "id": "K21",
+    "document": "Stochastic Calculus for Finance - Solutions I & II.pdf",
+    "locator": "2",
+    "text": "Stochastic Calculus for Finance, Volume I and II\nRemark: This illustrates an important point. The \"fair price\" of a stock cannot be determined by the risk-neutral pricing, as seen below. Suppose S₁ (H) and S₁ (T) are given, we could have two current prices, S₀ and S'₀. Correspondingly, we can get u, d and u', d'. Because they are determined by S₀ and S₀, respectively, it's not surprising that risk-neutral pricing formula always holds, in both cases. That is, 1+r Essentially, this is because risk-neutral pricing relies on fair price=replication cost. Stock as a replicating component cannot determine its own \"fair\" price via the risk-neutral pricing formula. 1.4. Proof.\nXₙ₊₁(T) =\t\n=\n=\t)\n=\t(Vₙ₊₁(T) - Vₙ₊₁(H)) + Vₙ₊₁(H) + Vₙ₊₁(T)\n=\tpVₙ₊₁(T)+ qVₙ₊₁(T)\n=\tVₙ₊₁(T).",
+    "question": "valuation"
+   },
+   {
+    "id": "K22",
+    "document": "Stochastic Calculus for Finance II, Shreve.pdf",
+    "locator": "16",
+    "text": "The role of a financial institution is to design such a security, determine a \"fair\" price for it, and sell it to airlines. The security thus sold is usually \"derivative\" (i.e., its value is based on the value of other, identified securities). \"Fair\" in this context means that the financial institution earns just enough from selling the security to enable it to trade in other securities whose relation with oil prices is such that, if oil prices do indeed rise, the firm can pay off its increased obligation to the airlines. An \"efficient\" market is one in which risk-hedging securities are widely available at \"fair\" prices. The Black-Scholes option pricing formula provided, for the first time, a theoretical method of fairly pricing a risk-hedging security. If an investment bank offers a derivative security at a price that is higher than \"fair,\" it may be underbid. If it offers the security at less than the \"fair\" price, it runs the risk of substantial loss. This makes the bank reluctant to offer many of the derivative securities that would contribute to market efficiency. In particular, the bank only wants to offer derivative securities whose \"fair\" price can be determined in advance.",
+    "question": "valuation"
+   },
+   {
+    "id": "K23",
+    "document": "Financial Risk Management, Allen.pdf",
+    "locator": "182",
+    "text": "FINANCIAL RISK MANAGEMENT quoted prices at which the firm itself can transact, it is prudent to anticipate the need to hold risk longer and to utilize models to estimate longer-term profit and loss (P&L) and reserves, and limits to control the associated risk, as discussed in Section 8.4. 6.1.4 Valuation Reserves When there is substantial doubt about the price at which a position can be exited, a safety margin can be provided by calculating a valuation reserve that can be subtracted from the most likely exit price. The issue of how large reserves should be for valuation uncertainty is probably the single issue that leads to the greatest conflicts between trad- ers and corporate risk managers. Based on their experience and knowledge of the motivations of the creators of market quotes, traders tend to believe they know the price at which positions can be exited with a fair degree of certainty. With some justice, they will point out that the uncertainty is mostly on the part of the outsiders, such as corporate risk managers and the corporate finance function, who do not have the traders' access to informa- tion. Reserves lower the reported P&L, which is the ultimate scorecard for the ",
+    "question": "valuation"
+   },
+   {
+    "id": "K24",
+    "document": "Stochastic Calculus for Finance - Solutions I & II.pdf",
+    "locator": "2",
+    "text": "He then puts his cash position - Δ₀S₀ - Г₀X₀ in a money market account. At time one, the value of the agent's portfolio of stock, option and money market assets is Plug in the expression of V₁ and sort out terms, we have Since d < (1+r) < u, X₁ (u) and X₁ (d) have opposite signs. So if the price of the option at time zero is X₀, then there will no arbitrage. 1.3. fvs is not surprising, since this is exactly the cost of replicating S₁. Remark: This illustrates an important point. The \"fair price\" of a stock cannot be determined by the risk-neutral pricing, as seen below. Suppose S₁ (H) and S₁ (T) are given, we could have two current prices, S₀ and S'₀. Correspondingly, we can get u, d and u', d'. Because they are determined by S₀ and S₀, respectively, it's not surprising that risk-neutral pricing formula always holds, in both cases. That is, 1+r Essentially, this is because risk-neutral pricing relies on fair price=replication cost. Stock as a replicating component cannot determine its own \"fair\" price via the risk-neutral pricing formula. 1.4. Proof.",
+    "question": "valuation"
+   },
+   {
+    "id": "K25",
+    "document": "Security Analysis, Graham & Dodd.pdf",
+    "locator": "650",
+    "text": "SECURITY ANALYSIS produced a new phenomenon in recent years-the loaning of money to cor- porations by banks, repayable over a period of several years. Most of this money has been borrowed for the purpose of retiring bond issues (e.g., Com- mercial Investment Trust Corporation in November 1939) and even pre- ferred stock (e.g., Archer-Daniels-Midland Company in 1939). In some cases such loans have been made for additional working capital (e.g., Western Auto Supply Company in 1937) or to replace ordinary short-term bank credit (e.g., American Commercial Alcohol, Stokely Brothers). In most cases it is stipu- lated or expected that the loans will be retired in annual installments. From the standpoint of security analysis this bank credit resembles the short-term notes that used to be sold to the public as a familiar part of corporate financing. It must be considered partly equivalent to current liabilities and partly to early maturing debt. It is not dangerous if either the current-asset position is so strong that the loans could readily be taken care of as current liabilities or the earning power is so large and dependable as to make refinancing a simple problem.",
+    "question": "balanceSheet"
+   },
+   {
+    "id": "K26",
+    "document": "Security Analysis, Graham & Dodd.pdf",
+    "locator": "650",
+    "text": "It is not dangerous if either the current-asset position is so strong that the loans could readily be taken care of as current liabilities or the earning power is so large and dependable as to make refinancing a simple problem. But if neither of these conditions is present (as in the Stokely example on page 593), the analyst must view the presence of a substantial amount of intermediate bank debt as a potential threat to dividends or even to solvency. It should not be necessary to dilate further upon the prime necessity of examining the balance sheet for any possible adverse features in the nature of bank loans or other short-term debt. COMPARISON OF BALANCE SHEETS OVER A PERIOD OF TIME This important part of security analysis may be considered under three aspects, viz.: 1. As a check-up on the reported earnings per share. 2. To determine the effect of losses (or profits) on the financial position of the company. 3. To trace the relationship between the company's resources and its earn- ing power over a long period. Check-up on Reported Earnings per Share, Via the Balance Sheet. Some of this technique has already been used in connection with related phases of security analysis. In ",
+    "question": "balanceSheet"
+   },
+   {
+    "id": "K27",
+    "document": "Security Analysis, Graham & Dodd.pdf",
+    "locator": "648",
+    "text": "SECURITY ANALYSIS are inclined to ascribe to the disappearance of the old-line distinctions between stock investors and stock speculators. Intercorporate Indebtedness. Current debt to a parent or to an affiliated company is theoretically as serious as any other short-term lia- bility, but in practice it is rarely made the basis of an embarrassing claim for payment. Example: United Gas Corporation has owed $26,000,000 on open account to its parent Electric Bond and Share Company since 1930—so that it constantly reports a large excess of current liabilities over current assets. Yet this debt has not prevented it from paying first preferred div- idends in 1936-1939. In 1932, however, with somewhat larger earnings than in 1939, it had been compelled to suspend the senior dividend because it had large bank loans in addition to its intercompany debt. The conservative buyer would naturally prefer to see the obligations to affili- ates in some form other than a current liability. The Danger of Early Maturing Funded Debt. A large bond issue coming due in a short time constitutes a critical financial problem when operating results are unfavorable. Investors and speculators should both give s",
+    "question": "balanceSheet"
+   },
+   {
+    "id": "K28",
+    "document": "Paul Wilmott on Quantitative Finance Vol 1-3, 2nd Ed - pages 602-751.pdf",
+    "locator": "69",
+    "text": "These ratings provide a published estimate of the relative creditworthiness of firms. 40.2 RISKY BONDS If you are a company wanting to expand, but without the necessary capital, you could borrow the capital, intending to pay it back with interest at some time in the future. There is a chance, however, that before you pay off the debt the company may have got into financial difficulties or even gone bankrupt. If this happens, the debt may never be paid off. Because of this risk of default, the lender will require a significantly higher interest rate than if he were lending to a very reliable borrower such as the US government. The real situation is, of course, more complicated than this. In practice it is not just a case of all or nothing. This brings us to the ideas of the seniority of debt and the partial payment of debt. Firms typically issue bonds with a legal ranking, determining which of the bonds take priority in the event of bankruptcy or inability to repay. The higher the priority, the more likely the debt",
+    "question": "balanceSheet"
+   },
+   {
+    "id": "K29",
+    "document": "Security Analysis, Graham & Dodd.pdf",
+    "locator": "648",
+    "text": "Investors and speculators should both give serious thought to such a situation when revealed by a balance sheet. Maturing funded debt is a frequent cause of insolvency. Examples: Fisk Rubber Company was thrown into receivership by its inability to pay off an $8,000,000 note issue at the end of 1930. The insol- vency of Colorado Fuel and Iron Company and of the Chicago, Rock Island and Pacific Railway Company in 1933 were both closely related to the fact that large bond issues fell due in 1934. The heedlessness of spec- ulators is well shown by the price of $54 established for Colorado Fuel and Iron Preferred in June 1933, when its short-term bond issue (Col- orado Industrial Company 5s, due 1934, guaranteed by the parent com- pany) was selling at 45, an indicated yield of well over 100% per annum. This price for the bonds was an almost certain sign of trouble ahead. Fail- ure to meet the maturity would in all likelihood mean insolvency (for a voluntary extension could by no means be counted upon) and the dan- ger of complete extinction of the stock issues. It was typical of the spec- ulator to ignore so obvious a hazard and typical also that he suffered a large loss for his careles",
+    "question": "balanceSheet"
+   },
+   {
+    "id": "K30",
+    "document": "The Mathematics of Financial Modelling-Fabozzi.pdf",
+    "locator": "712",
+    "text": "When default is extremely unlikely, the risky debt will be surely paid off at par, the risky debt will become risk free, and yield the risk-free return (5% in our exam- ple). In contrast, when default is extremely likely (default probability approaching 1), the debt holder is almost surely to take over the company, the debt value should be the same as the asset value which approaches 0.",
+    "question": "balanceSheet"
+   },
+   {
+    "id": "K31",
+    "document": "Financial Risk Management, Allen.pdf",
+    "locator": "140",
+    "text": "When a truly liquid position suffers a mark-to-market loss that requires an increase in capital, there is a readily available remedy: sell some of the liquid position to reduce the need for capital and also reduce a possible source of further losses requiring capital. This is why mark-to-market ac- counting, stop-loss limits, and capital allocations designed to allow liquida- tion of positions over a temporary period of illiquidity fit so well with liquid positions (discussed at greater length in Section 6.1.1). But if you have been only pretending that a position is liquid, you don't have this option. Since large losses usually occur in periods of economic stress, when raising new capital from investors is difficult and costly, your only remaining choice is selling other positions that truly are liquid to reduce the need for capital. But that doesn't get the illiquid positions off your books, and if they continue to lose money, you will need to go through this cycle all over again. This is a sketch of how losses on illiquid positions treated as liquid can spread a crisis to other markets by continued forced selling of positions that were not related to the illiquid positions. This",
+    "question": "sellDiscipline"
+   },
+   {
+    "id": "K32",
+    "document": "Investment Analysis And Portfolio Management.pdf",
+    "locator": "904",
+    "text": "If the investor decides to liquidate her entire position (including the hedge) prior to maturity, she will not be able to deliver the commodity to satisfy her forward obligation as orig- inally intended. Instead, the investor will have to (1) sell her commodity position on the open",
+    "question": "sellDiscipline"
+   },
+   {
+    "id": "K33",
+    "document": "Principles of Financial Engineering, Neftci.pdf",
+    "locator": "48",
+    "text": "FIGURE 2-3 the position becomes profitable. If, on the other hand, the price declines, the position will show a loss. Figure 2-3 shows a short position from a market practitioner's point of view. Here the situation is simpler. The asset in the short position is borrowed anyway at P₀ = 100. Hence, when the price is 100 at the time of the sale, the net worth is automatically zero. What was sold was an asset that was worth 100. The cash generated by the sale just equals the value of the asset that was borrowed. Therefore, at the price P₀ = 100, the position has zero value. The position will gain when the price falls and will lose when the price goes up. This is the case since what is borrowed is a security and not \"money.\" The asset is sold at 100; and, when P increases, one would have to return to the original owner a security that is worth more than 100. Similarly, when P falls, one covers the short position by buying a new security at a price lower than 100 and then returning this (less valuable) asset to the original owner. Overall, the short position is described by a downward sloping straight line with slope — 1. It is interesting to note some technical aspects of these graphs.",
+    "question": "sellDiscipline"
+   },
+   {
+    "id": "K34",
+    "document": "Encyclopedia of Finance, Lee.pdf",
+    "locator": "264",
+    "text": "69. Short Put\nSale of a futures contract to protect against a price decline. 68. Short Position or Hedge The sale of a futures contract in anticipation of a fall in the price of the underlying asset. Also obli- gates delivery of the commodity of financial instru- ment (and payment) if the position is left open to maturity. 69. Short Put A put that has been sold (write a put) can be covered or uncovered.\n64. Short\t70. Short Rate\nA position is short with respect to a price if the position profits from a decrease in that price.\tThe interest rate applying for a very short period of time.",
+    "question": "sellDiscipline"
+   },
+   {
+    "id": "K35",
+    "document": "Financial Risk Management, Allen.pdf",
+    "locator": "291",
+    "text": "Another should be to always close out in the period immediately after the customer trade. Intermediate rules can be based on a limit of how large the absolute size of a position is allowed to grow— when the position gets larger than this limit, the excess must be closed out. 1. Determine the impact on the risk/return trade-off of a lower stan- dard deviation of the midmarket price of $0.05 per period. 2. For a more extended exercise, you could experiment with more complex trading rules, such as having the transaction cost for clos- ing a position be an increasing function of the absolute size of position to be closed, or allowing the market maker to influence the probability of customer trades being buys or sells by shifting her quoted price away from the midmarket price.",
+    "question": "sellDiscipline"
+   },
+   {
+    "id": "K36",
+    "document": "Security Analysis, Graham & Dodd.pdf",
+    "locator": "44",
+    "text": "[xxxviii] Preface to the Sixth Edition Another conundrum for value investors is knowing when to sell. Buy- ing bargains is the sweet spot of value investors, although how small a discount one might accept can be subject to debate. Selling is more dif- ficult because it involves securities that are closer to fully priced. As with buying, investors need a discipline for selling. First, sell targets, once set, should be regularly adjusted to reflect all currently available information. Second, individual investors must consider tax consequences. Third, whether or not an investor is fully invested may influence the urgency of raising cash from a stockholding as it approaches full valuation. The availability of better bargains might also make one a more eager seller. Finally, value investors should completely exit a security by the time it reaches full value; owning overvalued securities is the realm of specula- tors. Value investors typically begin selling at a 10% to 20% discount to their assessment of underlying value-based on the liquidity of the security, the possible presence of a catalyst for value realization, the quality of management, the riskiness and leverage of the underlyi",
+    "question": "sellDiscipline"
+   },
+   {
+    "id": "K37",
+    "document": "The Mathematics of Financial Modelling-Fabozzi.pdf",
+    "locator": "581",
+    "text": "It visually demonstrates how tracking error increases as the number of stocks in a portfolio that are not part of the benchmark index increases. The x-axis is labeled \"Number of stocks in the portfolio that are not present in the benchmark\" and ranges from 0 to 250, marked at intervals of 50. The y-axis is labeled \"Tracking Error\" and is measured in percentage terms, ranging from 0% to 2% in increments of 1%. A single straight line begins at the origin (0, 0%) and slopes upward to the right, showing a linear relationship. This indicates that as more nonbenchmark stocks are added to the portfolio, the tracking error also increases proportionally. The graph is sourced from Exhibit 7.3 in Raman Vardharaj, Frank J. Jones, and Frank J. Fabozzi's work on tracking error and common stock portfolio management, as published in \"The Theory and Practice of Investment Management.\" </description> <data> No data found </data> </analysis>",
+    "question": "mistakes"
+   },
+   {
+    "id": "K38",
+    "document": "Security Analysis, Graham & Dodd.pdf",
+    "locator": "195",
+    "text": "It is a process of exclusion and rejection, rather than of search and acceptance. In this respect the contrast with common-stock selection is fundamental in character. The prospective buyer of a given common stock is influenced more or less equally by the desire to avoid loss and the desire to make a profit. The penalty for mistakenly rejecting the issue may conceivably be as great as that for mistakenly accepting it. But an investor may reject any number of good bonds with virtually no penalty at all, pro- vided he does not eventually accept an unsound issue. Hence, broadly speaking, there is no such thing as being unduly captious or exacting in the purchase of fixed-value investments. The observation that Walter Bagehot addressed to commercial bankers is equally applicable to the selection of investment bonds. \"If there is a difficulty or a doubt the secu- rity should be declined.\"² Four Principles for the Selection of Issues of the Fixed-value Type. Having established this general approach to our problem, we may 2 Lombard Street, p. 245, New York, 1892.",
+    "question": "mistakes"
+   },
+   {
+    "id": "K39",
+    "document": "The Mathematics of Financial Modelling-Fabozzi.pdf",
+    "locator": "581",
+    "text": "Source: Exhibit 7.3 in Raman Vardharaj, Frank J. Jones, and Frank J. Fabozzi, \"Tracking Error and Common Stock Portfolio Management,\" Chapter 7 in Frank J. Fabozzi and Harry M. Markowitz (eds.), The Theory and Practice of Invest- ment Management (New York: John Wiley & Sons, Inc., 2002), p. 171. 5 The tracking errors for the various portfolios were obtained from Barra Aegis soft- ware. These are forward-looking tracking errors rather than backward-looking track- ing errors. Also, the portfolios were optimally constructed to minimize tracking error.",
+    "question": "mistakes"
+   },
+   {
+    "id": "K40",
+    "document": "The Mathematics of Financial Modelling-Fabozzi.pdf",
+    "locator": "603",
+    "text": "Source: Figure 4.3 in Barra, Risk Model Handbook United States Equity: Version 3 (Berkeley, CA: Barra, 1998), p. 34. Reprinted with permission. Benchmark risk is defined as the risk associated with the benchmark portfolio. Active risk or tracking error is the risk that results from the man- ager's attempt to generate a return that will outperform the benchmark. The active risk is further partitioned into common factor risk and specific risk. Active Systematic-Active Residual Risk Decomposition There are managers who overlay a market-timing strategy on their stock selection. That is, they not only try to select stocks they believe will out- perform but also try to time the purchase of the acquisition. For a man- ager who pursues such a strategy, it will be important in evaluating performance to separate market risk from common factor risks. In the active risk decomposition approach just discussed, there is no market risk identified as one of the risk factors. Since market risk (i.e., system- atic risk) is an element of active risk, its inclusion as a source of risk is preferred by managers. When market risk is included, we have the active systematic-active residual risk decompositio",
+    "question": "mistakes"
+   },
+   {
+    "id": "K41",
+    "document": "The Mathematics of Financial Modelling-Fabozzi.pdf",
+    "locator": "580",
+    "text": "Source: Exhibit 7.2 in Raman Vardharaj, Frank J. Jones, and Frank J. Fabozzi, \"Tracking Error and Common Stock Portfolio Management,\" Chapter 7 in Frank J. Fabozzi and Harry M. Markowitz (eds.), The Theory and Practice of Invest- ment Management (New York: John Wiley & Sons, Inc., 2002), p. 171.",
+    "question": "mistakes"
+   },
+   {
+    "id": "K42",
+    "document": "The Mathematics of Financial Modelling-Fabozzi.pdf",
+    "locator": "580",
+    "text": "This relationship is crucial for portfolio managers aiming to minimize deviations from their target benchmark. </description> <data> <estimation> - At 0 stocks: Tracking Error ≈ 14% - At 50 stocks: Tracking Error ≈ 5% - At 100 stocks: Tracking Error ≈ 2% - At 150 stocks: Tracking Error ≈ 1% - At 200 stocks: Tracking Error ≈ 0.5% - At 250 stocks: Tracking Error ≈ 0.2% - At 300 stocks: Tracking Error ≈ 0.1% - At 350 stocks: Tracking Error ≈ 0.05% - At 400 stocks: Tracking Error ≈ 0.02% - At 500 stocks: Tracking Error ≈ 0% </estimation> </data> </analysis>",
+    "question": "mistakes"
+   }
+  ],
+  "lessons": []
+ }
+},
+{
+ "symbol": "CF",
+ "expected": "buy",
+ "sheet": {
+  "symbol": "CF",
+  "asOf": "2026-11-30",
+  "registerHash": "7d0128cf9f69a41d",
+  "name": "CF Industries Holdings, Inc.",
+  "sector": "Materials",
+  "universeSize": 1103,
+  "facts": [
+   {
+    "id": "F1",
+    "label": "aboveSma200",
+    "value": "0.01",
+    "sectorMedian": "-0.02",
+    "rank": "605"
+   },
+   {
+    "id": "F2",
+    "label": "accruals",
+    "value": "-0.10",
+    "sectorMedian": "-0.04",
+    "rank": "856"
+   },
+   {
+    "id": "F3",
+    "label": "earningsYield",
+    "value": "16.2%",
+    "sectorMedian": "4.5%",
+    "rank": "28"
+   },
+   {
+    "id": "F4",
+    "label": "fcfMargin",
+    "value": "26.2%",
+    "sectorMedian": "7.6%",
+    "rank": "130"
+   },
+   {
+    "id": "F5",
+    "label": "fcfYield",
+    "value": "10.2%",
+    "sectorMedian": "3.8%",
+    "rank": "63"
+   },
+   {
+    "id": "F6",
+    "label": "freeCashFlow_ttm",
+    "value": "2081000000.00",
+    "sectorMedian": "469000000.00",
+    "rank": "163"
+   },
+   {
+    "id": "F7",
+    "label": "grossProfitability",
+    "value": "0.22",
+    "sectorMedian": "0.21",
+    "rank": "566"
+   },
+   {
+    "id": "F8",
+    "label": "interestCoverage",
+    "value": "11.08",
+    "sectorMedian": "6.36",
+    "rank": "416"
+   },
+   {
+    "id": "F9",
+    "label": "momentum12_1",
+    "value": "0.57",
+    "sectorMedian": "0.08",
+    "rank": "185"
+   },
+   {
+    "id": "F10",
+    "label": "netDebtToEbitda",
+    "value": "0.70",
+    "sectorMedian": "1.73",
+    "rank": "495"
+   },
+   {
+    "id": "F11",
+    "label": "roic",
+    "value": "33.9%",
+    "sectorMedian": "10.1%",
+    "rank": "135"
+   },
+   {
+    "id": "F12",
+    "label": "volatility252",
+    "value": "0.43",
+    "sectorMedian": "0.41",
+    "rank": "494"
+   },
+   {
+    "id": "F13",
+    "label": "Group quality",
+    "value": "0.53"
+   },
+   {
+    "id": "F14",
+    "label": "Group trend",
+    "value": "0.64"
+   },
+   {
+    "id": "F15",
+    "label": "Group value",
+    "value": "1.77"
+   },
+   {
+    "id": "F16",
+    "label": "Composite",
+    "value": "0.94"
+   },
+   {
+    "id": "F17",
+    "label": "Rank",
+    "value": "21"
+   },
+   {
+    "id": "F18",
+    "label": "Market cap",
+    "value": "$17.48B"
+   },
+   {
+    "id": "F19",
+    "label": "Revenue 2023-03-31",
+    "value": "$2.01B"
+   },
+   {
+    "id": "F20",
+    "label": "Operating income 2023-03-31",
+    "value": "$826.00M"
+   },
+   {
+    "id": "F21",
+    "label": "Free cash flow 2023-03-31",
+    "value": "$878.00M"
+   },
+   {
+    "id": "F22",
+    "label": "Net debt 2023-03-31",
+    "value": "$2.97B"
+   },
+   {
+    "id": "F23",
+    "label": "Revenue 2023-06-30",
+    "value": "$1.77B"
+   },
+   {
+    "id": "F24",
+    "label": "Operating income 2023-06-30",
+    "value": "$734.00M"
+   },
+   {
+    "id": "F25",
+    "label": "Free cash flow 2023-06-30",
+    "value": "$617.00M"
+   },
+   {
+    "id": "F26",
+    "label": "Net debt 2023-06-30",
+    "value": "$2.97B"
+   },
+   {
+    "id": "F27",
+    "label": "Revenue 2023-09-30",
+    "value": "$1.27B"
+   },
+   {
+    "id": "F28",
+    "label": "Operating income 2023-09-30",
+    "value": "$244.00M"
+   },
+   {
+    "id": "F29",
+    "label": "Free cash flow 2023-09-30",
+    "value": "$471.00M"
+   },
+   {
+    "id": "F30",
+    "label": "Net debt 2023-09-30",
+    "value": "$2.97B"
+   },
+   {
+    "id": "F31",
+    "label": "Revenue 2024-03-31",
+    "value": "$1.47B"
+   },
+   {
+    "id": "F32",
+    "label": "Operating income 2024-03-31",
+    "value": "$303.00M"
+   },
+   {
+    "id": "F33",
+    "label": "Free cash flow 2024-03-31",
+    "value": "$347.00M"
+   },
+   {
+    "id": "F34",
+    "label": "Net debt 2024-03-31",
+    "value": "$2.97B"
+   },
+   {
+    "id": "F35",
+    "label": "Revenue 2024-06-30",
+    "value": "$1.57B"
+   },
+   {
+    "id": "F36",
+    "label": "Operating income 2024-06-30",
+    "value": "$638.00M"
+   },
+   {
+    "id": "F37",
+    "label": "Free cash flow 2024-06-30",
+    "value": "$391.00M"
+   },
+   {
+    "id": "F38",
+    "label": "Net debt 2024-06-30",
+    "value": "$2.97B"
+   },
+   {
+    "id": "F39",
+    "label": "Revenue 2024-09-30",
+    "value": "$1.37B"
+   },
+   {
+    "id": "F40",
+    "label": "Operating income 2024-09-30",
+    "value": "$364.00M"
+   },
+   {
+    "id": "F41",
+    "label": "Free cash flow 2024-09-30",
+    "value": "$792.00M"
+   },
+   {
+    "id": "F42",
+    "label": "Net debt 2024-09-30",
+    "value": "$2.97B"
+   },
+   {
+    "id": "F43",
+    "label": "Revenue 2025-03-31",
+    "value": "$1.66B"
+   },
+   {
+    "id": "F44",
+    "label": "Operating income 2025-03-31",
+    "value": "$455.00M"
+   },
+   {
+    "id": "F45",
+    "label": "Free cash flow 2025-03-31",
+    "value": "$454.00M"
+   },
+   {
+    "id": "F46",
+    "label": "Net debt 2025-03-31",
+    "value": "$2.97B"
+   },
+   {
+    "id": "F47",
+    "label": "Revenue 2025-06-30",
+    "value": "$1.89B"
+   },
+   {
+    "id": "F48",
+    "label": "Operating income 2025-06-30",
+    "value": "$648.00M"
+   },
+   {
+    "id": "F49",
+    "label": "Free cash flow 2025-06-30",
+    "value": "$318.00M"
+   },
+   {
+    "id": "F50",
+    "label": "Net debt 2025-06-30",
+    "value": "$2.97B"
+   },
+   {
+    "id": "F51",
+    "label": "Revenue 2025-09-30",
+    "value": "$1.66B"
+   },
+   {
+    "id": "F52",
+    "label": "Operating income 2025-09-30",
+    "value": "$580.00M"
+   },
+   {
+    "id": "F53",
+    "label": "Free cash flow 2025-09-30",
+    "value": "$717.00M"
+   },
+   {
+    "id": "F54",
+    "label": "Net debt 2025-09-30",
+    "value": "$2.97B"
+   },
+   {
+    "id": "F55",
+    "label": "Revenue 2026-03-31",
+    "value": "$1.99B"
+   },
+   {
+    "id": "F56",
+    "label": "Operating income 2026-03-31",
+    "value": "$863.00M"
+   },
+   {
+    "id": "F57",
+    "label": "Free cash flow 2026-03-31",
+    "value": "$273.00M"
+   },
+   {
+    "id": "F58",
+    "label": "Net debt 2026-03-31",
+    "value": "$3.22B"
+   },
+   {
+    "id": "F59",
+    "label": "Revenue 2026-06-30",
+    "value": "$2.22B"
+   },
+   {
+    "id": "F60",
+    "label": "Operating income 2026-06-30",
+    "value": "$1.12B"
+   },
+   {
+    "id": "F61",
+    "label": "Free cash flow 2026-06-30",
+    "value": "$607.00M"
+   },
+   {
+    "id": "F62",
+    "label": "Net debt 2026-06-30",
+    "value": "$3.22B"
+   },
+   {
+    "id": "F63",
+    "label": "Revenue 2026-09-30",
+    "value": "$1.86B"
+   },
+   {
+    "id": "F64",
+    "label": "Operating income 2026-09-30",
+    "value": "$701.00M"
+   },
+   {
+    "id": "F65",
+    "label": "Free cash flow 2026-09-30",
+    "value": "$888.00M"
+   },
+   {
+    "id": "F66",
+    "label": "Net debt 2026-09-30",
+    "value": "$3.22B"
+   },
+   {
+    "id": "F67",
+    "label": "Revenue vs a year earlier",
+    "value": "16.5%"
+   },
+   {
+    "id": "F68",
+    "label": "Operating income vs a year earlier",
+    "value": "59.5%"
+   }
+  ],
+  "prices": [
+   {
+    "id": "P1",
+    "label": "1-month total return",
+    "value": "1.7%"
+   },
+   {
+    "id": "P2",
+    "label": "3-month total return",
+    "value": "-7.7%"
+   },
+   {
+    "id": "P3",
+    "label": "12-month total return",
+    "value": "55.4%"
+   },
+   {
+    "id": "P4",
+    "label": "Distance from the 200-day average",
+    "value": "1.3%"
+   },
+   {
+    "id": "P5",
+    "label": "volatility252",
+    "value": "43.2%"
+   }
+  ],
+  "filings": [
+   {
+    "id": "E1",
+    "form": "8-K",
+    "date": "2026-11-24"
+   }
+  ],
+  "news": []
+ },
+ "pack": {
+  "passages": [
+   {
+    "id": "K1",
+    "document": "Investment Analysis And Portfolio Management.pdf",
+    "locator": "488",
+    "text": "These industry selections assume that when the reces- sion ends there will be an increase in loan demand, housing construction, and security offerings. Once the economy begins its recovery, consumer durable firms that produce expensive con- sumer items, such as cars, personal computers, refrigerators, lawn tractors, and snow blowers, ²An excellent discussion of structural changes in the U.S. economy and the implications of these changes for the busi- ness cycle, the stock market, and some specific industries is contained in William C. Dudley and Edward F. McKelvey, \"The Brave New Business Cycle: No Recession in Sight\" (New York: Goldman, Sachs & Co., January 1997).",
+    "question": "quality"
+   },
+   {
+    "id": "K2",
+    "document": "Security Analysis, Graham & Dodd.pdf",
+    "locator": "41",
+    "text": "Seth A. Klarman [xxxv] value (the value a knowledgeable third party would reasonably pay for the business). Another standard is to invest when a security offers an acceptably attractive return to a long-term holder, such as a low-risk bond priced to yield 10% or more, or a stock with an 8% to 10% or higher free cash flow yield at a time when \"risk-free\" U.S. government bonds deliver 4% to 5% nominal and 2% to 3% real returns. Such demanding standards virtually ensure that absolute value will be quite scarce. Another area where investors struggle is trying to define what consti- tutes a good business. Someone once defined the best possible business as a post office box to which people send money. That idea has certainly been eclipsed by the creation of subscription Web sites that accept credit cards. Today's most profitable businesses are those in which you sell a fixed amount of work product-say, a piece of software or a hit recording-millions and millions of times at very low marginal cost. Good businesses are generally considered those with strong barriers to entry, limited capital requirements, reliable customers, low risk of tech- nological obsolescence, abundant growth possibi",
+    "question": "quality"
+   },
+   {
+    "id": "K3",
+    "document": "Security Analysis, Graham & Dodd.pdf",
+    "locator": "135",
+    "text": "Survey and Approach picture. The typical analysis of a security-as made, say, in a brokerage- house circular or in a report issued by a statistical service-will treat the qualitative factors in a superficial or summary fashion and devote most of its space to the figures. Qualitative Factors: Nature of the Business and Its Future Prospects. The qualitative factors upon which most stress is laid are the nature of the business and the character of the management. These ele- ments are exceedingly important, but they are also exceedingly difficult to deal with intelligently. Let us consider, first, the nature of the business, in which concept is included the general idea of its future prospects. Most people have fairly definite notions as to what is \"a good business\" and what is not. These views are based partly on the financial results, partly on knowledge of specific conditions in the industry, and partly also on surmise or bias. During most of the period of general prosperity between 1923 and 1929, quite a number of major industries were backward. These included cigars, coal, cotton goods, fertilizers, leather, lumber, meat packing, paper, shipping, street railways, sugar, woolen goo",
+    "question": "quality"
+   },
+   {
+    "id": "K4",
+    "document": "Investment Analysis And Portfolio Management.pdf",
+    "locator": "545",
+    "text": "Peter Lynch, the former portfolio manager of Fidelity Investments' highly successful Magellan Fund, looks for the following attributes when he analyzes firms. 5 Favorable Attributes of Firms The following attributes of firms may result in favorable stock market performance: 1. The firm's product is not faddish; it is one that consumers will continue to purchase over time. 2. The company should have some long-run comparative competitive advantage over its rivals that is sustainable. 3. The firm's industry or product has market stability. Therefore, it has little need to innovate or create product improvements or fear that it may lose a technological advantage. Market stability means less potential for entry. 4. The firm can benefit from cost reductions. An example would be a computer manufacturer that uses technology provided by suppliers competing to deliver a faster and less- expensive machine or computer chip. 5. Firms that buy back their shares or companies where management is buying shares, which indicates that its insiders are putting their money into the firm. The following tenets are from Hagstrom's The Essential Buffett: 6 Business Tenets Is the business simple and understa",
+    "question": "quality"
+   },
+   {
+    "id": "K5",
+    "document": "BKM - Investment and Portfolio Management - Edition 9.pdf",
+    "locator": "607",
+    "text": "PART V Security Analysis\nc. Monetary policy is restrictive and fiscal policy is restrictive. 9. Which of the following is not a governmental structural policy that supply-side economists believe would promote long-term growth in an economy? a. A redistributive tax system. b. A promotion of competition. c. Minimal government interference in the economy.\nSUMMARY\t1. Macroeconomic policy ing inflationary pressures. debate. aims to maintain the economy The proper trade-off between near full employment without aggravat- these two goals is a source of ongoing\t1. Macroeconomic policy ing inflationary pressures. debate. aims to maintain the economy The proper trade-off between near full employment without aggravat- these two goals is a source of ongoing\t1. Macroeconomic policy ing inflationary pressures. debate. aims to maintain the economy The proper trade-off between near full employment without aggravat- these two goals is a source of ongoing\t1. Macroeconomic policy ing inflationary pressures. debate. aims to maintain the economy The proper trade-off between near full employment without aggravat- these two goals is a source of ongoing\nRelated Web sites for this chapter are available at w",
+    "question": "quality"
+   },
+   {
+    "id": "K6",
+    "document": "Investment Analysis And Portfolio Management.pdf",
+    "locator": "544",
+    "text": "COMPANY ANALYSIS EXHIBIT 15.2 SKILLS, RESOURCES, AND ORGANIZATIONAL REQUIREMENTS NEEDED TO SUCCESSFULLY APPLY COST LEADERSHIP AND DIFFERENTIATION STRATEGIES GENERIC STRATEGY Overall cost leadership COMMONLY REQUIRED SKILLS AND RESOURCES Sustained capital investment and access to capital Process engineering skills Intense supervision of labor Products designed for ease in manufacture Low-cost distribution system Strong marketing abilities Product engineering Creative flair Strong capability in basic research Corporate reputation for quality or technological leadership Long tradition in the industry or unique combination of skills drawn from other businesses Strong cooperation from channels COMMON ORGANIZATIONAL REQUIREMENTS Tight cost control Frequent, detailed control reports Structured organization and responsibilities Incentives based on meeting strict quantitative targets Strong coordination among functions in R&D, product development, and marketing Subjective measurement and incentives instead of quantitative measures Amenities to attract highly skilled labor, scientists, or creative people Adapted with the permission of The Free Press, an imprint of Simon & Schuster Adult Publ",
+    "question": "quality"
+   },
+   {
+    "id": "K7",
+    "document": "Investment Analysis And Portfolio Management.pdf",
+    "locator": "543",
+    "text": "COMPANY ANALYSIS AND STOCK VALUATION\nMichael E. Porter, Competitive Strategy: Techniques for Analyzing Industries and Companies (New York: The Free Press, 1980); Michael E. Porter, Competitive Advantage: Creating and Sustaining Superior Performance (New York: The Free Press, 1985). Exhibit 15.2 details some of Porter's ideas for the skills, resources, and company organizational requirements needed to successfully develop a cost leadership or differentiation strategy. Next, you must determine which strategy the firm is pursuing and its success. Also, can the strategy be sustained? Further, you should evaluate a firm's competitive strategy over time, because strategies need to change as an industry evolves; different strategies work during differ-\n\tAND\nadvantage of industry and economic conditions. The analyst's opinion about management's deci- sions should ultimately be reflected in, and be the basis for the analyst's estimates of the firm's growth of cash flow and earnings. Porter suggests two major competitive strategies: low-cost leadership and differentiation.⁴ These two competitive strategies dictate how a firm has decided to cope with the five competi- tive conditions that def",
+    "question": "moat"
+   },
+   {
+    "id": "K8",
+    "document": "Investment Analysis And Portfolio Management.pdf",
+    "locator": "544",
+    "text": "Through the analysis process, the analyst identifies what the company does well, what it doesn't do well, and where the firm is vulnerable to the five competitive forces. Some call this process developing a company's \"story.\" This evaluation enables the analyst to determine the outlook and risks facing the firm. In summary, understanding the industry's competitive forces and the firm's strategy for dealing with them is the key to deriving an accurate estimate of the firm's long-run cash flows and risks of doing business. Another framework for examining and understanding a firm's competitive position and its strategy is the following SWOT analysis. SWOT Analysis SWOT analysis involves an examination of a firm's strengths, weaknesses, opportunities, and threats. It should help you evaluate a firm's strategies to exploit its competitive advantages or defend against its weaknesses. Strengths and weaknesses involve identifying the firm's internal abilities or lack thereof. Opportunities and threats include external situations, such as competi- tive forces, discovery and development of new technologies, government regulations, and domestic and international economic trends. The strengths",
+    "question": "moat"
+   },
+   {
+    "id": "K9",
+    "document": "Security Analysis, Graham & Dodd.pdf",
+    "locator": "596",
+    "text": "Introduction to Part VI the critical factor for value investors is the prospect of some catalyst that will alter either the behavior or identity of current management. Graham and Dodd were aware of this although they were not cognizant of the range of interventions available to activist investors today. A second possibility is that earnings power may exceed the asset value of a company. To maintain those superior profits, there needs to be some economic factors to protect the firm from competition. Today, these factors are referred to as \"moats,\" franchises, barriers to entry, or competitive advantages. What they look like and how they can be assessed is an essential part of modern income statement analysis. However, even in this case where asset values are least relevant, they do provide useful information about the value a firm will retain if the factors erode in the future. The third case is one in which the earnings power and asset value of a firm are approximately equal. This is the circumstance that should hold with reasonable management and no special protections from competi- tion. If qualitative judgments support such conclusions, then the asset value provides a critical c",
+    "question": "moat"
+   },
+   {
+    "id": "K10",
+    "document": "Investment Analysis And Portfolio Management.pdf",
+    "locator": "543",
+    "text": "COMPANY ANALYSIS AND STOCK VALUATION\nMichael E. Porter, Competitive Strategy: Techniques for Analyzing Industries and Companies (New York: The Free Press, 1980); Michael E. Porter, Competitive Advantage: Creating and Sustaining Superior Performance (New York: The Free Press, 1985). Next, you must determine which strategy the firm is pursuing and its success. Also, can the strategy be sustained? Further, you should evaluate a firm's competitive strategy over time, because strategies need to change as an industry evolves; different strategies work during differ-\n\tAND\nLow-Cost Strategy The firm that pursues the low-cost strategy is determined to become the low-cost producer and, hence, the cost leader in its industry. Cost advantages vary by industry and might include economies of scale, proprietary technology, or preferential access to raw materials. In order to benefit from cost leadership, the firm must command prices near the indus- try average, which means that it must differentiate itself about as well as other firms. If the firm discounts price too much, it could erode the superior rates of return available because of its low cost. During the past decade, Wal-Mart was considere",
+    "question": "moat"
+   },
+   {
+    "id": "K11",
+    "document": "Investment Analysis And Portfolio Management.pdf",
+    "locator": "544",
+    "text": "SWOT Analysis\nIt should help you evaluate a firm's strategies to exploit its competitive advantages or defend against its weaknesses. Strengths and weaknesses involve identifying the firm's internal abilities or lack thereof. Opportunities and threats include external situations, such as competi- tive forces, discovery and development of new technologies, government regulations, and domestic and international economic trends. The strengths of a company give the firm a comparative advantage in the marketplace. Per- ceived strengths can include good customer service, high-quality products, strong brand image, customer loyalty, innovative R&D, market leadership, or strong financial resources. To remain strengths, they must continue to be developed, maintained, and defended through prudent capi- tal investment policies. Weaknesses result when competitors have potentially exploitable advantages over the firm. Once weaknesses are identified, the firm can select strategies to mitigate or correct the\nGENERIC STRATEGY\tCOMMONLY REQUIRED SKILLS AND RESOURCES\tCOMMON ORGANIZATIONAL REQUIREMENTS\nDifferentiation\tStrong capability in basic research\tof quantitative measures\nDifferentiation\tCorporat",
+    "question": "moat"
+   },
+   {
+    "id": "K12",
+    "document": "Investment Analysis And Portfolio Management.pdf",
+    "locator": "543",
+    "text": "For example, in the athletic shoe market, companies have attempted to develop shoes for unique sport segments, such as tennis, basketball, aerobics, or walkers and hikers, rather than offering only shoes for runners. Firms thought that participants in these activities needed shoes with characteristics different from those desired by joggers. Equally important, they believed that these athletes would be willing to pay a premium for these special shoes. Again, you must ascer- tain if special possibilities exist, if they are being served by another firm, and if they can be priced to generate abnormal returns to the firm. Exhibit 15.2 details some of Porter's ideas for the skills, resources, and company organizational requirements needed to successfully develop a cost leadership or differentiation strategy. Next, you must determine which strategy the firm is pursuing and its success. Also, can the strategy be sustained? Further, you should evaluate a firm's competitive strategy over time, because strategies need to change as an industry evolves; different strategies work during differ- ⁴Michael E. Porter, Competitive Strategy: Techniques for Analyzing Industries and Companies (New York",
+    "question": "moat"
+   },
+   {
+    "id": "K13",
+    "document": "Active Portfolio Management, Grinold & Kahn.pdf",
+    "locator": "98",
+    "text": "come finer. 1 The managers may specialize in passive equity strategies, growth stocks, value stocks, small-capitalization stocks, etc. The sponsor should give all managers clear instructions regarding their responsibilities and any limitations on their actions. One of the best ways for an owner of funds to communicate those responsibilities is to specify a benchmark portfolio. For example, the benchmark for a U.S. international equity manager may be the Morgan Stanley Capital International EAFE index or the Financial Times EUROPAC index. The benchmark for a smaller-capitalization manager in the United States may be the Frank Russell 2000 index. The benchmark for an Australian manager of resource stocks may be a special index containing only the stocks in the Australian resource sector. The manager's performance is judged relative to the performance of the benchmark. The manager's active return is the difference between the return on the manager's portfolio and the return on the benchmark portfolio. The reader may feel that this practice has theoretical limitations. It undoubtedly does. However, it also has undeniable practical benefits. First, it allows investment managers to speci",
+    "question": "capitalAllocation"
+   },
+   {
+    "id": "K14",
+    "document": "Advanced Mathematical Methods for Finance, Nunno & Oksendal.pdf",
+    "locator": "181",
+    "text": "The least favorable de- pendence structure is first identified, then the optimal portfolio problem is analyzed as if this were the actual dependence structure. A sufficient condition to order the optimal allocations is obtained using concepts of stochastic ordering. Capital Allocation The Enterprise Risk Management process of a financial institution usually contains a procedure to allocate, or subdivide, the total risk capital of the company into its different business units. In [42], an optimization argument is used to find an optimal rule for allocating the aggregate capital of a financial firm to its business units. The optimal allocation can be found using general results from the theory on comonotonicity as summarized in Sect. 6.2. Dhaene et al. [49] generalize the approach of [42] and develop a unifying framework for allocating the aggregate capital by considering more general devia- tion measures. Capital allocation based on the principle of comonotonicity turns out to be a special case of this general framework, as well as many other allocation rules that are described in the literature. Taking the viewpoint of a higher authority within the financial conglomerate (typically",
+    "question": "capitalAllocation"
+   },
+   {
+    "id": "K15",
+    "document": "Credit Risk - Pricing, Measurement & Management, Duffie & Singleton.pdf",
+    "locator": "40",
+    "text": "We should therefore think of capital as a scarce resource, whose primary role is to act as a buffer against the total financial risk faced by the firm. Lowenstein (2000) reviews the role of high leverage in the losses incurred by Long-Term Capital Management and the difficulties that it faced in reducing its balance sheet. 2.2.6. Allocation of Capital or Risk? Capital is a common resource for the entire firm. It would be counter- productive to ration capital itself among the various profit centers within the firm, for that would limit the availability of this common resource to all users as the need arises. 2 What is to be rationed instead is the risk that can be sustained by the given pool of capital. One can envision a system of risk limits or internal pricing of risk usage that allocates, in some sense to be defined and measured, the risk of loss of firmwide capital from positions within each profit center. By any reasonable measure, however, risk is not additive across profit centers. For example, suppose we measure risk in terms of the standard deviation of earnings. 3 Suppose further that the firm has two profit centers: A with 4 units of risk, 2 There are nevertheless circum",
+    "question": "capitalAllocation"
+   },
+   {
+    "id": "K16",
+    "document": "Investment Analysis And Portfolio Management.pdf",
+    "locator": "682",
+    "text": "ASSET ALLOCATION STRATEGIES described, the manager will determine the long-term asset allocation that is best suited for a par- ticular investor by optimizing information from both the capital market and that investor. How- ever, once this asset mix is established, the manager does not constantly attempt to adjust the allocation according to temporary changes in market and investor circumstances. Thus, the strategic allocation should define the basic nature of the trade-off between opportunity and safety that confronts the investor. 18 As an example of strategic asset allocation, Exhibit 17.23 shows the asset mixes for both large (Panel A) and small-to-midsize (Panel B) defined-benefit pension plans. The display lists aver- age allocations for corporate, union, and public sector plans as of both 1997 and 2000. There are several interesting things to note. First, regardless of type, large plans appear to invest more heavily in equities than do smaller plans. Second, regardless of size, corporate and public funds invest more heavily in equities than do union funds, which allocate far more of their capital to fixed-income and cash equivalent securities. (Generally speaking, portfolios",
+    "question": "capitalAllocation"
+   },
+   {
+    "id": "K17",
+    "document": "Security Analysis, Graham & Dodd.pdf",
+    "locator": "767",
+    "text": "Thomas A. Russo [715] cally on local distribution networks and local market share. A brewery subsidiary with a small share in a distant market is not likely to represent significant value. Finally, focusing on underlying business operations leads an investor to develop a global network of industry contacts that may help fill in the gaps in financial reports. Graham and Dodd-and Buffett-are properly concerned with the tendency of some managements to cling tightly to corporate assets, to withhold dividends, and to make acquisitions whose sole purpose seems to be to increase the prestige and salaries of management. That is why Buffett looks for managers who emphasize the long-term protection and enhancement of their business franchises and are primarily concerned with the effectiveness of a company's capital allocation process. When investing in foreign companies, you really need the kind of managers that Buffett covets because corporate governance rules and manage- ment practices are generally less responsive to shareholder concerns than they are in the United States. If management does not get it right, you cannot count on your fellow shareholders to make it happen. Also, while cult",
+    "question": "capitalAllocation"
+   },
+   {
+    "id": "K18",
+    "document": "Investment Analysis And Portfolio Management.pdf",
+    "locator": "62",
+    "text": "62 CHAPTER 2 THE ASSET ALLOCATION DECISION\nDaniel Witschi, \"European Pension Funds: Turning More Aggressive?\" in Asset Allocation in a Changing World, edited by Terence E. Burns (Charlottesville, Va., Association for Investment Management and Research, 1998): 72-84; Joel Chernoff, \"OECD Eyes Pension Rules,\" Pensions and Investments (December 23, 1996): 2, 34. 62 CHAPTER 2 THE ASSET ALLOCATION DECISION\n\tIn this chapter, we saw that investors need to prudently manage risk within the context of their investment goals and preferences. Income, spending, and investing behavior will change over a person's lifetime. We reviewed the importance of developing an investment policy statement before implementing a seri- ous investment plan. By forcing investors to examine their needs, risk tolerance, and familiarity with the capital markets, policy statements help investors correctly identify appropriate objectives and con- straints. In addition, the policy statement becomes a standard by which to judge the performance of the portfolio manager. We also reviewed the importance of the asset allocation decision in determining long-run portfolio investment returns and risks. Because the asset alloca",
+    "question": "capitalAllocation"
+   },
+   {
+    "id": "K19",
+    "document": "Security Analysis, Graham & Dodd.pdf",
+    "locator": "425",
+    "text": "Theory of Common-stock Investment. The Dividend Factor other technique would be employed to discover undervalued individual common stocks, which presumably are available even when the general market is not particularly low. In either case the \"margin of safety\" resides in the discount at which the stock is selling below its minimum intrinsic value, as measured by the analyst. But with respect to the hazards and the psychological factors involved, the two approaches differ considerably. Let us discuss them in their order. Factors Complicating Efforts to Exploit General Market Swings. A glance at the chart on page 6, showing the fluctuations of common-stock prices since 1900, would suggest that prices are recurrently too high and too low and that consequently there should be repeated opportunities to buy stocks at less than their value and to sell them out later at fair value or higher. A crude method of doing this-but one apparently encouraged by the chart itself-would consist simply of drawing a straight line through the approximate midpoints of past market swings and then planning to buy somewhere below this line and to sell some- where above it. Perhaps such a \"system\" would be a",
+    "question": "valuation"
+   },
+   {
+    "id": "K20",
+    "document": "Security Analysis, Graham & Dodd.pdf",
+    "locator": "588",
+    "text": "In their words, It needs only to establish that the value is adequate-e.g., to protect a bond or justify a stock purchase-or else that the value is considerably higher or considerably lower than the market price [and] the degree of indistinctness may be expressed by a very hypothetical \"range of approximate value,\" which would grow wider as the uncertainty of the picture increased. (pp. 66-67) The purchase of securities should then be made only at prices far enough below the intrinsic value to provide a margin of safety that would offer appropriate protection against this \"indistinctness\" in the cal- culated intrinsic value. In essence, what Graham and Dodd required was that an investor, as opposed to a speculator, should know as far as possi- ble the value of any security purchased and also the degree of uncer- tainty attached to that value. An investment would be made only at a price that provided a sufficient margin of safety to compensate for the uncertainty involved. As a prescription for obtaining \"protection of prin- cipal and a satisfactory return,\" this approach has obvious advantages over almost any conceivable alternative.",
+    "question": "valuation"
+   },
+   {
+    "id": "K21",
+    "document": "Stochastic Calculus for Finance - Solutions I & II.pdf",
+    "locator": "2",
+    "text": "Stochastic Calculus for Finance, Volume I and II\nRemark: This illustrates an important point. The \"fair price\" of a stock cannot be determined by the risk-neutral pricing, as seen below. Suppose S₁ (H) and S₁ (T) are given, we could have two current prices, S₀ and S'₀. Correspondingly, we can get u, d and u', d'. Because they are determined by S₀ and S₀, respectively, it's not surprising that risk-neutral pricing formula always holds, in both cases. That is, 1+r Essentially, this is because risk-neutral pricing relies on fair price=replication cost. Stock as a replicating component cannot determine its own \"fair\" price via the risk-neutral pricing formula. 1.4. Proof.\nXₙ₊₁(T) =\t\n=\n=\t)\n=\t(Vₙ₊₁(T) - Vₙ₊₁(H)) + Vₙ₊₁(H) + Vₙ₊₁(T)\n=\tpVₙ₊₁(T)+ qVₙ₊₁(T)\n=\tVₙ₊₁(T).",
+    "question": "valuation"
+   },
+   {
+    "id": "K22",
+    "document": "Stochastic Calculus for Finance II, Shreve.pdf",
+    "locator": "16",
+    "text": "The role of a financial institution is to design such a security, determine a \"fair\" price for it, and sell it to airlines. The security thus sold is usually \"derivative\" (i.e., its value is based on the value of other, identified securities). \"Fair\" in this context means that the financial institution earns just enough from selling the security to enable it to trade in other securities whose relation with oil prices is such that, if oil prices do indeed rise, the firm can pay off its increased obligation to the airlines. An \"efficient\" market is one in which risk-hedging securities are widely available at \"fair\" prices. The Black-Scholes option pricing formula provided, for the first time, a theoretical method of fairly pricing a risk-hedging security. If an investment bank offers a derivative security at a price that is higher than \"fair,\" it may be underbid. If it offers the security at less than the \"fair\" price, it runs the risk of substantial loss. This makes the bank reluctant to offer many of the derivative securities that would contribute to market efficiency. In particular, the bank only wants to offer derivative securities whose \"fair\" price can be determined in advance.",
+    "question": "valuation"
+   },
+   {
+    "id": "K23",
+    "document": "Financial Risk Management, Allen.pdf",
+    "locator": "182",
+    "text": "FINANCIAL RISK MANAGEMENT quoted prices at which the firm itself can transact, it is prudent to anticipate the need to hold risk longer and to utilize models to estimate longer-term profit and loss (P&L) and reserves, and limits to control the associated risk, as discussed in Section 8.4. 6.1.4 Valuation Reserves When there is substantial doubt about the price at which a position can be exited, a safety margin can be provided by calculating a valuation reserve that can be subtracted from the most likely exit price. The issue of how large reserves should be for valuation uncertainty is probably the single issue that leads to the greatest conflicts between trad- ers and corporate risk managers. Based on their experience and knowledge of the motivations of the creators of market quotes, traders tend to believe they know the price at which positions can be exited with a fair degree of certainty. With some justice, they will point out that the uncertainty is mostly on the part of the outsiders, such as corporate risk managers and the corporate finance function, who do not have the traders' access to informa- tion. Reserves lower the reported P&L, which is the ultimate scorecard for the ",
+    "question": "valuation"
+   },
+   {
+    "id": "K24",
+    "document": "Stochastic Calculus for Finance - Solutions I & II.pdf",
+    "locator": "2",
+    "text": "He then puts his cash position - Δ₀S₀ - Г₀X₀ in a money market account. At time one, the value of the agent's portfolio of stock, option and money market assets is Plug in the expression of V₁ and sort out terms, we have Since d < (1+r) < u, X₁ (u) and X₁ (d) have opposite signs. So if the price of the option at time zero is X₀, then there will no arbitrage. 1.3. fvs is not surprising, since this is exactly the cost of replicating S₁. Remark: This illustrates an important point. The \"fair price\" of a stock cannot be determined by the risk-neutral pricing, as seen below. Suppose S₁ (H) and S₁ (T) are given, we could have two current prices, S₀ and S'₀. Correspondingly, we can get u, d and u', d'. Because they are determined by S₀ and S₀, respectively, it's not surprising that risk-neutral pricing formula always holds, in both cases. That is, 1+r Essentially, this is because risk-neutral pricing relies on fair price=replication cost. Stock as a replicating component cannot determine its own \"fair\" price via the risk-neutral pricing formula. 1.4. Proof.",
+    "question": "valuation"
+   },
+   {
+    "id": "K25",
+    "document": "Security Analysis, Graham & Dodd.pdf",
+    "locator": "650",
+    "text": "SECURITY ANALYSIS produced a new phenomenon in recent years-the loaning of money to cor- porations by banks, repayable over a period of several years. Most of this money has been borrowed for the purpose of retiring bond issues (e.g., Com- mercial Investment Trust Corporation in November 1939) and even pre- ferred stock (e.g., Archer-Daniels-Midland Company in 1939). In some cases such loans have been made for additional working capital (e.g., Western Auto Supply Company in 1937) or to replace ordinary short-term bank credit (e.g., American Commercial Alcohol, Stokely Brothers). In most cases it is stipu- lated or expected that the loans will be retired in annual installments. From the standpoint of security analysis this bank credit resembles the short-term notes that used to be sold to the public as a familiar part of corporate financing. It must be considered partly equivalent to current liabilities and partly to early maturing debt. It is not dangerous if either the current-asset position is so strong that the loans could readily be taken care of as current liabilities or the earning power is so large and dependable as to make refinancing a simple problem.",
+    "question": "balanceSheet"
+   },
+   {
+    "id": "K26",
+    "document": "Security Analysis, Graham & Dodd.pdf",
+    "locator": "650",
+    "text": "It is not dangerous if either the current-asset position is so strong that the loans could readily be taken care of as current liabilities or the earning power is so large and dependable as to make refinancing a simple problem. But if neither of these conditions is present (as in the Stokely example on page 593), the analyst must view the presence of a substantial amount of intermediate bank debt as a potential threat to dividends or even to solvency. It should not be necessary to dilate further upon the prime necessity of examining the balance sheet for any possible adverse features in the nature of bank loans or other short-term debt. COMPARISON OF BALANCE SHEETS OVER A PERIOD OF TIME This important part of security analysis may be considered under three aspects, viz.: 1. As a check-up on the reported earnings per share. 2. To determine the effect of losses (or profits) on the financial position of the company. 3. To trace the relationship between the company's resources and its earn- ing power over a long period. Check-up on Reported Earnings per Share, Via the Balance Sheet. Some of this technique has already been used in connection with related phases of security analysis. In ",
+    "question": "balanceSheet"
+   },
+   {
+    "id": "K27",
+    "document": "Security Analysis, Graham & Dodd.pdf",
+    "locator": "648",
+    "text": "SECURITY ANALYSIS are inclined to ascribe to the disappearance of the old-line distinctions between stock investors and stock speculators. Intercorporate Indebtedness. Current debt to a parent or to an affiliated company is theoretically as serious as any other short-term lia- bility, but in practice it is rarely made the basis of an embarrassing claim for payment. Example: United Gas Corporation has owed $26,000,000 on open account to its parent Electric Bond and Share Company since 1930—so that it constantly reports a large excess of current liabilities over current assets. Yet this debt has not prevented it from paying first preferred div- idends in 1936-1939. In 1932, however, with somewhat larger earnings than in 1939, it had been compelled to suspend the senior dividend because it had large bank loans in addition to its intercompany debt. The conservative buyer would naturally prefer to see the obligations to affili- ates in some form other than a current liability. The Danger of Early Maturing Funded Debt. A large bond issue coming due in a short time constitutes a critical financial problem when operating results are unfavorable. Investors and speculators should both give s",
+    "question": "balanceSheet"
+   },
+   {
+    "id": "K28",
+    "document": "Paul Wilmott on Quantitative Finance Vol 1-3, 2nd Ed - pages 602-751.pdf",
+    "locator": "69",
+    "text": "These ratings provide a published estimate of the relative creditworthiness of firms. 40.2 RISKY BONDS If you are a company wanting to expand, but without the necessary capital, you could borrow the capital, intending to pay it back with interest at some time in the future. There is a chance, however, that before you pay off the debt the company may have got into financial difficulties or even gone bankrupt. If this happens, the debt may never be paid off. Because of this risk of default, the lender will require a significantly higher interest rate than if he were lending to a very reliable borrower such as the US government. The real situation is, of course, more complicated than this. In practice it is not just a case of all or nothing. This brings us to the ideas of the seniority of debt and the partial payment of debt. Firms typically issue bonds with a legal ranking, determining which of the bonds take priority in the event of bankruptcy or inability to repay. The higher the priority, the more likely the debt",
+    "question": "balanceSheet"
+   },
+   {
+    "id": "K29",
+    "document": "Security Analysis, Graham & Dodd.pdf",
+    "locator": "648",
+    "text": "Investors and speculators should both give serious thought to such a situation when revealed by a balance sheet. Maturing funded debt is a frequent cause of insolvency. Examples: Fisk Rubber Company was thrown into receivership by its inability to pay off an $8,000,000 note issue at the end of 1930. The insol- vency of Colorado Fuel and Iron Company and of the Chicago, Rock Island and Pacific Railway Company in 1933 were both closely related to the fact that large bond issues fell due in 1934. The heedlessness of spec- ulators is well shown by the price of $54 established for Colorado Fuel and Iron Preferred in June 1933, when its short-term bond issue (Col- orado Industrial Company 5s, due 1934, guaranteed by the parent com- pany) was selling at 45, an indicated yield of well over 100% per annum. This price for the bonds was an almost certain sign of trouble ahead. Fail- ure to meet the maturity would in all likelihood mean insolvency (for a voluntary extension could by no means be counted upon) and the dan- ger of complete extinction of the stock issues. It was typical of the spec- ulator to ignore so obvious a hazard and typical also that he suffered a large loss for his careles",
+    "question": "balanceSheet"
+   },
+   {
+    "id": "K30",
+    "document": "The Mathematics of Financial Modelling-Fabozzi.pdf",
+    "locator": "712",
+    "text": "When default is extremely unlikely, the risky debt will be surely paid off at par, the risky debt will become risk free, and yield the risk-free return (5% in our exam- ple). In contrast, when default is extremely likely (default probability approaching 1), the debt holder is almost surely to take over the company, the debt value should be the same as the asset value which approaches 0.",
+    "question": "balanceSheet"
+   },
+   {
+    "id": "K31",
+    "document": "Financial Risk Management, Allen.pdf",
+    "locator": "140",
+    "text": "When a truly liquid position suffers a mark-to-market loss that requires an increase in capital, there is a readily available remedy: sell some of the liquid position to reduce the need for capital and also reduce a possible source of further losses requiring capital. This is why mark-to-market ac- counting, stop-loss limits, and capital allocations designed to allow liquida- tion of positions over a temporary period of illiquidity fit so well with liquid positions (discussed at greater length in Section 6.1.1). But if you have been only pretending that a position is liquid, you don't have this option. Since large losses usually occur in periods of economic stress, when raising new capital from investors is difficult and costly, your only remaining choice is selling other positions that truly are liquid to reduce the need for capital. But that doesn't get the illiquid positions off your books, and if they continue to lose money, you will need to go through this cycle all over again. This is a sketch of how losses on illiquid positions treated as liquid can spread a crisis to other markets by continued forced selling of positions that were not related to the illiquid positions. This",
+    "question": "sellDiscipline"
+   },
+   {
+    "id": "K32",
+    "document": "Investment Analysis And Portfolio Management.pdf",
+    "locator": "904",
+    "text": "If the investor decides to liquidate her entire position (including the hedge) prior to maturity, she will not be able to deliver the commodity to satisfy her forward obligation as orig- inally intended. Instead, the investor will have to (1) sell her commodity position on the open",
+    "question": "sellDiscipline"
+   },
+   {
+    "id": "K33",
+    "document": "Principles of Financial Engineering, Neftci.pdf",
+    "locator": "48",
+    "text": "FIGURE 2-3 the position becomes profitable. If, on the other hand, the price declines, the position will show a loss. Figure 2-3 shows a short position from a market practitioner's point of view. Here the situation is simpler. The asset in the short position is borrowed anyway at P₀ = 100. Hence, when the price is 100 at the time of the sale, the net worth is automatically zero. What was sold was an asset that was worth 100. The cash generated by the sale just equals the value of the asset that was borrowed. Therefore, at the price P₀ = 100, the position has zero value. The position will gain when the price falls and will lose when the price goes up. This is the case since what is borrowed is a security and not \"money.\" The asset is sold at 100; and, when P increases, one would have to return to the original owner a security that is worth more than 100. Similarly, when P falls, one covers the short position by buying a new security at a price lower than 100 and then returning this (less valuable) asset to the original owner. Overall, the short position is described by a downward sloping straight line with slope — 1. It is interesting to note some technical aspects of these graphs.",
+    "question": "sellDiscipline"
+   },
+   {
+    "id": "K34",
+    "document": "Encyclopedia of Finance, Lee.pdf",
+    "locator": "264",
+    "text": "69. Short Put\nSale of a futures contract to protect against a price decline. 68. Short Position or Hedge The sale of a futures contract in anticipation of a fall in the price of the underlying asset. Also obli- gates delivery of the commodity of financial instru- ment (and payment) if the position is left open to maturity. 69. Short Put A put that has been sold (write a put) can be covered or uncovered.\n64. Short\t70. Short Rate\nA position is short with respect to a price if the position profits from a decrease in that price.\tThe interest rate applying for a very short period of time.",
+    "question": "sellDiscipline"
+   },
+   {
+    "id": "K35",
+    "document": "Financial Risk Management, Allen.pdf",
+    "locator": "291",
+    "text": "Another should be to always close out in the period immediately after the customer trade. Intermediate rules can be based on a limit of how large the absolute size of a position is allowed to grow— when the position gets larger than this limit, the excess must be closed out. 1. Determine the impact on the risk/return trade-off of a lower stan- dard deviation of the midmarket price of $0.05 per period. 2. For a more extended exercise, you could experiment with more complex trading rules, such as having the transaction cost for clos- ing a position be an increasing function of the absolute size of position to be closed, or allowing the market maker to influence the probability of customer trades being buys or sells by shifting her quoted price away from the midmarket price.",
+    "question": "sellDiscipline"
+   },
+   {
+    "id": "K36",
+    "document": "Security Analysis, Graham & Dodd.pdf",
+    "locator": "44",
+    "text": "[xxxviii] Preface to the Sixth Edition Another conundrum for value investors is knowing when to sell. Buy- ing bargains is the sweet spot of value investors, although how small a discount one might accept can be subject to debate. Selling is more dif- ficult because it involves securities that are closer to fully priced. As with buying, investors need a discipline for selling. First, sell targets, once set, should be regularly adjusted to reflect all currently available information. Second, individual investors must consider tax consequences. Third, whether or not an investor is fully invested may influence the urgency of raising cash from a stockholding as it approaches full valuation. The availability of better bargains might also make one a more eager seller. Finally, value investors should completely exit a security by the time it reaches full value; owning overvalued securities is the realm of specula- tors. Value investors typically begin selling at a 10% to 20% discount to their assessment of underlying value-based on the liquidity of the security, the possible presence of a catalyst for value realization, the quality of management, the riskiness and leverage of the underlyi",
+    "question": "sellDiscipline"
+   },
+   {
+    "id": "K37",
+    "document": "The Mathematics of Financial Modelling-Fabozzi.pdf",
+    "locator": "581",
+    "text": "It visually demonstrates how tracking error increases as the number of stocks in a portfolio that are not part of the benchmark index increases. The x-axis is labeled \"Number of stocks in the portfolio that are not present in the benchmark\" and ranges from 0 to 250, marked at intervals of 50. The y-axis is labeled \"Tracking Error\" and is measured in percentage terms, ranging from 0% to 2% in increments of 1%. A single straight line begins at the origin (0, 0%) and slopes upward to the right, showing a linear relationship. This indicates that as more nonbenchmark stocks are added to the portfolio, the tracking error also increases proportionally. The graph is sourced from Exhibit 7.3 in Raman Vardharaj, Frank J. Jones, and Frank J. Fabozzi's work on tracking error and common stock portfolio management, as published in \"The Theory and Practice of Investment Management.\" </description> <data> No data found </data> </analysis>",
+    "question": "mistakes"
+   },
+   {
+    "id": "K38",
+    "document": "Security Analysis, Graham & Dodd.pdf",
+    "locator": "195",
+    "text": "It is a process of exclusion and rejection, rather than of search and acceptance. In this respect the contrast with common-stock selection is fundamental in character. The prospective buyer of a given common stock is influenced more or less equally by the desire to avoid loss and the desire to make a profit. The penalty for mistakenly rejecting the issue may conceivably be as great as that for mistakenly accepting it. But an investor may reject any number of good bonds with virtually no penalty at all, pro- vided he does not eventually accept an unsound issue. Hence, broadly speaking, there is no such thing as being unduly captious or exacting in the purchase of fixed-value investments. The observation that Walter Bagehot addressed to commercial bankers is equally applicable to the selection of investment bonds. \"If there is a difficulty or a doubt the secu- rity should be declined.\"² Four Principles for the Selection of Issues of the Fixed-value Type. Having established this general approach to our problem, we may 2 Lombard Street, p. 245, New York, 1892.",
+    "question": "mistakes"
+   },
+   {
+    "id": "K39",
+    "document": "The Mathematics of Financial Modelling-Fabozzi.pdf",
+    "locator": "581",
+    "text": "Source: Exhibit 7.3 in Raman Vardharaj, Frank J. Jones, and Frank J. Fabozzi, \"Tracking Error and Common Stock Portfolio Management,\" Chapter 7 in Frank J. Fabozzi and Harry M. Markowitz (eds.), The Theory and Practice of Invest- ment Management (New York: John Wiley & Sons, Inc., 2002), p. 171. 5 The tracking errors for the various portfolios were obtained from Barra Aegis soft- ware. These are forward-looking tracking errors rather than backward-looking track- ing errors. Also, the portfolios were optimally constructed to minimize tracking error.",
+    "question": "mistakes"
+   },
+   {
+    "id": "K40",
+    "document": "The Mathematics of Financial Modelling-Fabozzi.pdf",
+    "locator": "603",
+    "text": "Source: Figure 4.3 in Barra, Risk Model Handbook United States Equity: Version 3 (Berkeley, CA: Barra, 1998), p. 34. Reprinted with permission. Benchmark risk is defined as the risk associated with the benchmark portfolio. Active risk or tracking error is the risk that results from the man- ager's attempt to generate a return that will outperform the benchmark. The active risk is further partitioned into common factor risk and specific risk. Active Systematic-Active Residual Risk Decomposition There are managers who overlay a market-timing strategy on their stock selection. That is, they not only try to select stocks they believe will out- perform but also try to time the purchase of the acquisition. For a man- ager who pursues such a strategy, it will be important in evaluating performance to separate market risk from common factor risks. In the active risk decomposition approach just discussed, there is no market risk identified as one of the risk factors. Since market risk (i.e., system- atic risk) is an element of active risk, its inclusion as a source of risk is preferred by managers. When market risk is included, we have the active systematic-active residual risk decompositio",
+    "question": "mistakes"
+   },
+   {
+    "id": "K41",
+    "document": "The Mathematics of Financial Modelling-Fabozzi.pdf",
+    "locator": "580",
+    "text": "Source: Exhibit 7.2 in Raman Vardharaj, Frank J. Jones, and Frank J. Fabozzi, \"Tracking Error and Common Stock Portfolio Management,\" Chapter 7 in Frank J. Fabozzi and Harry M. Markowitz (eds.), The Theory and Practice of Invest- ment Management (New York: John Wiley & Sons, Inc., 2002), p. 171.",
+    "question": "mistakes"
+   },
+   {
+    "id": "K42",
+    "document": "The Mathematics of Financial Modelling-Fabozzi.pdf",
+    "locator": "580",
+    "text": "This relationship is crucial for portfolio managers aiming to minimize deviations from their target benchmark. </description> <data> <estimation> - At 0 stocks: Tracking Error ≈ 14% - At 50 stocks: Tracking Error ≈ 5% - At 100 stocks: Tracking Error ≈ 2% - At 150 stocks: Tracking Error ≈ 1% - At 200 stocks: Tracking Error ≈ 0.5% - At 250 stocks: Tracking Error ≈ 0.2% - At 300 stocks: Tracking Error ≈ 0.1% - At 350 stocks: Tracking Error ≈ 0.05% - At 400 stocks: Tracking Error ≈ 0.02% - At 500 stocks: Tracking Error ≈ 0% </estimation> </data> </analysis>",
+    "question": "mistakes"
+   }
+  ],
+  "lessons": []
+ }
+}
 ]

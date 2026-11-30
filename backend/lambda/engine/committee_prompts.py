@@ -36,7 +36,9 @@ _ANALYST_TASK = (
     "Score 4 when most are clearly better and one is weak or unknown. "
     "Score 3 when the facts are mixed. Score 2 when most are weak. "
     "Score 1 when a fact shows a serious problem. "
-    "Each risk is one string that names the fact id."
+    "Each risk is one string that names the fact id. "
+    "If the sheet gives Revenue vs a year earlier or Operating income vs a year earlier, use that value. "
+    "A negative value is a decline. Do not calculate it again."
 )
 _BEAR_TASK = (
     "You are the bear. You are given the analyst's case. Find what is wrong with it. "
@@ -69,7 +71,9 @@ _CHAIR_TASK = (
     "A figure that has not crossed one is not a reason to buy. "
     "Conviction 5 means no backed objection remains and no figure the thesis depends on is unknown. "
     "Conviction 3 means backed objections remain and the evidence outweighs them. "
-    "Conviction 1 or 2 means the decision is close."
+    "Conviction 1 or 2 means the decision is close. "
+    "If the sheet gives Revenue vs a year earlier or Operating income vs a year earlier, use that value. "
+    "A negative value is a decline. Do not calculate it again."
 )
 
 _ANALYST_SHAPE = {
