@@ -36,7 +36,7 @@ _ANALYST_TASK = (
     "Score 4 when most are clearly better and one is weak or unknown. "
     "Score 3 when the facts are mixed. Score 2 when most are weak. "
     "Score 1 when a fact shows a serious problem. "
-    "List the weakest facts in risks, with their ids."
+    "Each risk is one string that names the fact id."
 )
 _BEAR_TASK = (
     "You are the bear. You are given the analyst's case. Find what is wrong with it. "
@@ -135,6 +135,8 @@ def retry_note(errors: list[str]) -> str:
             f"qualitativeKillCriteria must have at most {limits['qualitativeKillCriteria']} non-empty strings."
         ),
         "claims": f"Give at most {limits['claims']} claims.",
+        "risks": f"risks must have at most {limits['claims']} non-empty strings, each naming a fact id.",
+        "thesisBreakers": (f"thesisBreakers must have at most {limits['claims']} non-empty strings."),
         "refs": "Every claim needs refs, and every ref must be an id that appears in the data.",
     }
     lines = ["The previous reply was invalid."]

@@ -57,6 +57,7 @@ dashboard's Roadmap page shows those ids, so do not renumber them.
 | [`2026-11-30-committee-chair-decision.md`](2026-11-30-committee-chair-decision.md) | Define buy, hold, and avoid for the chair; "unanswered" always meant avoid |
 | [`2026-11-30-committee-judgement.md`](2026-11-30-committee-judgement.md) | Make the analyst, bear, and chair discriminate; three eval cases from the first rebalance |
 | [`2026-11-30-committee-eval-budget.md`](2026-11-30-committee-eval-budget.md) | Let committee_eval use the $8 rebalance-day cap; the $1 cap blocked it after the first rebalance |
+| [`2026-11-30-committee-eval-risks.md`](2026-11-30-committee-eval-risks.md) | Stop the analyst listing each fact id as its own risk; explain the risks retry |
 
 ## Status values
 
