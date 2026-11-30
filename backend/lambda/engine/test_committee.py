@@ -223,6 +223,25 @@ class CommitteeRunTests(unittest.TestCase):
         self.assertEqual(calls, ["analyst", "bear", "chair"])
         archived = self.files.objects["committee/run-1/AAA/analyst.json"]
         self.assertIn("SECRET-HEADLINE", archived["messages"][1]["content"])
+        self.assertEqual(archived["finishReason"], "")
+        self.assertEqual(archived["usage"]["completionTokens"], 0)
+
+    def test_archive_stores_finish_reason_and_usage(self) -> None:
+        def chat(_messages, role, _model):
+            text = {"analyst": _analyst, "bear": _bear, "chair": _chair}[role]()
+            return text, {
+                "promptTokens": 11,
+                "completionTokens": 7,
+                "cost": 0.02,
+                "finishReason": "length",
+            }
+
+        self._run(chat, write_thesis=False)
+        archived = self.files.objects["committee/run-1/AAA/analyst.json"]
+        self.assertEqual(archived["finishReason"], "length")
+        self.assertEqual(archived["usage"]["promptTokens"], 11)
+        self.assertEqual(archived["usage"]["completionTokens"], 7)
+        self.assertEqual(archived["usage"]["cost"], 0.02)
 
     def test_invalid_twice_is_avoid(self) -> None:
         def chat(_messages, role, _model):

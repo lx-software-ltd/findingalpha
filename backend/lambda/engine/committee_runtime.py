@@ -81,7 +81,21 @@ def live_chat(messages: list[dict[str, str]], role: str, model: str) -> tuple[st
         deny_data_collection=True,
         wall_clock_seconds=45,
     )
-    return completion.text, completion.usage
+    return completion.text, {**completion.usage, "finishReason": completion.finish_reason}
+
+
+def archive_payload(messages: list[dict[str, str]], text: str, usage: Any = None) -> dict[str, Any]:
+    extra = usage if isinstance(usage, dict) else {}
+    return {
+        "messages": messages,
+        "response": text,
+        "finishReason": str(extra.get("finishReason") or ""),
+        "usage": {
+            "promptTokens": int(extra.get("promptTokens") or 0),
+            "completionTokens": int(extra.get("completionTokens") or 0),
+            "cost": extra.get("cost") or 0,
+        },
+    }
 
 
 CALL_NEED_MS = 165_000
