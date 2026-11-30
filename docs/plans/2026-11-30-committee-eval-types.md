@@ -1,6 +1,6 @@
 # Plan: Integer scores and no empty bear refs
 
-**Status**: In progress
+**Status**: Done. Eval `2026-11-30T12-37-42.729Z` fixed the string score. NWIN, HOLD, and BURN still failed on empty refs. Follow-up: `2026-11-30-committee-empty-refs.md`.
 **Zone**: yellow
 
 ## Goal

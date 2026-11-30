@@ -143,10 +143,14 @@ def _claims(value: Any, known: set[str], limit: int) -> tuple[list[dict[str, Any
             errors.append("claim")
             continue
         refs = item.get("refs")
-        if not isinstance(refs, list) or not refs or any(not isinstance(ref, str) or ref not in known for ref in refs):
+        if not isinstance(refs, list) or not refs:
+            continue
+        if any(not isinstance(ref, str) or ref not in known for ref in refs):
             errors.append("refs")
             continue
         clean.append({"claim": item["claim"], "refs": list(refs)})
+    if value and not clean and not errors:
+        errors.append("refs")
     return clean, errors
 
 
