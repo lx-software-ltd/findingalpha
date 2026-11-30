@@ -10,6 +10,7 @@ from unittest.mock import patch
 import committee
 import committee_runtime
 import doctrine
+import fact_sheet
 import llm_budget
 import openrouter_client
 import store
@@ -432,6 +433,21 @@ class CommitteeRunTests(unittest.TestCase):
         )
         chosen = committee._select({"runId": "run-1", "symbols": ["BBB"], "held": []})
         self.assertEqual(chosen, ["BBB"])
+
+    def test_the_live_sheet_reuses_one_cache_for_the_day(self) -> None:
+        seen: list[object] = []
+
+        def build(_symbol: str, _day: str, **kwargs: object) -> dict[str, object]:
+            seen.append(kwargs.get("cache"))
+            return dict(SHEET)
+
+        meta = {"createdAt": "2026-11-30T13:04:46.420Z", "registerHash": "abc123abc123abcd"}
+        fact_sheet._SHARED.clear()
+        with patch("fact_sheet.build", build):
+            committee._sheet("AAA", None, meta)
+            committee._sheet("BBB", None, meta)
+        self.assertIs(seen[0], seen[1])
+        fact_sheet._SHARED.clear()
 
 
 class CommitteeRuntimeTests(unittest.TestCase):

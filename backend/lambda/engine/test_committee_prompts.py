@@ -137,6 +137,14 @@ class PromptTests(unittest.TestCase):
         self.assertIn("Rank is across 80 names in the universe. 1 is the highest value.", user)
         self.assertIn("universe rank 4 of 80, 1 is highest", user)
 
+    def test_the_roles_use_the_computed_year_change(self) -> None:
+        for messages in (
+            committee_prompts.analyst_messages(SHEET, PACK),
+            committee_prompts.chair_messages(SHEET, PACK, {}, {}),
+        ):
+            self.assertIn("Revenue vs a year earlier", messages[1]["content"])
+            self.assertIn("A negative value is a decline", messages[1]["content"])
+
     def test_every_role_doubts_a_figure_far_from_the_sector(self) -> None:
         for messages in (
             committee_prompts.analyst_messages(SHEET, PACK),

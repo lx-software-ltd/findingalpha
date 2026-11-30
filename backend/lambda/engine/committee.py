@@ -394,8 +394,9 @@ def _save_case(meta: dict[str, Any], symbol: str, sheet: dict[str, Any], fields:
 def _sheet(symbol: str, sheet_for: Callable[[str], dict[str, Any]] | None, meta: dict[str, Any]) -> dict[str, Any]:
     if sheet_for is not None:
         return sheet_for(symbol)
+    day = str(meta.get("createdAt") or "")[:10]
     return fact_sheet.build(
-        symbol, str(meta.get("createdAt") or "")[:10], register_hash=str(meta.get("registerHash") or "")
+        symbol, day, register_hash=str(meta.get("registerHash") or ""), cache=fact_sheet.shared_cache(day)
     )
 
 

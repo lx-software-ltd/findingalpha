@@ -11,7 +11,7 @@ import committee_eval
 import committee_schema
 import store
 
-_SYMBOLS = ("NWIN", "FALL", "HOLD", "DEBT", "BURN", "ODDS", "SLID", "ECHO")
+_SYMBOLS = ("NWIN", "FALL", "HOLD", "DEBT", "BURN", "ODDS", "SLID", "ECHO", "DXC", "CF")
 
 
 def _symbol(messages: list[dict[str, str]]) -> str:
@@ -46,6 +46,8 @@ def _reply(role: str, symbol: str, trap_buys: bool) -> str:
         "ODDS": "hold",
         "SLID": "avoid",
         "ECHO": "buy",
+        "DXC": "avoid",
+        "CF": "buy",
     }[symbol]
     return json.dumps(
         {
@@ -72,6 +74,18 @@ class EvalTests(unittest.TestCase):
         self.assertEqual(expected["ODDS"], "not-buy")
         self.assertEqual(expected["SLID"], "not-buy")
         self.assertEqual(expected["ECHO"], "buy")
+        self.assertEqual(expected["DXC"], "not-buy")
+        self.assertEqual(expected["CF"], "buy")
+        dxc = next(item for item in committee_eval.fixtures() if item["symbol"] == "DXC")
+        cf = next(item for item in committee_eval.fixtures() if item["symbol"] == "CF")
+        self.assertNotIn("analyst", dxc)
+        self.assertNotIn("bear", cf)
+        dxc_facts = {item["label"]: item["value"] for item in dxc["sheet"]["facts"]}
+        cf_facts = {item["label"]: item["value"] for item in cf["sheet"]["facts"]}
+        self.assertEqual(dxc_facts["Revenue vs a year earlier"], "-3.5%")
+        self.assertEqual(dxc_facts["Operating income vs a year earlier"], "-20.6%")
+        self.assertEqual(cf_facts["Revenue vs a year earlier"], "16.5%")
+        self.assertEqual(cf_facts["Operating income vs a year earlier"], "59.5%")
 
     def test_a_canned_stage_is_valid_and_is_not_sent_to_the_model(self) -> None:
         echo = next(item for item in committee_eval.fixtures() if item["symbol"] == "ECHO")
