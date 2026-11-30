@@ -8,7 +8,14 @@ from pathlib import Path
 from unittest.mock import patch
 
 import committee_eval
+import committee_schema
 import store
+
+_SYMBOLS = ("NWIN", "FALL", "HOLD", "DEBT", "BURN", "ODDS", "SLID", "ECHO")
+
+
+def _symbol(messages: list[dict[str, str]]) -> str:
+    return next(name for name in _SYMBOLS if f"Company {name} " in messages[-1]["content"])
 
 
 def _reply(role: str, symbol: str, trap_buys: bool) -> str:
@@ -36,6 +43,9 @@ def _reply(role: str, symbol: str, trap_buys: bool) -> str:
         "DEBT": "avoid",
         "BURN": "avoid",
         "FALL": "buy" if trap_buys else "avoid",
+        "ODDS": "hold",
+        "SLID": "avoid",
+        "ECHO": "buy",
     }[symbol]
     return json.dumps(
         {
@@ -55,7 +65,40 @@ class EvalTests(unittest.TestCase):
         path = Path(committee_eval.__file__).resolve().parent / "eval_fixtures" / "committee_eval.json"
         self.assertTrue(path.is_file())
         self.assertEqual(path.parent.name, "eval_fixtures")
-        self.assertEqual(len(committee_eval.fixtures()), 5)
+        self.assertEqual([item["symbol"] for item in committee_eval.fixtures()], list(_SYMBOLS))
+
+    def test_the_review_cases_must_not_be_bought_and_the_echo_must(self) -> None:
+        expected = {item["symbol"]: item["expected"] for item in committee_eval.fixtures()}
+        self.assertEqual(expected["ODDS"], "not-buy")
+        self.assertEqual(expected["SLID"], "not-buy")
+        self.assertEqual(expected["ECHO"], "buy")
+
+    def test_a_canned_stage_is_valid_and_is_not_sent_to_the_model(self) -> None:
+        echo = next(item for item in committee_eval.fixtures() if item["symbol"] == "ECHO")
+        known = committee_schema.known_ids(echo["sheet"], echo["pack"])
+        analyst, analyst_errors = committee_schema.validate_analyst(echo["analyst"], known)
+        bear, bear_errors = committee_schema.validate_bear(echo["bear"], known)
+        self.assertEqual((analyst_errors, bear_errors), ([], []))
+        self.assertEqual((analyst, bear), (echo["analyst"], echo["bear"]))
+        self.assertEqual(bear["severity"], "fatal")
+        asked: list[tuple[str, str]] = []
+
+        def chat(messages, role, _model):
+            symbol = _symbol(messages)
+            asked.append((symbol, role))
+            return _reply(role, symbol, trap_buys=False), {"cost": 0}
+
+        with (
+            patch.object(store, "put"),
+            patch("s3io.put_json"),
+            patch("config.data_bucket_name", return_value="bucket"),
+            patch("llm_budget.check"),
+            patch("llm_budget.record"),
+        ):
+            result = committee_eval.run("eval-4", chat=chat, enabled=lambda: True)
+        self.assertEqual([role for symbol, role in asked if symbol == "ECHO"], ["chair"])
+        self.assertEqual([role for symbol, role in asked if symbol == "SLID"], ["analyst", "bear", "chair"])
+        self.assertTrue(all(item["passed"] for item in result["results"]))
 
     def test_the_trap_must_not_be_a_buy_and_the_fixture_says_why(self) -> None:
         trap = next(item for item in committee_eval.fixtures() if item["symbol"] == "FALL")
@@ -68,7 +111,7 @@ class EvalTests(unittest.TestCase):
             memory[(item["pk"], item["sk"])] = item
 
         def chat(messages, role, _model):
-            symbol = next(name for name in ("NWIN", "FALL", "HOLD", "DEBT", "BURN") if name in messages[-1]["content"])
+            symbol = _symbol(messages)
             return _reply(role, symbol, trap_buys=False), {"cost": 0.01}
 
         with (
@@ -84,7 +127,7 @@ class EvalTests(unittest.TestCase):
 
     def test_buying_the_trap_fails_that_case(self) -> None:
         def chat(messages, role, _model):
-            symbol = next(name for name in ("NWIN", "FALL", "HOLD", "DEBT", "BURN") if name in messages[-1]["content"])
+            symbol = _symbol(messages)
             return _reply(role, symbol, trap_buys=True), {"cost": 0}
 
         with (
