@@ -1,6 +1,6 @@
 # Plan: Cap Mistral Large 4 reasoning so JSON fits
 
-**Status**: In progress
+**Status**: Done. Nested `effort: low` was ignored (catalog is `high`/`none` only). Follow-up: `2026-11-30-committee-reasoning-effort.md`.
 **Zone**: yellow
 
 ## Goal

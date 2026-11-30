@@ -74,7 +74,8 @@ class OpenRouterTests(unittest.TestCase):
         self.assertEqual(body["provider"], {"data_collection": "deny"})
         self.assertEqual(body["usage"], {"include": True})
         self.assertEqual(body["response_format"], {"type": "json_object"})
-        self.assertEqual(body["reasoning"], {"effort": "low"})
+        self.assertEqual(body["reasoning_effort"], "low")
+        self.assertNotIn("reasoning", body)
         headers = {key.lower(): value for key, value in req_headers(captured["headers"])}
         self.assertEqual(headers["x-openrouter-title"], "findingalpha")
         self.assertIn("findingalpha", headers["http-referer"])
@@ -95,6 +96,7 @@ class OpenRouterTests(unittest.TestCase):
         ):
             openrouter_client.chat_completion([{"role": "user", "content": "hi"}], "m", None, 5)
         self.assertNotIn("reasoning", captured["body"])
+        self.assertNotIn("reasoning_effort", captured["body"])
         self.assertNotIn("response_format", captured["body"])
 
     def test_a_non_json_body_is_an_openrouter_error(self) -> None:

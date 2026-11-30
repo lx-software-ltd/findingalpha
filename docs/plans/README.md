@@ -48,6 +48,7 @@ dashboard's Roadmap page shows those ids, so do not renumber them.
 | [`2026-11-30-committee-eval-bundle.md`](2026-11-30-committee-eval-bundle.md) | Ship committee eval fixtures with EngineFn (not `test_fixtures/`) |
 | [`2026-11-30-committee-json-only.md`](2026-11-30-committee-json-only.md) | Stop the committee model writing reasoning instead of JSON |
 | [`2026-11-30-committee-reasoning-low.md`](2026-11-30-committee-reasoning-low.md) | Cap Mistral Large 4 reasoning so JSON fits in 900 tokens |
+| [`2026-11-30-committee-reasoning-effort.md`](2026-11-30-committee-reasoning-effort.md) | Send Mistral `reasoning_effort=low`; OpenRouter ignored nested `effort` |
 
 ## Status values
 
