@@ -24,7 +24,7 @@ Secrets Manager. They never go into git, a pull request, or chat.
 | O12 | Upload the PDFs to the knowledge base bucket under `theory/`. Split any file over 50 MB | M07 |
 | O13 | Write 20 questions whose answers are formulas in the PDFs, with the book and page. Upload as `eval/questions.json` | M07 evaluation |
 | O14 | Add `findingalpha` to `contracts/openrouter-apps.json` in `lx-software` (red zone there), mint the key, store it in the secret `findingalpha/openrouter` | M08 |
-| O15 | Confirm the tax figures in M09 with an adviser (dividend withholding rate, estate-tax schedule) | M09 register status |
+| O15 | Confirm the tax figures in M09 with an adviser (dividend withholding rate, estate-tax schedule). **Done 30 Nov 2026** | M09 register status |
 | O16 | Create the sending-domain identity in SES and give the three DKIM records to the developer, who adds them in Cloudflare. Verify the recipient address | M10 |
 | O17 | Run the kill-switch and breaker drill with the developer | M11 |
 | O18 | Decide on real money after the gate report is green | M12 |
@@ -243,6 +243,32 @@ the returned passages by hand. The evaluation scores a question on
 The secret value is JSON: `{"findingalpha": "<key>"}`. Set a monthly
 credit limit of 25 US dollars on the key itself in OpenRouter, so the
 budget holds even if the code is wrong.
+
+### O15 Tax figures
+
+The owner confirmed these figures on 30 Nov 2026. The books treat the
+owner as a Hong Kong resident who is not a US person, trading US
+stocks. M09 writes the tax section from the numbers below. It is not
+in `contracts/methodology.json` yet, and that file stays unchanged
+until M09.
+
+- Dividend withholding is 30% of each cash dividend
+  (`dividendWithholdingRate` 0.30). The SPY net benchmark and the
+  backtest use the same rate. Hong Kong has no US income-tax treaty,
+  so this is the statutory rate. The broker applies it from a W-8BEN.
+- The estate exemption is 60,000 US dollars. The brackets are the IRS
+  instructions for Form 706-NA that are current when M09-T08 is
+  written. That step copies them and records the revision date in the
+  citation. The brackets are not filled from memory. The dashboard
+  line is "Contingent exposure, not a cost".
+- The estate base is US stock value only. Cash at a US broker is not
+  included. Margin debt is not deducted. This confirmation accepts
+  that M09 formula.
+- The ledger books no US capital-gains tax and no Hong Kong tax.
+  Amounts stay in US dollars.
+
+M12 still reads this estate line against real holdings before any live
+funding. Tick O15 on the dashboard. This file does not change that tick.
 
 ### O16 SES
 

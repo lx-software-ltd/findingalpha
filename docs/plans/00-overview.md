@@ -53,7 +53,7 @@ Do not reopen these. If one looks wrong, raise it in chat.
 | External API | API keys with scopes. Two tiers, `admin` and `user`. Only `admin` is built. Served on `api.<domain>` |
 | Stacks | Created from nothing, deployed with the existing `siutindei` bootstrap |
 | Cost ceiling | 45 US dollars a month |
-| Tax | Ledger books 30% dividend withholding and shows an estate-tax exposure line |
+| Tax | Ledger books 30% dividend withholding and an estate-tax line on US stock value above 60,000 US dollars. Owner confirmed 30 Nov 2026 (O15). Cash at the broker is outside that line |
 | Deferred | X/Twitter feeds, paid earnings-call transcripts |
 
 ## 3. Rules that never bend

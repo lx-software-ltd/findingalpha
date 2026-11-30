@@ -274,9 +274,11 @@ before it makes it harder. It starts only after O18.
 5. **Start small and unlevered.** Leverage 1.0 for at least the first
    three months, a fraction of the capital first, and smaller order
    limits in the register.
-6. **Tax and estate.** Act on the adviser's answer from O15 before
-   funding. The estate-tax exposure line applies to real holdings
-   above the exemption.
+6. **Tax and estate.** The owner confirmed the O15 figures on
+   30 Nov 2026: 30% dividend withholding, a 60,000 US dollar estate
+   exemption on US stock value, and cash at the broker left out.
+   Before funding, read that estate line against the real holdings.
+   It applies above the exemption.
 7. **Stop conditions agreed beforehand:** the drawdown at which the
    owner wants the system to sell everything and stop, written into
    the register.
