@@ -300,9 +300,10 @@ always debated; rerunning a finished run does nothing.
 
 ### M08-T09 Committee evaluation
 
-Five invented companies as fixture fact sheets in `test_fixtures/`,
-each with an obvious right answer (for example: falling margins, debt
-above the ceiling and negative cash flow must not be a `buy`). Job
+Five invented companies as fixture fact sheets in `eval_fixtures/`
+(the Lambda bundle skips `test_fixtures/`). Each has an obvious right
+answer (for example: falling margins, debt above the ceiling and
+negative cash flow must not be a `buy`). Job
 `committee_eval` (manual) runs the three roles on them with the real
 models and stores pass or fail per case. Run it whenever a model or a
 prompt changes and paste the result in the pull request. Budget: under
