@@ -1,6 +1,6 @@
 # Plan: Render stored committee cases as plain numbers
 
-**Status**: In progress
+**Status**: Done. Dry run `2026-11-30T08-42-55.685Z` reached bear and chair. Follow-up: `2026-11-30-committee-chair-rules.md`.
 **Zone**: yellow
 
 ## Goal

@@ -77,6 +77,24 @@ class PromptTests(unittest.TestCase):
         self.assertIn('"count": 2', user)
         self.assertIn('"score": 4', committee_prompts.bear_messages(SHEET, PACK, analyst)[1]["content"])
 
+    def test_the_chair_is_told_the_contract_rules(self) -> None:
+        user = committee_prompts.chair_messages(SHEET, PACK, {}, {})[1]["content"]
+        self.assertIn("passage ids that start with K", user)
+        self.assertIn("at most 3", user)
+        self.assertIn("roicBelow (exit when roic < threshold): a fraction from 0.0 to 0.2", user)
+        self.assertIn("0.10 means 10%", user)
+        self.assertIn("netDebtToEbitdaAbove (exit when netDebtToEbitda > threshold): a number from 2.0 to 6.0", user)
+        self.assertIn("compositeRankAbove (exit when compositeRank > threshold): a number from 100 to 600", user)
+        self.assertNotIn("roicBelow", _outside(committee_prompts.analyst_messages(SHEET, PACK)[1]["content"]))
+
+    def test_the_retry_note_explains_each_error_once(self) -> None:
+        note = committee_prompts.retry_note(["threshold", "threshold", "citations", "qualitativeKillCriteria", "odd"])
+        self.assertTrue(note.startswith("The previous reply was invalid."))
+        self.assertEqual(note.count("allowed range"), 1)
+        self.assertIn("start with K", note)
+        self.assertIn("at most 3", note)
+        self.assertIn("odd is missing or malformed", note)
+
     def test_a_closing_tag_in_the_headline_cannot_leave_the_block(self) -> None:
         sheet = {
             **SHEET,

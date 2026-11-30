@@ -7,6 +7,8 @@ import re
 from decimal import Decimal
 from typing import Any
 
+import committee_contract
+
 _TAG = re.compile(r"</?\s*untrusted_data\s*>", re.IGNORECASE)
 
 _RULES = (
@@ -74,7 +76,45 @@ def chair_messages(
     bear: dict[str, Any],
 ) -> list[dict[str, str]]:
     block = _block(sheet, pack, analyst=analyst, bear=bear)
-    return _messages(_CHAIR_TASK, _CHAIR_SHAPE, block)
+    return _messages(f"{_CHAIR_TASK}\n\n{_chair_rules()}", _CHAIR_SHAPE, block)
+
+
+def retry_note(errors: list[str]) -> str:
+    """Name each failed field once and say what a valid value looks like."""
+    limits = committee_contract.load()["limits"]
+    hints = {
+        "citations": "citations must list only passage ids that start with K and appear in the data.",
+        "buy citations": "A buy needs at least one K passage id in citations.",
+        "threshold": "Each kill-criterion threshold must be inside its allowed range, in the units given.",
+        "killCriteria": "Each kill-criterion id must be one of the listed ids.",
+        "qualitativeKillCriteria": (
+            f"qualitativeKillCriteria must have at most {limits['qualitativeKillCriteria']} non-empty strings."
+        ),
+        "claims": f"Give at most {limits['claims']} claims.",
+        "refs": "Every claim needs refs, and every ref must be an id that appears in the data.",
+    }
+    lines = ["The previous reply was invalid."]
+    for error in dict.fromkeys(errors):
+        lines.append(hints.get(error, f"{error} is missing or malformed."))
+    return " ".join(lines)
+
+
+def _chair_rules() -> str:
+    contract = committee_contract.load()
+    lines = [
+        "Rules for this reply:",
+        "- citations: only passage ids that start with K. Facts go in the rationale, not in citations.",
+        f"- qualitativeKillCriteria: at most {contract['limits']['qualitativeKillCriteria']} items.",
+        "- killCriteria: use only these ids, each with a threshold in its range.",
+    ]
+    for rule in contract["killCriteria"]:
+        low, high = rule["min"], rule["max"]
+        exit_when = f"exit when {rule['field']} {rule['op']} threshold"
+        if abs(float(low)) <= 1 and abs(float(high)) <= 1:
+            lines.append(f"  - {rule['id']} ({exit_when}): a fraction from {low} to {high} (0.10 means 10%).")
+        else:
+            lines.append(f"  - {rule['id']} ({exit_when}): a number from {low} to {high}.")
+    return "\n".join(lines)
 
 
 def neutralize(text: str) -> str:

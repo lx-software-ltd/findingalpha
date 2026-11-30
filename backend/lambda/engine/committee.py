@@ -292,7 +292,7 @@ def _role(
     clean, errors = _parsed(text, validate)
     if not errors:
         return RoleOutcome(text, clean, [], False)
-    retry = [*messages, {"role": "user", "content": "The previous reply was invalid: " + ", ".join(errors)}]
+    retry = [*messages, {"role": "user", "content": committee_prompts.retry_note(errors)}]
     second, flag, usage = _call(role, retry, chat, budget, enabled, model, bool(meta.get("rebalance")), halted, clock)
     if flag == "halt":
         return RoleOutcome(text, {}, errors, True)
