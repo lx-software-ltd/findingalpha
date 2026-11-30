@@ -43,6 +43,7 @@ dashboard's Roadmap page shows those ids, so do not renumber them.
 | [`2026-11-25-code-scanning-alerts.md`](2026-11-25-code-scanning-alerts.md) | Clear the open Semgrep alerts on secret reads and the data-source probe |
 | [`2026-11-26-semgrep-category.md`](2026-11-26-semgrep-category.md) | Upload Semgrep to the category the open alerts already use |
 | [`2026-11-27-dependabot-batch.md`](2026-11-27-dependabot-batch.md) | Open one pull request for routine Dependabot updates |
+| [`2026-11-30-admin-sidebar-toggle.md`](2026-11-30-admin-sidebar-toggle.md) | Hide and show the admin navigation rail |
 
 ## Status values
 
