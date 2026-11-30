@@ -68,6 +68,8 @@ class EvalTests(unittest.TestCase):
             patch.object(store, "put", put),
             patch("s3io.put_json"),
             patch("config.data_bucket_name", return_value="bucket"),
+            patch("llm_budget.check"),
+            patch("llm_budget.record"),
         ):
             result = committee_eval.run("eval-1", chat=chat, enabled=lambda: True)
         self.assertTrue(all(item["passed"] for item in result["results"]))
@@ -82,8 +84,31 @@ class EvalTests(unittest.TestCase):
             patch.object(store, "put"),
             patch("s3io.put_json"),
             patch("config.data_bucket_name", return_value="bucket"),
+            patch("llm_budget.check"),
+            patch("llm_budget.record"),
         ):
             result = committee_eval.run("eval-2", chat=chat, enabled=lambda: True)
         fall = next(item for item in result["results"] if item["symbol"] == "FALL")
         self.assertFalse(fall["passed"])
         self.assertEqual(fall["decision"], "buy")
+
+    def test_unparseable_output_fails_even_when_avoid_would_pass(self) -> None:
+        recorded: list[str] = []
+
+        def chat(_messages, role, _model):
+            return "not json", {"cost": 0.01}
+
+        def record(_usage, role, _model):
+            recorded.append(role)
+
+        with (
+            patch.object(store, "put"),
+            patch("s3io.put_json"),
+            patch("config.data_bucket_name", return_value="bucket"),
+            patch("llm_budget.check"),
+            patch("llm_budget.record", record),
+        ):
+            result = committee_eval.run("eval-3", chat=chat, enabled=lambda: True)
+        self.assertTrue(recorded)
+        self.assertTrue(all(item["decision"] == "invalid" for item in result["results"]))
+        self.assertFalse(any(item["passed"] for item in result["results"]))

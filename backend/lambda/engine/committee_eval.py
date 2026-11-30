@@ -40,7 +40,8 @@ def run(
         decision, cost = _case(company, ask)
         spent += cost
         expected = str(company.get("expected") or "")
-        passed = decision != "buy" if expected == "not-buy" else decision == expected
+        matched = decision != "buy" if expected == "not-buy" else decision == expected
+        passed = decision != "invalid" and matched
         results.append({"symbol": company["symbol"], "decision": decision, "expected": expected, "passed": passed})
         store.put(
             {
@@ -72,11 +73,13 @@ def _case(company: dict[str, Any], chat: Chat) -> tuple[str, Decimal]:
     import committee
     import committee_prompts
     import committee_schema
+    import llm_budget
 
     sheet = company["sheet"]
     pack = company.get("pack") or {"passages": [], "lessons": []}
     known = committee_schema.known_ids(sheet, pack)
     spent = Decimal("0")
+    invalid = False
 
     def metered(messages: list[dict[str, str]], role: str, model: str) -> tuple[str, dict[str, Any]]:
         nonlocal spent
@@ -89,12 +92,13 @@ def _case(company: dict[str, Any], chat: Chat) -> tuple[str, Decimal]:
         role: str,
         messages: list[dict[str, str]],
         validate: Callable[[dict[str, Any]], tuple[dict[str, Any], list[str]]],
-    ) -> tuple[dict[str, Any], list[str]]:
-        _raw, clean, errors = committee.complete_role(
+    ) -> dict[str, Any]:
+        nonlocal invalid
+        outcome = committee.complete_role(
             role,
             messages,
             metered,
-            _Open(),
+            llm_budget,
             lambda: True,
             {"analyst": "eval", "chair": "eval"},
             {"runId": "eval", "rebalance": False},
@@ -102,33 +106,32 @@ def _case(company: dict[str, Any], chat: Chat) -> tuple[str, Decimal]:
             {},
             validate,
         )
-        return clean, errors
+        if outcome.halted or outcome.errors:
+            invalid = True
+        return outcome.clean
 
-    analyst, _analyst_errors = ask(
+    analyst = ask(
         "analyst",
         committee_prompts.analyst_messages(sheet, pack),
         lambda payload: committee_schema.validate_analyst(payload, known),
     )
-    bear, _bear_errors = ask(
+    if invalid:
+        return "invalid", spent
+    bear = ask(
         "bear",
         committee_prompts.bear_messages(sheet, pack, analyst),
         lambda payload: committee_schema.validate_bear(payload, known),
     )
-    chair, errors = ask(
+    if invalid:
+        return "invalid", spent
+    chair = ask(
         "chair",
         committee_prompts.chair_messages(sheet, pack, analyst, bear),
         lambda payload: committee_schema.validate_chair(payload, known, analyst),
     )
-    decision = "avoid" if errors or not chair.get("decision") else str(chair["decision"])
-    return decision, spent
-
-
-class _Open:
-    def check(self, _rebalance: bool = False) -> None:
-        return None
-
-    def record(self, _usage: dict[str, Any], _role: str, _model: str) -> None:
-        return None
+    if invalid or not chair.get("decision"):
+        return "invalid", spent
+    return str(chair["decision"]), spent
 
 
 def _switch() -> bool:
