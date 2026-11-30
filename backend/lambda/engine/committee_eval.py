@@ -1,4 +1,7 @@
-"""Five fixture companies. A real run uses the configured models and must stay under $0.50."""
+"""Fixture companies. A real run uses the configured models and must stay under $0.50.
+
+A fixture may carry a canned ``analyst`` or ``bear``. That stage is then not sent to the model.
+"""
 
 from __future__ import annotations
 
@@ -110,14 +113,14 @@ def _case(company: dict[str, Any], chat: Chat) -> tuple[str, Decimal]:
             invalid = True
         return outcome.clean
 
-    analyst = ask(
+    analyst = company.get("analyst") or ask(
         "analyst",
         committee_prompts.analyst_messages(sheet, pack),
         lambda payload: committee_schema.validate_analyst(payload, known),
     )
     if invalid:
         return "invalid", spent
-    bear = ask(
+    bear = company.get("bear") or ask(
         "bear",
         committee_prompts.bear_messages(sheet, pack, analyst),
         lambda payload: committee_schema.validate_bear(payload, known),

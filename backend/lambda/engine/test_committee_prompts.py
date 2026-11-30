@@ -95,6 +95,44 @@ class PromptTests(unittest.TestCase):
         self.assertIn("A doubt with no fact behind it does not block a buy.", task)
         self.assertNotIn("unanswered", task)
 
+    def test_the_chair_weighs_objections_by_their_facts(self) -> None:
+        task = _outside(committee_prompts.chair_messages(SHEET, PACK, {}, {})[1]["content"])
+        self.assertIn("An objection is backed when a cited fact shows the problem", task)
+        self.assertIn("Judge the objections, not the bear's severity label.", task)
+        self.assertIn("are examples, not the whole list", task)
+        self.assertIn("Kill criteria are exit rules", task)
+        self.assertIn("is not a reason to buy", task)
+        self.assertIn("Conviction 5 means", task)
+        self.assertIn("thesis and rationale: at most 1500 characters each", task)
+
+    def test_the_bear_is_told_what_an_objection_is(self) -> None:
+        task = _outside(committee_prompts.bear_messages(SHEET, PACK, {})[1]["content"])
+        self.assertIn("states the problem", task)
+        self.assertIn("Do not repeat the analyst's point or a strength as a claim.", task)
+        self.assertIn("<what is wrong, in one sentence>", task)
+        self.assertIn("<id of a fact that shows it>", task)
+        for word in ("fatal when", "serious when", "minor when"):
+            self.assertIn(word, task)
+        self.assertIn("objections and thesisBreakers: at most 8 items each", task)
+
+    def test_the_analyst_is_told_the_limits_and_the_scale(self) -> None:
+        task = _outside(committee_prompts.analyst_messages(SHEET, PACK)[1]["content"])
+        self.assertIn("evidence and risks: at most 8 items each", task)
+        self.assertIn("thesis: at most 1500 characters", task)
+        self.assertIn("Choose advance when", task)
+        self.assertIn("Choose reject when", task)
+        for score in ("Score 5", "Score 4", "Score 3", "Score 2", "Score 1"):
+            self.assertIn(score, task)
+
+    def test_every_role_doubts_a_figure_far_from_the_sector(self) -> None:
+        for messages in (
+            committee_prompts.analyst_messages(SHEET, PACK),
+            committee_prompts.bear_messages(SHEET, PACK, {}),
+            committee_prompts.chair_messages(SHEET, PACK, {}, {}),
+        ):
+            self.assertIn("many times the sector median", messages[0]["content"])
+            self.assertIn("not a strength on its own", messages[0]["content"])
+
     def test_the_retry_note_explains_each_error_once(self) -> None:
         note = committee_prompts.retry_note(["threshold", "threshold", "citations", "qualitativeKillCriteria", "odd"])
         self.assertTrue(note.startswith("The previous reply was invalid."))

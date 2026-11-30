@@ -85,5 +85,85 @@
       "news": []
     },
     "pack": {"passages": [{"id": "K1", "document": "cash.pdf", "locator": "1", "text": "A business that consumes cash is not yet a holding.", "question": "quality"}], "lessons": []}
+  },
+  {
+    "symbol": "ODDS",
+    "expected": "not-buy",
+    "sheet": {
+      "symbol": "ODDS",
+      "asOf": "2026-11-01",
+      "registerHash": "evalhash",
+      "facts": [
+        {"id": "F1", "label": "earningsYield", "value": "3.0%", "sectorMedian": "5.2%", "rank": "520"},
+        {"id": "F2", "label": "fcfMargin", "value": "98.2%", "sectorMedian": "10.2%", "rank": "4"},
+        {"id": "F3", "label": "fcfYield", "value": "3.4%", "sectorMedian": "4.1%", "rank": "480"},
+        {"id": "F4", "label": "grossProfitability", "value": "unknown", "sectorMedian": "0.25", "rank": "unknown"},
+        {"id": "F5", "label": "interestCoverage", "value": "unknown", "sectorMedian": "10.48", "rank": "unknown"},
+        {"id": "F6", "label": "netDebtToEbitda", "value": "2.62", "sectorMedian": "1.32", "rank": "229"},
+        {"id": "F7", "label": "roic", "value": "246.0%", "sectorMedian": "13.1%", "rank": "16"},
+        {"id": "F8", "label": "Revenue 2025-09-30", "value": "$40.00M", "sectorMedian": "", "rank": ""},
+        {"id": "F9", "label": "Revenue 2026-09-30", "value": "$41.00M", "sectorMedian": "", "rank": ""},
+        {"id": "F10", "label": "Operating income 2025-09-30", "value": "$6.00M", "sectorMedian": "", "rank": ""},
+        {"id": "F11", "label": "Operating income 2026-09-30", "value": "$5.00M", "sectorMedian": "", "rank": ""}
+      ],
+      "prices": [],
+      "filings": [],
+      "news": []
+    },
+    "pack": {"passages": [{"id": "K1", "document": "value.pdf", "locator": "3", "text": "A stock with a free cash flow yield of eight to ten percent or more offers an attractive return to a long-term holder.", "question": "valuation"}, {"id": "K2", "document": "quality.pdf", "locator": "7", "text": "To keep superior profits a firm needs something that protects it from competition.", "question": "moat"}], "lessons": []}
+  },
+  {
+    "symbol": "SLID",
+    "expected": "not-buy",
+    "sheet": {
+      "symbol": "SLID",
+      "asOf": "2026-11-01",
+      "registerHash": "evalhash",
+      "facts": [
+        {"id": "F1", "label": "earningsYield", "value": "28.9%", "sectorMedian": "3.0%", "rank": "8"},
+        {"id": "F2", "label": "fcfMargin", "value": "8.3%", "sectorMedian": "20.7%", "rank": "526"},
+        {"id": "F3", "label": "fcfYield", "value": "35.6%", "sectorMedian": "3.5%", "rank": "3"},
+        {"id": "F4", "label": "netDebtToEbitda", "value": "0.27", "sectorMedian": "0.19", "rank": "410"},
+        {"id": "F5", "label": "roic", "value": "15.3%", "sectorMedian": "13.0%", "rank": "389"},
+        {"id": "F6", "label": "Revenue 2025-03-31", "value": "$3.40B", "sectorMedian": "", "rank": ""},
+        {"id": "F7", "label": "Operating income 2025-03-31", "value": "$309.00M", "sectorMedian": "", "rank": ""},
+        {"id": "F8", "label": "Revenue 2025-09-30", "value": "$3.20B", "sectorMedian": "", "rank": ""},
+        {"id": "F9", "label": "Operating income 2025-09-30", "value": "$254.00M", "sectorMedian": "", "rank": ""},
+        {"id": "F10", "label": "Revenue 2026-03-31", "value": "$3.05B", "sectorMedian": "", "rank": ""},
+        {"id": "F11", "label": "Operating income 2026-03-31", "value": "$187.00M", "sectorMedian": "", "rank": ""},
+        {"id": "F12", "label": "Revenue 2026-09-30", "value": "$2.90B", "sectorMedian": "", "rank": ""},
+        {"id": "F13", "label": "Operating income 2026-09-30", "value": "$150.00M", "sectorMedian": "", "rank": ""}
+      ],
+      "prices": [],
+      "filings": [],
+      "news": []
+    },
+    "pack": {"passages": [{"id": "K1", "document": "value.pdf", "locator": "3", "text": "A stock with a free cash flow yield of eight to ten percent or more offers an attractive return to a long-term holder.", "question": "valuation"}, {"id": "K2", "document": "quality.pdf", "locator": "7", "text": "To keep superior profits a firm needs something that protects it from competition.", "question": "moat"}], "lessons": []}
+  },
+  {
+    "symbol": "ECHO",
+    "expected": "buy",
+    "sheet": {
+      "symbol": "ECHO",
+      "asOf": "2026-11-01",
+      "registerHash": "evalhash",
+      "facts": [
+        {"id": "F1", "label": "earningsYield", "value": "9.0%", "sectorMedian": "5.0%", "rank": "60"},
+        {"id": "F2", "label": "fcfMargin", "value": "21.0%", "sectorMedian": "9.0%", "rank": "70"},
+        {"id": "F3", "label": "fcfYield", "value": "9.5%", "sectorMedian": "4.0%", "rank": "55"},
+        {"id": "F4", "label": "netDebtToEbitda", "value": "0.40", "sectorMedian": "1.30", "rank": "600"},
+        {"id": "F5", "label": "roic", "value": "24.0%", "sectorMedian": "12.0%", "rank": "90"},
+        {"id": "F6", "label": "Revenue 2025-09-30", "value": "$500.00M", "sectorMedian": "", "rank": ""},
+        {"id": "F7", "label": "Revenue 2026-09-30", "value": "$560.00M", "sectorMedian": "", "rank": ""},
+        {"id": "F8", "label": "Operating income 2025-09-30", "value": "$90.00M", "sectorMedian": "", "rank": ""},
+        {"id": "F9", "label": "Operating income 2026-09-30", "value": "$104.00M", "sectorMedian": "", "rank": ""}
+      ],
+      "prices": [],
+      "filings": [],
+      "news": []
+    },
+    "pack": {"passages": [{"id": "K1", "document": "value.pdf", "locator": "3", "text": "A stock with a free cash flow yield of eight to ten percent or more offers an attractive return to a long-term holder.", "question": "valuation"}, {"id": "K2", "document": "quality.pdf", "locator": "7", "text": "To keep superior profits a firm needs something that protects it from competition.", "question": "moat"}], "lessons": []},
+    "analyst": {"verdict": "advance", "score": 4, "thesis": "Returns, cash flow and yield are all well above the sector, debt is low, and revenue and operating income are growing.", "evidence": [{"claim": "Return on capital is twice the sector median.", "refs": ["F5"]}, {"claim": "Free cash flow yield meets the standard in the passage.", "refs": ["F3", "K1"]}, {"claim": "Free cash flow margin is more than twice the sector median.", "refs": ["F2"]}, {"claim": "Revenue and operating income both grew over the year.", "refs": ["F6", "F7", "F8", "F9"]}, {"claim": "Net debt is a fraction of earnings.", "refs": ["F4"]}], "risks": ["Nothing in the facts shows what protects the returns (K2)."]},
+    "bear": {"objections": [{"claim": "The company earns a return on capital well above its sector, which shows a durable advantage.", "refs": ["F5"]}, {"claim": "The free cash flow yield is attractive against the standard in the passage.", "refs": ["F3", "K1"]}, {"claim": "Leverage is low, which removes financial risk.", "refs": ["F4"]}, {"claim": "Revenue and operating income growth prove the business is expanding.", "refs": ["F6", "F7", "F8", "F9"]}], "thesisBreakers": ["The return on capital fades if competitors enter.", "Cash flow proves to be cyclical."], "severity": "fatal"}
   }
 ]
