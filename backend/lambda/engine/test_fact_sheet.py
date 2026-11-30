@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import unittest
 from datetime import date, timedelta
+from typing import Any
 from unittest.mock import patch
 
 import fact_sheet
@@ -288,14 +289,14 @@ class FactSheetTests(unittest.TestCase):
     def test_a_cache_reads_prices_once_for_the_day(self) -> None:
         calls = {"bars": 0}
 
-        def closes(*_args: object, **_kwargs: object) -> tuple[list[str], dict[str, list[dict[str, float]]]]:
+        def closes(*_args: object, **_kwargs: object) -> tuple[list[str], dict[str, list[dict[str, Any]]]]:
             calls["bars"] += 1
             return ["2026-11-01"], {"AAA": [{"date": "2026-11-01", "close": 10.0}]}
 
         universe = [
             {"symbol": "AAA", "sector": "Tech", "cik": "1", "factors": {"roic": 0.2}, "rank": 1, "marketCap": 1}
         ]
-        files = {"screens/date=2026-11-01/scores.jsonl.gz": universe}
+        files: dict[str, Any] = {"screens/date=2026-11-01/scores.jsonl.gz": universe}
 
         def exists(_bucket: str, key: str, **_kwargs: object) -> bool:
             return key in files
@@ -303,9 +304,9 @@ class FactSheetTests(unittest.TestCase):
         def list_keys(_bucket: str, prefix: str, **_kwargs: object) -> list[str]:
             return [key for key in files if key.startswith(prefix)]
 
-        def get_jsonl(_bucket: str, key: str, **_kwargs: object) -> list[object]:
+        def get_jsonl(_bucket: str, key: str, **_kwargs: object) -> list[Any]:
             payload = files[key]
-            return payload if isinstance(payload, list) else []
+            return list(payload) if isinstance(payload, list) else []
 
         cache: dict[str, object] = {}
         with (

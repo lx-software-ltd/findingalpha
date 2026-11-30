@@ -14,7 +14,7 @@ def load(symbol: str, day: str, cache: dict[str, Any] | None = None) -> dict[str
 
     bucket = config.data_bucket_name()
     screen_day, universe = _once(cache, f"screen:{day}", lambda: _screen(bucket, day))
-    score = next((row for row in universe if str(row.get("symbol") or "") == symbol), {})
+    score: dict[str, Any] = next((row for row in universe if str(row.get("symbol") or "") == symbol), {})
     return {
         "score": _with_ranks(score, universe),
         "prices": _price_facts(bucket, symbol, day, cache),
