@@ -1,6 +1,6 @@
 # Plan: Tell the chair the contract rules
 
-**Status**: In progress
+**Status**: Done. Dry run `2026-11-30T08-58-47.312Z` had valid chair output for all three. Follow-up: `2026-11-30-committee-chair-decision.md`.
 **Zone**: yellow
 
 ## Goal

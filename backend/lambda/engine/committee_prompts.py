@@ -32,7 +32,13 @@ _BEAR_TASK = (
 )
 _CHAIR_TASK = (
     "You are the chair. You are given the analyst and the bear. Decide. "
-    "Prefer avoid when the bear's strongest objection is unanswered."
+    "First check each bear objection against the facts it cites; drop any the facts do not support. "
+    "Choose buy when the facts show returns and cash flow clearly above the sector median, "
+    "the doctrine passages support owning the business, and no remaining objection is backed by a fact. "
+    "A doubt with no fact behind it does not block a buy. "
+    "Choose hold when the business is close to the sector median: not clearly better, not broken. "
+    "Choose avoid when a fact shows a serious problem, such as falling margins, debt above the ceiling, "
+    "or negative cash flow, or when a fact-backed objection outweighs the analyst's evidence."
 )
 
 _ANALYST_SHAPE = {

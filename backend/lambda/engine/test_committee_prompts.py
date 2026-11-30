@@ -87,6 +87,14 @@ class PromptTests(unittest.TestCase):
         self.assertIn("compositeRankAbove (exit when compositeRank > threshold): a number from 100 to 600", user)
         self.assertNotIn("roicBelow", _outside(committee_prompts.analyst_messages(SHEET, PACK)[1]["content"]))
 
+    def test_the_chair_is_told_what_each_decision_means(self) -> None:
+        task = _outside(committee_prompts.chair_messages(SHEET, PACK, {}, {})[1]["content"])
+        self.assertIn("buy when", task)
+        self.assertIn("hold when", task)
+        self.assertIn("avoid when", task)
+        self.assertIn("A doubt with no fact behind it does not block a buy.", task)
+        self.assertNotIn("unanswered", task)
+
     def test_the_retry_note_explains_each_error_once(self) -> None:
         note = committee_prompts.retry_note(["threshold", "threshold", "citations", "qualitativeKillCriteria", "odd"])
         self.assertTrue(note.startswith("The previous reply was invalid."))
