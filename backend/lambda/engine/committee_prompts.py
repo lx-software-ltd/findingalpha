@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+from decimal import Decimal
 from typing import Any
 
 _TAG = re.compile(r"</?\s*untrusted_data\s*>", re.IGNORECASE)
@@ -122,7 +123,14 @@ def _block(
     for lesson in pack.get("lessons") or []:
         lines.append(f"{lesson.get('id')} journal {lesson.get('document')}: {lesson.get('text')}")
     if analyst is not None:
-        lines.append("Analyst case: " + json.dumps(analyst, sort_keys=True))
+        lines.append("Analyst case: " + json.dumps(analyst, sort_keys=True, default=_number))
     if bear is not None:
-        lines.append("Bear case: " + json.dumps(bear, sort_keys=True))
+        lines.append("Bear case: " + json.dumps(bear, sort_keys=True, default=_number))
     return neutralize("\n".join(lines))
+
+
+def _number(value: Any) -> int | float:
+    """A stored case comes back from DynamoDB with ``Decimal`` numbers."""
+    if isinstance(value, Decimal):
+        return int(value) if value == value.to_integral_value() else float(value)
+    raise TypeError(f"Object of type {type(value).__name__} is not JSON serializable")
