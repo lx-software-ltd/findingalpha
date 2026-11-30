@@ -86,6 +86,13 @@ class _Memory:
     def query_pk(self, pk: str, prefix: str = "") -> list[dict[str, Any]]:
         return [dict(item) for (key, sk), item in self.items.items() if key == pk and sk.startswith(prefix)]
 
+    def query_gsi1(self, gsi1pk: str, prefix: str = "") -> list[dict[str, Any]]:
+        return [
+            dict(item)
+            for item in self.items.values()
+            if item.get("gsi1pk") == gsi1pk and str(item.get("gsi1sk") or "").startswith(prefix)
+        ]
+
     def update(
         self, pk: str, sk: str, expression: str, values: dict[str, Any], names: dict[str, str] | None = None
     ) -> None:
@@ -171,6 +178,7 @@ class CommitteeRunTests(unittest.TestCase):
             patch.object(store, "get", self.memory.get),
             patch.object(store, "put", self.memory.put),
             patch.object(store, "query_pk", self.memory.query_pk),
+            patch.object(store, "query_gsi1", self.memory.query_gsi1),
             patch.object(store, "update", self.memory.update),
             patch.object(store, "update_conditional", self.memory.update_conditional),
             patch("s3io.exists", self.files.exists),
@@ -194,6 +202,7 @@ class CommitteeRunTests(unittest.TestCase):
             symbols=kwargs.get("symbols", ["AAA"]),
             held=kwargs.get("held", []),
             write_thesis=kwargs.get("write_thesis", True),
+            rebalance=kwargs.get("rebalance", False),
             chat=chat,
             budget=kwargs.get("budget", _Cap(20)),
             enabled=kwargs.get("enabled", lambda: True),
@@ -372,13 +381,17 @@ class CommitteeRunTests(unittest.TestCase):
 
         result = self._run(chat, symbols=["AAA", "BBB"], write_thesis=False)
         self.assertEqual(result["status"], "succeeded")
+        self.assertEqual(result["counts"]["failed"], 1)
         failed = self.memory.get("COMMITTEE#run-1", "CASE#BBB")
         assert failed is not None
         self.assertEqual(failed["error"], "transport")
+        self.assertEqual(failed["analystAttempts"], 2)
         self.assertIsNotNone(self.memory.get("COMMITTEE#run-1", "CASE#AAA"))
         analyst_job = self.memory.get("JOB#committee-analyst-run-1", "STATE")
-        assert analyst_job is not None
+        retry_job = self.memory.get("JOB#committee-analyst-run-1-retry", "STATE")
+        assert analyst_job is not None and retry_job is not None
         self.assertEqual(analyst_job["status"], "done")
+        self.assertEqual(retry_job["status"], "done")
         self.assertEqual(int(analyst_job.get("failures") or 0), 0)
 
     def test_an_invalid_bear_is_flagged_and_a_missing_case_still_has_keys(self) -> None:
@@ -432,6 +445,92 @@ class CommitteeRunTests(unittest.TestCase):
         )
         chosen = committee._select({"runId": "run-1", "symbols": ["BBB"], "held": []})
         self.assertEqual(chosen, ["BBB"])
+
+    def test_a_failed_call_is_retried_once_and_then_can_succeed(self) -> None:
+        seen = {"n": 0}
+
+        def chat(messages, role, _model):
+            if role == "analyst" and "Company BBB" in messages[-1]["content"]:
+                seen["n"] += 1
+                if seen["n"] == 1:
+                    raise openrouter_client.OpenRouterError("provider down", status=503)
+            return {"analyst": _analyst, "bear": _bear, "chair": _chair}[role]()
+
+        result = self._run(chat, symbols=["AAA", "BBB"], write_thesis=False)
+        self.assertEqual(seen["n"], 2)
+        self.assertEqual(result["counts"]["failed"], 0)
+        self.assertEqual(result["counts"]["buy"], 2)
+        recovered = self.memory.get("COMMITTEE#run-1", "CASE#BBB")
+        assert recovered is not None
+        self.assertNotIn("error", recovered)
+        self.assertEqual(recovered["analystAttempts"], 1)
+
+    def test_a_failed_bear_call_is_retried_once(self) -> None:
+        seen = {"n": 0}
+
+        def chat(_messages, role, _model):
+            if role == "bear":
+                seen["n"] += 1
+                if seen["n"] == 1:
+                    raise openrouter_client.OpenRouterError("provider down", status=503)
+            return {"analyst": _analyst, "bear": _bear, "chair": _chair}[role]()
+
+        result = self._run(chat, write_thesis=False)
+        self.assertEqual(seen["n"], 2)
+        self.assertEqual(result["counts"]["failed"], 0)
+        self.assertEqual(result["counts"]["buy"], 1)
+        case = self.memory.get("COMMITTEE#run-1", "CASE#AAA")
+        assert case is not None
+        self.assertNotIn("error", case)
+        self.assertEqual(case["debateAttempts"], 1)
+        self.assertTrue(case["chairSaved"])
+
+    def test_a_finished_rebalance_retires_a_thesis_it_did_not_confirm(self) -> None:
+        self.memory.put(
+            {
+                "pk": "THESIS#BBB",
+                "sk": "V#old",
+                "symbol": "BBB",
+                "status": "active",
+                "decision": "buy",
+                "gsi1pk": "THESIS_ACTIVE",
+                "gsi1sk": "2026-10-01T00:00:00.000Z#BBB",
+            }
+        )
+
+        def chat(_messages, role, _model):
+            return {"analyst": _analyst, "bear": _bear, "chair": _chair}[role]()
+
+        result = self._run(chat, symbols=["AAA"], rebalance=True)
+        self.assertEqual(result["status"], "succeeded")
+        self.assertEqual(result["counts"]["buy"], 1)
+        stale = self.memory.get("THESIS#BBB", "V#old")
+        assert stale is not None
+        self.assertEqual(stale["status"], "superseded")
+        self.assertNotIn("gsi1pk", stale)
+        fresh = [item for (pk, _sk), item in self.memory.items.items() if pk == "THESIS#AAA"]
+        self.assertEqual(fresh[0]["gsi1pk"], "THESIS_ACTIVE")
+
+    def test_a_budget_stop_does_not_retire_a_thesis(self) -> None:
+        self.memory.put(
+            {
+                "pk": "THESIS#CCC",
+                "sk": "V#old",
+                "symbol": "CCC",
+                "status": "active",
+                "gsi1pk": "THESIS_ACTIVE",
+                "gsi1sk": "2026-10-01T00:00:00.000Z#CCC",
+            }
+        )
+
+        def chat(_messages, role, _model):
+            return {"analyst": _analyst, "bear": _bear, "chair": _chair}[role]()
+
+        result = self._run(chat, symbols=["AAA", "BBB"], budget=_Cap(1), rebalance=True)
+        self.assertEqual(result["status"], "stopped_budget")
+        kept = self.memory.get("THESIS#CCC", "V#old")
+        assert kept is not None
+        self.assertEqual(kept["gsi1pk"], "THESIS_ACTIVE")
 
 
 class CommitteeRuntimeTests(unittest.TestCase):

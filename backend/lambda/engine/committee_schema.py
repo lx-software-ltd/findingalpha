@@ -171,6 +171,8 @@ def _kill(value: Any) -> tuple[list[dict[str, Any]], list[str]]:
     for item in value:
         if not isinstance(item, dict) or item.get("id") not in contract:
             errors.append("killCriteria")
+            if isinstance(item, dict):
+                errors.append(f"killCriteria {item.get('id')} is not a listed id")
             continue
         threshold = item.get("threshold")
         if isinstance(threshold, bool) or not isinstance(threshold, (int, float)):
@@ -179,6 +181,8 @@ def _kill(value: Any) -> tuple[list[dict[str, Any]], list[str]]:
         rule = contract[str(item["id"])]
         if not (float(rule["min"]) <= float(threshold) <= float(rule["max"])):
             errors.append("threshold")
+            low, high = rule["min"], rule["max"]
+            errors.append(f"threshold {item['id']} was {threshold}, outside {low} to {high}")
             continue
         clean.append({"id": item["id"], "threshold": threshold})
     return clean, errors
