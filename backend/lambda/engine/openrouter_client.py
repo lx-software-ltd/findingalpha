@@ -101,10 +101,6 @@ def chat_completion(
         payload["max_tokens"] = max_tokens
     if json_mode:
         payload["response_format"] = {"type": "json_object"}
-        # OpenRouter catalogs this model as high|none only. low was ignored
-        # twice (nested effort and reasoning_effort). none is the remaining
-        # catalog value that can leave room for JSON inside 900 tokens.
-        payload["reasoning"] = {"effort": "none"}
     if deny_data_collection:
         payload["provider"] = {"data_collection": "deny"}
     raw = post_json(

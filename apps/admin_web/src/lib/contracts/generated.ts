@@ -20,9 +20,9 @@ export const budgets = {
     "rebalanceDayUsd": 8.0,
     "monthlyUsd": 25.0,
     "maxOutputTokens": {
-      "analyst": 900,
-      "bear": 900,
-      "chair": 1200,
+      "analyst": 2500,
+      "bear": 2500,
+      "chair": 3200,
       "review": 2000
     }
   },

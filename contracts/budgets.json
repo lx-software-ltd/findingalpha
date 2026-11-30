@@ -12,7 +12,7 @@
     "dailyUsd": 1.0,
     "rebalanceDayUsd": 8.0,
     "monthlyUsd": 25.0,
-    "maxOutputTokens": { "analyst": 900, "bear": 900, "chair": 1200, "review": 2000 }
+    "maxOutputTokens": { "analyst": 2500, "bear": 2500, "chair": 3200, "review": 2000 }
   },
   "fixed": {
     "awsMonthlyUsd": 8,

@@ -76,3 +76,9 @@ class BudgetTests(unittest.TestCase):
         self.assertEqual(month["promptTokens"], 10)
         self.assertEqual(llm_budget.cap_today(False), Decimal("1.0"))
         self.assertEqual(llm_budget.cap_today(True), Decimal("8.0"))
+
+    def test_output_caps_leave_room_after_thinking(self) -> None:
+        self.assertEqual(llm_budget.max_output_tokens("analyst"), 2500)
+        self.assertEqual(llm_budget.max_output_tokens("bear"), 2500)
+        self.assertEqual(llm_budget.max_output_tokens("chair"), 3200)
+        self.assertEqual(llm_budget.max_output_tokens("review"), 2000)
