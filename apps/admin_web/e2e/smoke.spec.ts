@@ -18,6 +18,36 @@ test("roadmap renders without horizontal scroll and the nav opens", async ({ pag
   }
 });
 
+test("the navigation rail hides and shows", async ({ page }, testInfo) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Owner tasks" })).toBeVisible();
+  const toggle = page.locator(".admin-sidebar-toggle");
+  if (testInfo.project.name === "phone") {
+    await expect(toggle).toBeHidden();
+    await page.getByRole("button", { name: "Open navigation menu" }).click();
+    await expect(page.getByRole("link", { name: "System" })).toBeVisible();
+    expect(await overflows(page)).toBe(false);
+    return;
+  }
+  const content = page.locator(".admin-content");
+  await expect(page.locator(".admin-sidebar")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Hide navigation" })).toBeVisible();
+  const shown = await content.boundingBox();
+  await page.getByRole("button", { name: "Hide navigation" }).click();
+  await expect(page.locator(".admin-sidebar")).toBeHidden();
+  const hiddenBox = await content.boundingBox();
+  expect(hiddenBox?.width ?? 0).toBeGreaterThan((shown?.width ?? 0) + 40);
+  await expect.poll(() => content.evaluate((el) => getComputedStyle(el).maxWidth)).toBe("none");
+  await page.goto("/system");
+  await expect(page.getByRole("heading", { name: "Switches" })).toBeVisible();
+  await expect(page.locator(".admin-sidebar")).toBeHidden();
+  expect(await overflows(page)).toBe(false);
+  await page.getByRole("button", { name: "Show navigation" }).click();
+  await expect(page.getByRole("link", { name: "System" })).toBeVisible();
+  await expect.poll(() => content.evaluate((el) => getComputedStyle(el).maxWidth)).toBe("1180px");
+  expect(await overflows(page)).toBe(false);
+});
+
 test("methodology lists owner-accepted factors", async ({ page }, testInfo) => {
   await page.goto("/methodology");
   await expect(page.getByRole("heading", { name: "Methodology" })).toBeVisible();
