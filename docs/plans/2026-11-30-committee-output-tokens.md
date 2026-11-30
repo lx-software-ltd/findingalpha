@@ -1,6 +1,6 @@
 # Plan: Raise committee output tokens and the client timeout
 
-**Status**: In progress
+**Status**: Done. Thinking still filled 2,500 tokens on every analyst call. Follow-up: `2026-11-30-committee-large3.md`.
 **Zone**: red (`contracts/budgets.json`). Yellow timeout in the same
 change because 2500 tokens cannot finish in 45 seconds.
 
