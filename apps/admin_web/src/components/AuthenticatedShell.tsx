@@ -1,7 +1,30 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { ADMIN_NAV_GROUPS } from "../lib/adminNav";
+import { storageKeyPrefix } from "../lib/contracts/generated";
 import { useAuth, type AuthUser } from "./AuthProvider";
+
+const SIDEBAR_HIDDEN_KEY = `${storageKeyPrefix}_sidebar_hidden`;
+
+function readSidebarHidden(): boolean {
+  try {
+    return localStorage.getItem(SIDEBAR_HIDDEN_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writeSidebarHidden(hidden: boolean): void {
+  try {
+    if (hidden) {
+      localStorage.setItem(SIDEBAR_HIDDEN_KEY, "1");
+    } else {
+      localStorage.removeItem(SIDEBAR_HIDDEN_KEY);
+    }
+  } catch {
+    // The rail still moves. The preference lasts for this visit only.
+  }
+}
 
 function NavGroups({ onNavigate }: { readonly onNavigate?: () => void }) {
   return (
@@ -46,9 +69,17 @@ function RailFooter({ user, onLogout }: { readonly user: AuthUser | null; readon
 export function AuthenticatedShell() {
   const { logout, user } = useAuth();
   const [isNavOpen, setIsNavOpen] = useState(false);
+  const [isSidebarHidden, setIsSidebarHidden] = useState(readSidebarHidden);
   const navId = useId();
+  const sidebarId = useId();
   const togglerRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+
+  const toggleSidebar = () => {
+    const next = !isSidebarHidden;
+    writeSidebarHidden(next);
+    setIsSidebarHidden(next);
+  };
 
   const closeNav = () => {
     setIsNavOpen(false);
@@ -83,7 +114,7 @@ export function AuthenticatedShell() {
   }, [isNavOpen]);
 
   return (
-    <div className="admin-shell">
+    <div className={`admin-shell${isSidebarHidden ? " is-sidebar-hidden" : ""}`}>
       <header className="admin-topbar">
           <button
             ref={togglerRef}
@@ -133,7 +164,7 @@ export function AuthenticatedShell() {
             </button>
           </div>
         </aside>
-        <aside className="admin-sidebar">
+        <aside id={sidebarId} className="admin-sidebar" hidden={isSidebarHidden} inert={isSidebarHidden}>
           <div className="admin-rail-primary">
             <nav className="admin-rail-scroll" aria-label="Admin pages">
               <NavGroups />
@@ -143,6 +174,19 @@ export function AuthenticatedShell() {
         </aside>
         <main className="admin-main">
           <div className="admin-content">
+            <button
+              type="button"
+              className="btn btn-outline-secondary btn-sm admin-sidebar-toggle d-none d-md-inline-flex"
+              aria-label={isSidebarHidden ? "Show navigation" : "Hide navigation"}
+              aria-expanded={!isSidebarHidden}
+              aria-controls={sidebarId}
+              onClick={toggleSidebar}
+            >
+              <i
+                className={`bi ${isSidebarHidden ? "bi-layout-sidebar" : "bi-layout-sidebar-inset"}`}
+                aria-hidden="true"
+              />
+            </button>
             <Outlet />
           </div>
         </main>

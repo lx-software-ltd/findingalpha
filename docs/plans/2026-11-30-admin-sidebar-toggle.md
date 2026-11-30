@@ -1,6 +1,6 @@
 # Plan: Hide and show the admin navigation rail
 
-**Status**: Draft
+**Status**: Done
 **Zone**: yellow (`apps/admin_web/src/**`). This plan file is `docs/**`.
 
 ## Goal

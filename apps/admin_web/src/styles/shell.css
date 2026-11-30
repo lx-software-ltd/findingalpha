@@ -148,6 +148,10 @@
   padding: 1.25rem 1rem 3rem;
 }
 
+.admin-sidebar-toggle {
+  margin-bottom: 0.75rem;
+}
+
 .admin-page-header {
   display: flex;
   flex-wrap: wrap;
@@ -377,6 +381,14 @@
 
   .admin-content {
     padding: 1.75rem 1.75rem 3.5rem;
+  }
+
+  .admin-shell.is-sidebar-hidden .admin-sidebar {
+    display: none;
+  }
+
+  .admin-shell.is-sidebar-hidden .admin-content {
+    max-width: none;
   }
 }
 
