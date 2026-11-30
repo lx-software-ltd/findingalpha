@@ -1,6 +1,6 @@
 # Plan: Convert floats before DynamoDB writes
 
-**Status**: In progress. Tests pass. Waiting on deploy for the retry.
+**Status**: Done. Dry runs persist cases.
 **Zone**: yellow
 
 ## Goal

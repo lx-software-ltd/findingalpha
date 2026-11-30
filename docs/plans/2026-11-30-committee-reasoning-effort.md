@@ -1,6 +1,6 @@
 # Plan: Send Mistral's reasoning_effort so JSON fits
 
-**Status**: In progress
+**Status**: Done. Live Lambda sent `reasoning_effort: low`; dry run 4 still invalid 3. Follow-up: `2026-11-30-committee-reasoning-none.md`.
 **Zone**: yellow
 
 ## Goal

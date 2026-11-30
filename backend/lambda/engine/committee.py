@@ -283,22 +283,22 @@ def _role(
     clock: Any,
 ) -> RoleOutcome:
     model = models["analyst"] if role == "analyst" else models["chair"]
-    text, flag = _call(role, messages, chat, budget, enabled, model, bool(meta.get("rebalance")), halted, clock)
+    text, flag, usage = _call(role, messages, chat, budget, enabled, model, bool(meta.get("rebalance")), halted, clock)
     if flag == "halt":
         return RoleOutcome(None, {}, [], True)
     if flag == "transport" or text is None:
         return RoleOutcome(None, {}, ["transport"], False)
-    _archive(meta["runId"], symbol, role, messages, text)
+    _archive(meta["runId"], symbol, role, messages, text, usage)
     clean, errors = _parsed(text, validate)
     if not errors:
         return RoleOutcome(text, clean, [], False)
     retry = [*messages, {"role": "user", "content": "The previous reply was invalid: " + ", ".join(errors)}]
-    second, flag = _call(role, retry, chat, budget, enabled, model, bool(meta.get("rebalance")), halted, clock)
+    second, flag, usage = _call(role, retry, chat, budget, enabled, model, bool(meta.get("rebalance")), halted, clock)
     if flag == "halt":
         return RoleOutcome(text, {}, errors, True)
     if flag == "transport" or second is None:
         return RoleOutcome(text, {}, ["transport"], False)
-    _archive(meta["runId"], symbol, f"{role}-retry", retry, second)
+    _archive(meta["runId"], symbol, f"{role}-retry", retry, second, usage)
     clean, errors = _parsed(second, validate)
     return RoleOutcome(second, clean, errors, False)
 
@@ -313,30 +313,32 @@ def _call(
     rebalance: bool,
     halted: dict[str, str],
     clock: Any,
-) -> tuple[str | None, str]:
+) -> tuple[str | None, str, dict[str, Any]]:
     import openrouter_client
 
+    empty: dict[str, Any] = {}
     if not enabled():
         halted["reason"] = "disabled"
-        return None, "halt"
+        return None, "halt", empty
     if _millis(clock) < _CALL_NEED_MS:
         halted["reason"] = "time"
-        return None, "halt"
+        return None, "halt", empty
     try:
         budget.check(rebalance)
     except llm_budget.BudgetExceeded:
         halted["reason"] = "budget"
-        return None, "halt"
+        return None, "halt", empty
     try:
         result = chat(messages, role, model)
     except openrouter_client.OpenRouterError:
         logger.warning("committee model call failed role=%s", role)
-        return None, "transport"
+        return None, "transport", empty
     text, usage = (
         result if isinstance(result, tuple) else (str(result), {"cost": 0, "promptTokens": 0, "completionTokens": 0})
     )
-    budget.record(usage if isinstance(usage, dict) else {}, role, model)
-    return text, ""
+    extra = usage if isinstance(usage, dict) else empty
+    budget.record(extra, role, model)
+    return text, "", extra
 
 
 def _parsed(
@@ -432,7 +434,9 @@ def _pack(run_id: str) -> dict[str, Any]:
     return built
 
 
-def _archive(run_id: str, symbol: str, role: str, messages: list[dict[str, str]], text: str) -> None:
+def _archive(
+    run_id: str, symbol: str, role: str, messages: list[dict[str, str]], text: str, usage: dict[str, Any] | None = None
+) -> None:
     import config
     import s3io
 
@@ -440,7 +444,7 @@ def _archive(run_id: str, symbol: str, role: str, messages: list[dict[str, str]]
         s3io.put_json(
             config.data_bucket_name(),
             f"committee/{run_id}/{symbol}/{role}.json",
-            {"messages": messages, "response": text},
+            committee_runtime.archive_payload(messages, text, usage),
         )
     except Exception:
         logger.warning("committee prompt archive failed symbol=%s role=%s", symbol, role)

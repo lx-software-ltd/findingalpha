@@ -1,6 +1,6 @@
 # Plan: Ship committee eval fixtures with EngineFn
 
-**Status**: In progress
+**Status**: Done. `committee_eval` loaded the five fixtures.
 **Zone**: yellow
 
 ## Goal

@@ -1,6 +1,6 @@
 # Plan: Committee replies must be JSON only
 
-**Status**: In progress
+**Status**: Done. Prompt change shipped; live replies were still extra prose.
 **Zone**: yellow
 
 ## Goal
