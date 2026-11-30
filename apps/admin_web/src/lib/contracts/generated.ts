@@ -1570,7 +1570,7 @@ export const roadmap = {
     },
     {
       "id": "O15",
-      "title": "Confirm the tax figures in M09 with an adviser (dividend withholding rate, estate-tax schedule)",
+      "title": "Confirm the tax figures in M09 with an adviser (dividend withholding rate, estate-tax schedule). Done 30 Nov 2026",
       "blocks": [
         "M09"
       ]

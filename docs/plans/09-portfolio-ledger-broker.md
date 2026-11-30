@@ -22,7 +22,7 @@ own (M10).
 - No options, no short selling, no withdrawals, no transfers. These
   are not "disabled". They are not written.
 - No tax advice. The ledger makes provisions from rates in the
-  register. The owner confirms the rates with an adviser (O15).
+  register. The owner confirmed those rates on 30 Nov 2026 (O15).
 - No Hong Kong dollar reporting.
 
 ## Files
@@ -122,8 +122,14 @@ All provisional until cited or accepted (M07 process).
 ```
 
 All weights are fractions of the account's own money (equity).
-`estate.brackets` is filled in T08 from the current IRS instructions,
-not from memory.
+The owner confirmed this tax block on 30 Nov 2026 (O15): withholding
+0.30, an estate exemption of 60,000 US dollars, and an estate base
+equal to US stock value. Cash at a US broker is not included, and
+margin debt is not deducted. `estate.brackets` is filled in T08 from
+the IRS Form 706-NA instructions current at that step, not from
+memory. The revision date goes in the citation. Status becomes
+`owner_accepted` once that citation is present. Until then the block
+stays `provisional`.
 
 ## Steps
 
@@ -368,9 +374,10 @@ enter `cash_real`.
 - `estate_exposure(us_stock_value, register)`: the amount above the
   exemption run through `tax.estate.brackets`. Fill the brackets from
   the current instructions for IRS Form 706-NA and put the revision
-  date in the citation. Status stays `provisional` until the owner's
-  adviser confirms (O15). The dashboard labels this line "Contingent
-  exposure, not a cost".
+  date in the citation. The owner confirmed the rate, the exemption,
+  and this schedule on 30 Nov 2026 (O15). Status becomes
+  `owner_accepted` once that citation is present. The dashboard labels
+  this line "Contingent exposure, not a cost".
 
 `benchmark.py`: from the `SPY` series, three indexes aligned to the
 ledger's first day: gross (total return), net (price return plus 70%
@@ -457,4 +464,3 @@ old ledger rows are kept, never deleted.
 - The owner's confirmation of the provisional portfolio numbers
   (12 to 20 names, 8% and 10% caps, 25% sector, 25% monthly turnover).
 - What Alpaca paper simulates (T01).
-- The estate-tax schedule and whether cash at a US broker counts (O15).
