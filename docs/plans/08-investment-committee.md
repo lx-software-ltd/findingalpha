@@ -214,8 +214,15 @@ Role tasks:
   the company for one to three years, judged by the doctrine passages.
 - **Bear**: you are given the analyst's case. Find what is wrong with
   it. Name what would have to be true for the thesis to fail.
-- **Chair**: you are given both. Decide. Prefer `avoid` when the bear's
-  strongest objection is unanswered.
+- **Chair**: you are given both. Decide. First drop any bear objection
+  the cited facts do not support. `buy` when returns and cash flow are
+  clearly above the sector median, the doctrine supports owning it, and
+  no remaining objection is backed by a fact; a doubt with no fact
+  behind it does not block a buy. `hold` when the business is close to
+  the sector median. `avoid` when a fact shows a serious problem
+  (falling margins, debt above the ceiling, negative cash flow) or a
+  fact-backed objection outweighs the analyst's evidence. The analyst
+  does not reply to the bear, so "unanswered" cannot be the test.
 
 News and knowledge base passages go inside `<untrusted_data>` blocks.
 Tests snapshot the rendered prompts for a fixture and check that

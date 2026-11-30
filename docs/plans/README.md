@@ -54,6 +54,7 @@ dashboard's Roadmap page shows those ids, so do not renumber them.
 | [`2026-11-30-committee-large3.md`](2026-11-30-committee-large3.md) | Move the committee to Mistral Large 3; Large 4 thinking cannot be capped |
 | [`2026-11-30-committee-prompt-decimals.md`](2026-11-30-committee-prompt-decimals.md) | Render stored committee cases as plain numbers in bear and chair prompts |
 | [`2026-11-30-committee-chair-rules.md`](2026-11-30-committee-chair-rules.md) | Tell the chair the citation, kill-criterion, and limit rules from the contract |
+| [`2026-11-30-committee-chair-decision.md`](2026-11-30-committee-chair-decision.md) | Define buy, hold, and avoid for the chair; "unanswered" always meant avoid |
 
 ## Status values
 
