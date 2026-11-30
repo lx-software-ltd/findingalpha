@@ -54,6 +54,25 @@ class SchemaTests(unittest.TestCase):
         self.assertIn("verdict", bad)
         self.assertIn("score", bad)
 
+    def test_empty_refs_are_dropped_and_an_unknown_ref_still_fails(self) -> None:
+        bear = {
+            "objections": [
+                {"claim": "Returns may be an artefact.", "refs": ["F1", "F2"]},
+                {"claim": "Revenue is not in the sheet.", "refs": []},
+                {"claim": "Debt is not in the sheet."},
+            ],
+            "thesisBreakers": ["It fades"],
+            "severity": "serious",
+        }
+        clean, errors = committee_schema.validate_bear(bear, KNOWN)
+        self.assertEqual(errors, [])
+        self.assertEqual([item["claim"] for item in clean["objections"]], ["Returns may be an artefact."])
+        _clean, empty = committee_schema.validate_bear(
+            {"objections": [{"claim": "Nothing to cite.", "refs": []}], "thesisBreakers": ["x"], "severity": "minor"},
+            KNOWN,
+        )
+        self.assertIn("refs", empty)
+
     def test_an_unknown_ref_fails(self) -> None:
         _clean, errors = committee_schema.validate_analyst(
             _analyst(evidence=[{"claim": "Nope", "refs": ["F9"]}]),

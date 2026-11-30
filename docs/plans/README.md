@@ -59,6 +59,7 @@ dashboard's Roadmap page shows those ids, so do not renumber them.
 | [`2026-11-30-committee-eval-budget.md`](2026-11-30-committee-eval-budget.md) | Let committee_eval use the $8 rebalance-day cap; the $1 cap blocked it after the first rebalance |
 | [`2026-11-30-committee-eval-risks.md`](2026-11-30-committee-eval-risks.md) | Stop the analyst listing each fact id as its own risk; explain the risks retry |
 | [`2026-11-30-committee-eval-types.md`](2026-11-30-committee-eval-types.md) | Integer scores and no empty bear refs; BURN and NWIN failed eval on shape |
+| [`2026-11-30-committee-empty-refs.md`](2026-11-30-committee-empty-refs.md) | Drop bear claims with empty refs; keep the cited ones so the chair can run |
 
 ## Status values
 
