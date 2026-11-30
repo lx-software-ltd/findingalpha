@@ -2,11 +2,23 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import Any
 
 import runtime
 from botocore.exceptions import ClientError
 from config import records_table_name
+
+
+def _dynamo(value: Any) -> Any:
+    """DynamoDB stores a number as ``Decimal``. A float is rejected."""
+    if isinstance(value, float):
+        return Decimal(str(value))
+    if isinstance(value, dict):
+        return {key: _dynamo(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_dynamo(item) for item in value]
+    return value
 
 
 def _table() -> Any:
@@ -19,7 +31,7 @@ def get(pk: str, sk: str) -> dict[str, Any] | None:
 
 
 def put(item: dict[str, Any]) -> None:
-    _table().put_item(Item=item)
+    _table().put_item(Item=_dynamo(item))
 
 
 def _query(kwargs: dict[str, Any]) -> list[dict[str, Any]]:
@@ -94,7 +106,7 @@ def update(pk: str, sk: str, expression: str, values: dict[str, Any], names: dic
     kwargs: dict[str, Any] = {
         "Key": {"pk": pk, "sk": sk},
         "UpdateExpression": expression,
-        "ExpressionAttributeValues": values,
+        "ExpressionAttributeValues": _dynamo(values),
     }
     if names:
         kwargs["ExpressionAttributeNames"] = names
@@ -121,7 +133,7 @@ def update_conditional(
     kwargs: dict[str, Any] = {
         "Key": {"pk": pk, "sk": sk},
         "UpdateExpression": expression,
-        "ExpressionAttributeValues": values,
+        "ExpressionAttributeValues": _dynamo(values),
         "ConditionExpression": condition,
         "ReturnValues": "ALL_OLD",
     }

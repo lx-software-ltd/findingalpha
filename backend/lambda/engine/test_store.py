@@ -3,15 +3,29 @@
 from __future__ import annotations
 
 import unittest
+from decimal import Decimal
 from typing import Any
 from unittest.mock import patch
 
 import store
 
 
+def _reject_float(value: Any) -> None:
+    if isinstance(value, float):
+        raise TypeError("Float types are not supported. Use Decimal types instead.")
+    if isinstance(value, dict):
+        for item in value.values():
+            _reject_float(item)
+    if isinstance(value, list):
+        for item in value:
+            _reject_float(item)
+
+
 class _Table:
     def __init__(self) -> None:
         self.queries: list[dict[str, Any]] = []
+        self.items: list[dict[str, Any]] = []
+        self.updates: list[dict[str, Any]] = []
         self.paginate = False
 
     def query(self, **kwargs: Any) -> dict[str, Any]:
@@ -22,6 +36,15 @@ class _Table:
         if self.paginate and "ExclusiveStartKey" not in kwargs and kwargs.get("Limit") != 1:
             return {"Items": [{"n": 1}], "LastEvaluatedKey": {"pk": "more"}}
         return {"Items": [{"n": 2}]}
+
+    def put_item(self, *, Item: dict[str, Any]) -> None:
+        _reject_float(Item)
+        self.items.append(Item)
+
+    def update_item(self, **kwargs: Any) -> dict[str, Any]:
+        _reject_float(kwargs.get("ExpressionAttributeValues") or {})
+        self.updates.append(kwargs)
+        return {}
 
 
 class StoreQueryTest(unittest.TestCase):
@@ -57,6 +80,27 @@ class StoreQueryTest(unittest.TestCase):
         self.assertEqual(latest["ExpressionAttributeValues"][":sk"], "RUN#")
         self.assertEqual(store.query_gsi1_latest("JOBRUNS", 5), [{"n": 2}])
         self.assertNotIn(":sk", self.table.queries[-1]["ExpressionAttributeValues"])
+
+    def test_put_converts_floats_and_keeps_ints_and_bools(self) -> None:
+        store.put(
+            {
+                "pk": "COMMITTEE#run",
+                "sk": "CASE#AM",
+                "composite": 2.0244492008528323,
+                "rank": 1,
+                "held": False,
+                "chair": {"killCriteria": [{"id": "roicBelow", "threshold": 0.08}]},
+            }
+        )
+        saved = self.table.items[0]
+        self.assertEqual(saved["composite"], Decimal("2.0244492008528323"))
+        self.assertEqual(saved["rank"], 1)
+        self.assertIs(saved["held"], False)
+        self.assertEqual(saved["chair"]["killCriteria"][0]["threshold"], Decimal("0.08"))
+
+    def test_update_converts_floats_in_values(self) -> None:
+        store.update("USAGE#2026-11-30", "LLM", "ADD cost :cost", {":cost": 0.01})
+        self.assertEqual(self.table.updates[0]["ExpressionAttributeValues"][":cost"], Decimal("0.01"))
 
 
 if __name__ == "__main__":
