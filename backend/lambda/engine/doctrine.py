@@ -19,12 +19,15 @@ def pack(*, retrieve: Retrieve | None = None, top_k: int | None = None) -> dict[
     for question in contract["doctrineQuestions"]:
         rows = fetch(str(question["query"]), limit, ["theory", "formula-notes"])
         for row in rows:
+            text = str(row.get("text") or "")[:_PASSAGE_CHARS]
+            if not _keep(text):
+                continue
             passages.append(
                 {
                     "id": f"K{len(passages) + 1}",
                     "document": str(row.get("document") or ""),
                     "locator": str(row.get("locator") or ""),
-                    "text": str(row.get("text") or "")[:_PASSAGE_CHARS],
+                    "text": text,
                     "question": str(question.get("id") or ""),
                 }
             )
@@ -45,3 +48,12 @@ def _retrieve(query: str, top_k: int, source_types: list[str]) -> list[dict[str,
     import kb_client
 
     return kb_client.retrieve(query, top_k=top_k, source_types=source_types)
+
+
+def _keep(text: str) -> bool:
+    """Drop an all-caps heading that has no sentence."""
+    stripped = text.strip()
+    letters = [char for char in stripped if char.isalpha()]
+    if letters and all(char.isupper() for char in letters) and "." not in stripped and " " in stripped:
+        return False
+    return True

@@ -171,9 +171,10 @@ reword them to match the books.
 which every item has a short id:
 
 - `F1..Fn`: each factor value, its sector median and its rank in the
-  universe; the three group scores; composite and rank; market cap;
-  twelve quarters of revenue, operating income, free cash flow, net
-  debt.
+  universe (1 is highest); the three group scores; composite and rank;
+  market cap; twelve quarters of revenue, operating income, free cash
+  flow, net debt. The sheet also names the company, the sector, and
+  how many names the rank is across.
 - `P1..Pn`: price facts: 1, 3, 12 month total return; distance from
   the 200-day average; `volatility252`.
 - `E1..En`: filings in the last 90 days (form, date). No text.
@@ -181,12 +182,18 @@ which every item has a short id:
   headline, summary cut to 300 characters.
 
 All numbers are formatted by code (fixed decimals, percent signs).
-The sheet records the register hash.
+The sheet records the register hash. A return on capital whose
+invested capital is not positive is missing. A stored figure whose
+absolute value is above 100% is printed `not meaningful`. 10-Q
+cash-flow tags are year-to-date; the sheet differences them against
+the prior period in the same year so each quarter's free cash flow
+is a quarter.
 
 `doctrine.pack()`: for each doctrine question call
 `kb_client.retrieve` with `source_types=["theory", "formula-notes"]`.
 Number the passages `K1..Kn` with document and locator. Cut each
-passage to 1,200 characters. Build it once per run and store it at
+passage to 1,200 characters. Drop an all-caps heading that has no
+sentence. Build it once per run and store it at
 `committee/<runId>/doctrine.json`. A second, smaller pack of lessons
 comes from `source_types=["journal"]` and is labelled `J1..Jn`, lower
 authority than the books.

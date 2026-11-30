@@ -58,6 +58,34 @@ class FactSheetTests(unittest.TestCase):
         self.assertEqual(first["prices"][0]["value"], "2.0%")
         self.assertEqual(first["registerHash"], "abc123abc123abcd")
 
+    def test_the_sheet_names_the_sector_and_marks_an_extreme_roic(self) -> None:
+        score = {
+            **SCORE,
+            "sector": "Energy",
+            "name": "Example Midstream",
+            "universeSize": 80,
+            "factors": [
+                {"id": "roic", "value": 2.46, "sectorMedian": 0.13, "rank": 16},
+                {"id": "fcfMargin", "value": 0.08, "sectorMedian": 0.05, "rank": 9},
+            ],
+        }
+        sheet = fact_sheet.assemble(
+            "AAA",
+            "2026-11-01",
+            score=score,
+            prices=PRICES,
+            filings=[],
+            news=[],
+            quarters=[],
+            register_hash="abc123abc123abcd",
+        )
+        self.assertEqual(sheet["sector"], "Energy")
+        self.assertEqual(sheet["name"], "Example Midstream")
+        self.assertEqual(sheet["universeSize"], 80)
+        roic = next(item for item in sheet["facts"] if item["label"] == "roic")
+        self.assertEqual(roic["value"], "not meaningful")
+        self.assertEqual(roic["rank"], "16")
+
     def test_nothing_dated_after_the_sheet_date_appears(self) -> None:
         sheet = self._sheet()
         text = str(sheet)
@@ -77,6 +105,7 @@ class FactSheetTests(unittest.TestCase):
             {
                 "symbol": "AAA",
                 "sector": "Tech",
+                "name": "Example Tech",
                 "cik": "1",
                 "factors": {"roic": 0.2, "fcfMargin": 0.1},
                 "composite": 0.5,
@@ -127,6 +156,46 @@ class FactSheetTests(unittest.TestCase):
                     "value": 10,
                 },
                 {
+                    "kind": "flow",
+                    "field": "operatingCashFlow",
+                    "start": "2026-01-01",
+                    "end": "2026-06-30",
+                    "filed": "2026-07-20",
+                    "value": 25,
+                },
+                {
+                    "kind": "flow",
+                    "field": "capex",
+                    "start": "2026-01-01",
+                    "end": "2026-06-30",
+                    "filed": "2026-07-20",
+                    "value": 5,
+                },
+                {
+                    "kind": "flow",
+                    "field": "operatingCashFlow",
+                    "start": "2026-01-01",
+                    "end": "2026-03-31",
+                    "filed": "2026-04-20",
+                    "value": 10,
+                },
+                {
+                    "kind": "flow",
+                    "field": "capex",
+                    "start": "2026-01-01",
+                    "end": "2026-03-31",
+                    "filed": "2026-04-20",
+                    "value": 2,
+                },
+                {
+                    "kind": "flow",
+                    "field": "revenue",
+                    "start": "2026-04-01",
+                    "end": "2026-06-30",
+                    "filed": "2026-07-20",
+                    "value": 80,
+                },
+                {
                     "kind": "stock",
                     "field": "cash",
                     "start": "2026-07-01",
@@ -165,6 +234,15 @@ class FactSheetTests(unittest.TestCase):
         roic = next(item for item in sheet["facts"] if item["label"] == "roic")
         self.assertEqual(roic["sectorMedian"], "15.0%")
         self.assertEqual(roic["rank"], "1")
+        self.assertEqual(sheet["sector"], "Tech")
+        self.assertEqual(sheet["name"], "Example Tech")
+        self.assertEqual(sheet["universeSize"], 2)
+        self.assertTrue(
+            any(item["label"] == "Free cash flow 2026-06-30" and item["value"] == "$12.00" for item in sheet["facts"])
+        )
+        self.assertTrue(
+            any(item["label"] == "Free cash flow 2026-09-30" and item["value"] == "$30.00" for item in sheet["facts"])
+        )
         self.assertNotEqual(sheet["prices"][0]["value"], "unknown")
         self.assertTrue(any(item["label"].startswith("Revenue 2026-09-30") for item in sheet["facts"]))
         self.assertEqual(sheet["news"][0]["headline"], "Inside")

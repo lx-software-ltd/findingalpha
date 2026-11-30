@@ -39,6 +39,11 @@ class QualityFactorTest(unittest.TestCase):
         self.assertIsNone(factors_quality.roic({"operatingIncome_ttm": 10, "equity_avg": 10}, _TAX))
         self.assertIsNone(factors_quality.roic({**_capital(), "operatingIncome_ttm": 10}, _TAX))
 
+    def test_roic_is_none_when_invested_capital_is_not_positive(self) -> None:
+        snapshot = _capital(equity_avg=10, cash_avg=50)
+        snapshot.update(operatingIncome_ttm=100, pretaxIncome_ttm=100, incomeTax_ttm=21)
+        self.assertIsNone(factors_quality.roic(snapshot, _TAX))
+
     def test_missing_gross_profit_uses_revenue_minus_cost(self) -> None:
         # (80 - 30) / 100 = 0.5.
         snapshot = {"grossProfit_ttm": None, "revenue_ttm": 80, "costOfRevenue_ttm": 30, "totalAssets_avg": 100}

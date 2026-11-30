@@ -27,6 +27,22 @@ class DoctrineTests(unittest.TestCase):
         again = doctrine.pack(retrieve=retrieve, top_k=2)
         self.assertEqual([item["id"] for item in again["passages"]], [item["id"] for item in packed["passages"]])
 
+    def test_a_heading_with_no_sentence_is_dropped(self) -> None:
+        def retrieve(_query: str, _top_k: int, source_types: list[str]) -> list[dict[str, str]]:
+            if source_types == ["journal"]:
+                return []
+            return [
+                {"document": "book.pdf", "locator": "543", "text": "COMPANY ANALYSIS AND STOCK VALUATION"},
+                {
+                    "document": "book.pdf",
+                    "locator": "41",
+                    "text": "A stock with an 8% to 10% free cash flow yield offers an attractive return.",
+                },
+            ]
+
+        packed = doctrine.pack(retrieve=retrieve, top_k=2)
+        self.assertEqual([item["locator"] for item in packed["passages"]], ["41"] * len(packed["passages"]))
+
     def test_the_default_retrieve_does_not_treat_cache_as_a_switch(self) -> None:
         seen: dict[str, object] = {}
 
