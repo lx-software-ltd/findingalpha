@@ -1101,12 +1101,13 @@ export const roadmap = {
       "title": "Screen and backtest",
       "plan": "docs/plans/06-screen-and-backtest.md",
       "zone": "yellow",
-      "status": "in_progress",
+      "status": "done",
       "dependsOn": [
         "M05"
       ],
       "pullRequests": [
-        "https://github.com/lx-software-ltd/findingalpha/pull/31"
+        "https://github.com/lx-software-ltd/findingalpha/pull/31",
+        "https://github.com/lx-software-ltd/findingalpha/pull/136"
       ],
       "steps": [
         {
@@ -1132,7 +1133,7 @@ export const roadmap = {
         {
           "id": "M06-T05",
           "title": "Runs and memo",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M06-T06",
