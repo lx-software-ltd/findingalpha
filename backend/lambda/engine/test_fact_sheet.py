@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import unittest
+from datetime import date, timedelta
+from unittest.mock import patch
 
 import fact_sheet
 
@@ -67,3 +69,104 @@ class FactSheetTests(unittest.TestCase):
         self.assertIn("10-K", text)
         self.assertEqual(sheet["news"][0]["headline"], "Before the date")
         self.assertLessEqual(len(sheet["news"][0]["summary"]), 300)
+
+    def test_the_loader_reads_ranks_prices_quarters_and_windows(self) -> None:
+        day = "2026-11-01"
+        sessions = [(date(2025, 1, 2) + timedelta(days=index)).isoformat() for index in range(400)]
+        universe = [
+            {
+                "symbol": "AAA",
+                "sector": "Tech",
+                "cik": "1",
+                "factors": {"roic": 0.2, "fcfMargin": 0.1},
+                "composite": 0.5,
+                "rank": 1,
+                "marketCap": 5_000_000_000,
+            },
+            {
+                "symbol": "BBB",
+                "sector": "Tech",
+                "factors": {"roic": 0.1, "fcfMargin": 0.4},
+                "composite": 0.2,
+                "rank": 2,
+            },
+        ]
+        files: dict[str, object] = {
+            "screens/date=2026-10-31/scores.jsonl.gz": universe,
+            "news/symbol=AAA/date=2026-10-20.jsonl.gz": [
+                {"createdAt": "2026-10-20T00:00:00Z", "source": "wire", "headline": "Inside", "summary": "yes"}
+            ],
+            "news/symbol=AAA/date=2026-09-01.jsonl.gz": [
+                {"createdAt": "2026-09-01T00:00:00Z", "source": "wire", "headline": "Too old", "summary": "no"}
+            ],
+            "filings/date=2026-10-15/index.jsonl.gz": [{"form": "10-Q", "cik": "1"}],
+            "filings/date=2026-07-01/index.jsonl.gz": [{"form": "8-K", "cik": "1"}],
+            "fundamentals/pit/cik=0000000001/facts.jsonl.gz": [
+                {
+                    "kind": "flow",
+                    "field": "revenue",
+                    "start": "2026-07-01",
+                    "end": "2026-09-30",
+                    "filed": "2026-10-15",
+                    "value": 100,
+                },
+                {
+                    "kind": "flow",
+                    "field": "operatingCashFlow",
+                    "start": "2026-07-01",
+                    "end": "2026-09-30",
+                    "filed": "2026-10-15",
+                    "value": 40,
+                },
+                {
+                    "kind": "flow",
+                    "field": "capex",
+                    "start": "2026-07-01",
+                    "end": "2026-09-30",
+                    "filed": "2026-10-15",
+                    "value": 10,
+                },
+                {
+                    "kind": "stock",
+                    "field": "cash",
+                    "start": "2026-07-01",
+                    "end": "2026-09-30",
+                    "filed": "2026-10-15",
+                    "value": 5,
+                },
+            ],
+        }
+
+        def exists(_bucket: str, key: str, **_kwargs: object) -> bool:
+            return key in files
+
+        def list_keys(_bucket: str, prefix: str, **_kwargs: object) -> list[str]:
+            return [key for key in files if key.startswith(prefix)]
+
+        def get_jsonl(_bucket: str, key: str, **_kwargs: object) -> list[object]:
+            payload = files[key]
+            return payload if isinstance(payload, list) else []
+
+        def closes(_bucket: str, _day: str, listed: list[str], **_kwargs: object):
+            bars = [{"date": item, "close": 100.0 + index} for index, item in enumerate(listed)]
+            return listed, {"AAA": bars}
+
+        with (
+            patch("store.query_gsi1", return_value=[{"asOf": "2026-10-31"}, {"asOf": "2026-11-08"}]),
+            patch("store.get", return_value={"registerHash": "abc123abc123abcd"}),
+            patch("s3io.exists", exists),
+            patch("s3io.list_keys", list_keys),
+            patch("s3io.get_jsonl_gz", get_jsonl),
+            patch("config.data_bucket_name", return_value="bucket"),
+            patch("market_files.sessions", return_value=sessions),
+            patch("market_files.closes_for_screen", closes),
+        ):
+            sheet = fact_sheet.build("AAA", day)
+        roic = next(item for item in sheet["facts"] if item["label"] == "roic")
+        self.assertEqual(roic["sectorMedian"], "15.0%")
+        self.assertEqual(roic["rank"], "1")
+        self.assertNotEqual(sheet["prices"][0]["value"], "unknown")
+        self.assertTrue(any(item["label"].startswith("Revenue 2026-09-30") for item in sheet["facts"]))
+        self.assertEqual(sheet["news"][0]["headline"], "Inside")
+        self.assertEqual([item["form"] for item in sheet["filings"]], ["10-Q"])
+        self.assertEqual(sheet["registerHash"], "abc123abc123abcd")

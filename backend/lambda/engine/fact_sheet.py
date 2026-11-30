@@ -224,26 +224,222 @@ def _register_hash() -> str:
 def _load(symbol: str, day: str) -> dict[str, Any]:
     """Best-effort reads. A missing file is an empty list, not an error."""
     import config
+
+    bucket = config.data_bucket_name()
+    screen_day, universe = _screen(bucket, day)
+    score = next((row for row in universe if str(row.get("symbol") or "") == symbol), {})
+    return {
+        "score": _with_ranks(score, universe),
+        "prices": _price_facts(bucket, symbol, day),
+        "filings": _filings_in_window(bucket, symbol, str(score.get("cik") or ""), day),
+        "news": _news_in_window(bucket, symbol, day),
+        "quarters": _quarter_rows(bucket, str(score.get("cik") or ""), day),
+        "registerHash": _screen_hash(screen_day),
+    }
+
+
+def _screen(bucket: str, day: str) -> tuple[str, list[dict[str, Any]]]:
     import s3io
     import store
 
-    bucket = config.data_bucket_name()
-    found: dict[str, Any] = {"score": {}, "prices": {}, "filings": [], "news": [], "quarters": []}
-    meta = store.query_gsi1_latest("SCREENS", 1)
-    if meta:
-        screen_day = str(meta[0].get("asOf") or meta[0].get("gsi1sk") or "")
-        key = f"screens/date={screen_day}/scores.jsonl.gz"
-        if screen_day and s3io.exists(bucket, key):
-            for row in s3io.get_jsonl_gz(bucket, key):
-                if str(row.get("symbol") or "") == symbol:
-                    found["score"] = row
-                    break
-    news_key = f"news/symbol={symbol}/date={day}.jsonl.gz"
-    if s3io.exists(bucket, news_key):
-        found["news"] = list(s3io.get_jsonl_gz(bucket, news_key))
-    filing_key = f"filings/date={day}/index.jsonl.gz"
-    if s3io.exists(bucket, filing_key):
-        found["filings"] = [
-            row for row in s3io.get_jsonl_gz(bucket, filing_key) if symbol in (row.get("symbols") or [])
-        ]
+    rows = store.query_gsi1("SCREENS")
+    dated = [row for row in rows if str(row.get("asOf") or row.get("gsi1sk") or "")[:10] <= day]
+    if not dated:
+        return "", []
+    chosen = max(dated, key=lambda row: str(row.get("asOf") or row.get("gsi1sk") or ""))
+    screen_day = str(chosen.get("asOf") or chosen.get("gsi1sk") or "")[:10]
+    key = f"screens/date={screen_day}/scores.jsonl.gz"
+    if not screen_day or not s3io.exists(bucket, key):
+        return screen_day, []
+    return screen_day, [row for row in s3io.get_jsonl_gz(bucket, key) if isinstance(row, dict)]
+
+
+def _screen_hash(screen_day: str) -> str:
+    import store
+
+    if not screen_day:
+        return ""
+    meta = store.get(f"SCREEN#{screen_day}", "META") or {}
+    return str(meta.get("registerHash") or "")
+
+
+def _with_ranks(score: dict[str, Any], universe: list[dict[str, Any]]) -> dict[str, Any]:
+    """A factor dict gains a sector median and a universe rank. Rank 1 is the highest value."""
+    factors = score.get("factors")
+    if not isinstance(factors, dict):
+        return score
+    sector = str(score.get("sector") or "")
+    ranked = []
+    for factor_id in sorted(factors):
+        peers: list[float] = []
+        sector_values: list[float] = []
+        for row in universe:
+            raw = row.get("factors")
+            number = _float(raw.get(factor_id)) if isinstance(raw, dict) else None
+            if number is None:
+                continue
+            peers.append(number)
+            if sector and str(row.get("sector") or "") == sector:
+                sector_values.append(number)
+        value = _float(factors.get(factor_id))
+        rank = None if value is None else 1 + sum(1 for peer in peers if peer > value)
+        ranked.append(
+            {
+                "id": factor_id,
+                "value": factors.get(factor_id),
+                "sectorMedian": _median(sector_values),
+                "rank": rank,
+            }
+        )
+    updated = dict(score)
+    updated["factors"] = ranked
+    return updated
+
+
+def _median(values: list[float]) -> float | None:
+    if not values:
+        return None
+    ordered = sorted(values)
+    mid = len(ordered) // 2
+    if len(ordered) % 2:
+        return ordered[mid]
+    return (ordered[mid - 1] + ordered[mid]) / 2
+
+
+def _price_facts(bucket: str, symbol: str, day: str) -> dict[str, float | None]:
+    import factors_trend
+    import market_files
+    import snapshot
+
+    sessions = market_files.sessions(bucket)
+    _used, bars = market_files.closes_for_screen(bucket, day, sessions)
+    series = snapshot._closes(bars.get(symbol) or [], day, sessions)
+    return {
+        "return1m": _total_return(series, 21),
+        "return3m": _total_return(series, 63),
+        "return12m": _total_return(series, 252),
+        "distance200": factors_trend.above_sma200({"closes": series}, {}),
+        "volatility252": factors_trend.volatility_252({"closes": series}, {}),
+    }
+
+
+def _total_return(series: list[float | None], sessions_back: int) -> float | None:
+    if len(series) <= sessions_back:
+        return None
+    now = series[-1]
+    then = series[-1 - sessions_back]
+    if now is None or then is None or then == 0:
+        return None
+    return now / then - 1
+
+
+def _news_in_window(bucket: str, symbol: str, day: str) -> list[dict[str, Any]]:
+    import s3io
+
+    start = (_parse(day) - timedelta(days=30)).isoformat()
+    found = []
+    prefix = f"news/symbol={symbol}/date="
+    for key in s3io.list_keys(bucket, prefix):
+        stamp = key.split("date=", 1)[-1][:10]
+        if stamp < start or stamp > day:
+            continue
+        for row in s3io.get_jsonl_gz(bucket, key):
+            if not isinstance(row, dict):
+                continue
+            item = dict(row)
+            if not item.get("date"):
+                item["date"] = str(item.get("createdAt") or stamp)[:10]
+            found.append(item)
     return found
+
+
+def _filings_in_window(bucket: str, symbol: str, cik: str, day: str) -> list[dict[str, Any]]:
+    import s3io
+
+    start = (_parse(day) - timedelta(days=90)).isoformat()
+    wanted = cik.zfill(10) if cik else ""
+    found = []
+    for key in s3io.list_keys(bucket, "filings/date="):
+        if "/index.jsonl.gz" not in key:
+            continue
+        stamp = key.split("date=", 1)[-1][:10]
+        if stamp < start or stamp > day:
+            continue
+        for row in s3io.get_jsonl_gz(bucket, key):
+            if not isinstance(row, dict) or not _filing_matches(row, symbol, wanted):
+                continue
+            item = dict(row)
+            item.setdefault("date", stamp)
+            found.append(item)
+    return found
+
+
+def _filing_matches(row: dict[str, Any], symbol: str, cik: str) -> bool:
+    if symbol and symbol in (row.get("symbols") or []):
+        return True
+    row_cik = str(row.get("cik") or "")
+    return bool(cik) and row_cik.zfill(10) == cik
+
+
+def _quarter_rows(bucket: str, cik: str, day: str) -> list[dict[str, Any]]:
+    import s3io
+
+    if not cik:
+        return []
+    key = f"fundamentals/pit/cik={cik.zfill(10)}/facts.jsonl.gz"
+    if not s3io.exists(bucket, key):
+        return []
+    import fundamentals_pit
+
+    visible = fundamentals_pit.as_of([row for row in s3io.get_jsonl_gz(bucket, key) if isinstance(row, dict)], day)
+    ends = sorted({str(row.get("end") or "")[:10] for row in visible if _is_quarter(row)})
+    table = []
+    for end in ends[-12:]:
+        if not end:
+            continue
+        operating_cash = _flow(visible, "operatingCashFlow", end)
+        capex = _flow(visible, "capex", end)
+        table.append(
+            {
+                "periodEnd": end,
+                "revenue": _flow(visible, "revenue", end),
+                "operatingIncome": _flow(visible, "operatingIncome", end),
+                "freeCashFlow": None if operating_cash is None or capex is None else operating_cash - capex,
+                "netDebt": _net_debt(visible, end),
+            }
+        )
+    return table
+
+
+def _is_quarter(row: dict[str, Any]) -> bool:
+    import fundamentals_pit
+
+    if row.get("kind") != "flow":
+        return False
+    start = fundamentals_pit._as_date(row.get("start"))
+    end = fundamentals_pit._as_date(row.get("end"))
+    return start is not None and end is not None and fundamentals_pit.period_class(start, end) == "quarter"
+
+
+def _flow(rows: list[dict[str, Any]], field: str, end: str) -> float | None:
+    matches = [
+        row for row in rows if row.get("field") == field and str(row.get("end") or "")[:10] == end and _is_quarter(row)
+    ]
+    if not matches:
+        return None
+    return _float(matches[-1].get("value"))
+
+
+def _net_debt(rows: list[dict[str, Any]], end: str) -> float | None:
+    stocks = {
+        str(row.get("field")): _float(row.get("value"))
+        for row in rows
+        if row.get("kind") == "stock" and str(row.get("end") or "")[:10] == end
+    }
+    if not any(name in stocks for name in ("longTermDebt", "shortTermDebt", "cash")):
+        return None
+    return (
+        float(stocks.get("longTermDebt") or 0)
+        + float(stocks.get("shortTermDebt") or 0)
+        - float(stocks.get("cash") or 0)
+    )
