@@ -101,10 +101,12 @@ def chat_completion(
         payload["max_tokens"] = max_tokens
     if json_mode:
         payload["response_format"] = {"type": "json_object"}
-        # Large 4 always reasons and default effort is high. Reasoning tokens
-        # count against max_tokens, so high effort fills the 900-token cap
-        # with thinking and never emits the JSON object.
-        payload["reasoning"] = {"effort": "low"}
+        # Large 4 always reasons and default effort is high. OpenRouter's
+        # nested reasoning.effort for this model is only high|none; "low" is
+        # ignored and thinking still fills max_tokens. The native knob is
+        # reasoning_effort. none is rejected. Tokens still count against
+        # max_tokens, so low must leave room for the JSON object.
+        payload["reasoning_effort"] = "low"
     if deny_data_collection:
         payload["provider"] = {"data_collection": "deny"}
     raw = post_json(
