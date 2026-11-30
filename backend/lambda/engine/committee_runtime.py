@@ -67,6 +67,10 @@ def switch_on() -> bool:
     return kill_switch.is_enabled("committeeEnabled")
 
 
+CALL_TIMEOUT_SECONDS = 150
+CALL_NEED_MS = 180_000
+
+
 def live_chat(messages: list[dict[str, str]], role: str, model: str) -> tuple[str, dict[str, Any]]:
     import openrouter_client
 
@@ -74,12 +78,12 @@ def live_chat(messages: list[dict[str, str]], role: str, model: str) -> tuple[st
         messages,
         model,
         None,
-        45,
+        CALL_TIMEOUT_SECONDS,
         json_mode=True,
         temperature=float(committee_contract.load()["temperature"]),
         max_tokens=llm_budget.max_output_tokens(role),
         deny_data_collection=True,
-        wall_clock_seconds=45,
+        wall_clock_seconds=CALL_TIMEOUT_SECONDS,
     )
     return completion.text, {**completion.usage, "finishReason": completion.finish_reason}
 
@@ -96,9 +100,6 @@ def archive_payload(messages: list[dict[str, str]], text: str, usage: Any = None
             "cost": extra.get("cost") or 0,
         },
     }
-
-
-CALL_NEED_MS = 165_000
 
 
 class RoleOutcome:

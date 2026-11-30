@@ -434,6 +434,24 @@ class CommitteeRunTests(unittest.TestCase):
         self.assertEqual(chosen, ["BBB"])
 
 
+class CommitteeRuntimeTests(unittest.TestCase):
+    def test_live_chat_waits_one_hundred_fifty_seconds(self) -> None:
+        captured: dict[str, Any] = {}
+
+        def fake(_messages, _model, _secrets, timeout, **kwargs):
+            captured["timeout"] = timeout
+            captured["wall"] = kwargs.get("wall_clock_seconds")
+            captured["json_mode"] = kwargs.get("json_mode")
+            return openrouter_client.ChatCompletion(text="{}", model="m", usage={}, finish_reason="stop")
+
+        with patch.object(openrouter_client, "chat_completion", fake):
+            committee_runtime.live_chat([{"role": "user", "content": "x"}], "analyst", "m")
+        self.assertEqual(captured["timeout"], 150)
+        self.assertEqual(captured["wall"], 150)
+        self.assertTrue(captured["json_mode"])
+        self.assertGreaterEqual(committee_runtime.CALL_NEED_MS, 180_000)
+
+
 class ThesisStoreTests(unittest.TestCase):
     def test_avoid_on_a_name_we_do_not_hold_writes_nothing(self) -> None:
         memory = _Memory()

@@ -74,7 +74,7 @@ class OpenRouterTests(unittest.TestCase):
         self.assertEqual(body["provider"], {"data_collection": "deny"})
         self.assertEqual(body["usage"], {"include": True})
         self.assertEqual(body["response_format"], {"type": "json_object"})
-        self.assertEqual(body["reasoning"], {"effort": "none"})
+        self.assertNotIn("reasoning", body)
         self.assertNotIn("reasoning_effort", body)
         headers = {key.lower(): value for key, value in req_headers(captured["headers"])}
         self.assertEqual(headers["x-openrouter-title"], "findingalpha")

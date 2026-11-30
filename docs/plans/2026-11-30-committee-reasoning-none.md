@@ -1,6 +1,6 @@
 # Plan: Send OpenRouter reasoning.effort none
 
-**Status**: In progress
+**Status**: Done. `none` timed out at 45s per symbol (transport, $0 billed). Follow-up: `2026-11-30-committee-output-tokens.md`.
 **Zone**: yellow
 
 ## Goal
