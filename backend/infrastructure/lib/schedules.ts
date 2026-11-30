@@ -3,7 +3,7 @@ import * as scheduler from "aws-cdk-lib/aws-scheduler";
 import * as targets from "aws-cdk-lib/aws-scheduler-targets";
 import type * as lambda from "aws-cdk-lib/aws-lambda";
 
-/** Tick, the two ingest schedules, and the knowledge base check. A failed invoke is not retried. */
+/** Tick, ingest, the knowledge base check, and the two monthly committee schedules. A failed invoke is not retried. */
 export function defineSchedules(scope: cdk.Stack, engineFn: lambda.IFunction) {
   const hongKong = cdk.TimeZone.of("Asia/Hong_Kong");
   new scheduler.Schedule(scope, "TickSchedule", {
@@ -50,6 +50,32 @@ export function defineSchedules(scope: cdk.Stack, engineFn: lambda.IFunction) {
     }),
     target: new targets.LambdaInvoke(engineFn, {
       input: scheduler.ScheduleTargetInput.fromObject({ job: "kb_sync_check" }),
+      retryAttempts: 0,
+    }),
+  });
+  new scheduler.Schedule(scope, "MonthlyRebalanceSchedule", {
+    scheduleName: "findingalpha-monthly-rebalance",
+    schedule: scheduler.ScheduleExpression.cron({
+      minute: "0",
+      hour: "8",
+      weekDay: "SAT#1",
+      timeZone: hongKong,
+    }),
+    target: new targets.LambdaInvoke(engineFn, {
+      input: scheduler.ScheduleTargetInput.fromObject({ job: "monthly_rebalance" }),
+      retryAttempts: 0,
+    }),
+  });
+  new scheduler.Schedule(scope, "MonthlyReviewSchedule", {
+    scheduleName: "findingalpha-monthly-review",
+    schedule: scheduler.ScheduleExpression.cron({
+      minute: "0",
+      hour: "10",
+      weekDay: "SUN#1",
+      timeZone: hongKong,
+    }),
+    target: new targets.LambdaInvoke(engineFn, {
+      input: scheduler.ScheduleTargetInput.fromObject({ job: "monthly_review" }),
       retryAttempts: 0,
     }),
   });

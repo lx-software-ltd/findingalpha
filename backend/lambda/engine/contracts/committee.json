@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "appTitle": "findingalpha",
+  "appUrl": "https://github.com/lx-software-ltd/findingalpha",
+  "stages": { "analystInputSize": 60, "debateSize": 30 },
+  "temperature": 0.2,
+  "doctrineTopK": 6,
+  "doctrineQuestions": [
+    { "id": "quality", "query": "What makes a business structurally high quality and durable?" },
+    { "id": "moat", "query": "How should competitive advantage be assessed?" },
+    { "id": "capitalAllocation", "query": "How should management's capital allocation be judged?" },
+    { "id": "valuation", "query": "How should a fair price or margin of safety be determined?" },
+    { "id": "balanceSheet", "query": "When is a company's debt dangerous?" },
+    { "id": "sellDiscipline", "query": "When should a position be sold?" },
+    { "id": "mistakes", "query": "What are common errors in stock selection?" }
+  ],
+  "killCriteria": [
+    { "id": "roicBelow", "field": "roic", "op": "<", "min": 0.0, "max": 0.2 },
+    { "id": "netDebtToEbitdaAbove", "field": "netDebtToEbitda", "op": ">", "min": 2.0, "max": 6.0 },
+    { "id": "fcfMarginBelow", "field": "fcfMargin", "op": "<", "min": -0.05, "max": 0.2 },
+    { "id": "compositeRankAbove", "field": "compositeRank", "op": ">", "min": 100, "max": 600 }
+  ],
+  "limits": { "thesisChars": 1500, "claims": 8, "qualitativeKillCriteria": 3 }
+}

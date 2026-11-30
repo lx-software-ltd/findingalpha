@@ -526,7 +526,7 @@
       "title": "Investment committee",
       "plan": "docs/plans/08-investment-committee.md",
       "zone": "yellow",
-      "status": "not_started",
+      "status": "in_progress",
       "dependsOn": [
         "M06",
         "M07"
@@ -536,57 +536,57 @@
         {
           "id": "M08-T01",
           "title": "Choose models (memo)",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M08-T02",
           "title": "OpenRouter client",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M08-T03",
           "title": "Budget guard",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M08-T04",
           "title": "Committee contract",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M08-T05",
           "title": "Fact sheet and doctrine pack",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M08-T06",
           "title": "Prompts",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M08-T07",
           "title": "Output schema and validation",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M08-T08",
           "title": "Orchestration",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M08-T09",
           "title": "Committee evaluation",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M08-T10",
           "title": "Monthly review",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M08-T11",
           "title": "API and dashboard",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M08-T12",

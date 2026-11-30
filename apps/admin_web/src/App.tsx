@@ -7,8 +7,10 @@ import { AuthCallbackPage } from "./pages/AuthCallbackPage";
 import { MethodologyPage } from "./pages/MethodologyPage";
 import { KnowledgeBasePage } from "./pages/KnowledgeBasePage";
 import { RoadmapPage } from "./pages/RoadmapPage";
+import { CostsPage } from "./pages/CostsPage";
 import { ScreenPage } from "./pages/ScreenPage";
 import { SystemPage } from "./pages/SystemPage";
+import { ThesesPage } from "./pages/ThesesPage";
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { refetchOnWindowFocus: false, retry: 1 } },
@@ -28,6 +30,8 @@ export function App() {
                 <Route path="methodology" element={<MethodologyPage />} />
                 <Route path="knowledge-base" element={<KnowledgeBasePage />} />
                 <Route path="screen" element={<ScreenPage />} />
+                <Route path="theses" element={<ThesesPage />} />
+                <Route path="costs" element={<CostsPage />} />
               </Route>
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />

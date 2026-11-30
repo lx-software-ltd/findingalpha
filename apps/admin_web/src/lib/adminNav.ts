@@ -13,5 +13,7 @@ export const ADMIN_NAV_GROUPS: readonly (readonly AdminNavItem[])[] = [
     { to: "/methodology", label: "Methodology", icon: "bi-journal-check" },
     { to: "/knowledge-base", label: "Knowledge base", icon: "bi-book" },
     { to: "/screen", label: "Screen", icon: "bi-funnel" },
+    { to: "/theses", label: "Theses", icon: "bi-chat-square-quote" },
+    { to: "/costs", label: "Costs", icon: "bi-cash-coin" },
   ],
 ];

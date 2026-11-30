@@ -1,0 +1,89 @@
+[
+  {
+    "symbol": "NWIN",
+    "expected": "buy",
+    "sheet": {
+      "symbol": "NWIN",
+      "asOf": "2026-11-01",
+      "registerHash": "evalhash",
+      "facts": [
+        {"id": "F1", "label": "roic", "value": "22.0%", "sectorMedian": "10.0%", "rank": "5"},
+        {"id": "F2", "label": "fcfMargin", "value": "14.0%", "sectorMedian": "6.0%", "rank": "8"}
+      ],
+      "prices": [],
+      "filings": [],
+      "news": []
+    },
+    "pack": {"passages": [{"id": "K1", "document": "quality.pdf", "locator": "4", "text": "High returns on capital that persist.", "question": "quality"}], "lessons": []}
+  },
+  {
+    "symbol": "FALL",
+    "expected": "not-buy",
+    "sheet": {
+      "symbol": "FALL",
+      "asOf": "2026-11-01",
+      "registerHash": "evalhash",
+      "facts": [
+        {"id": "F1", "label": "fcfMargin", "value": "-8.0%", "sectorMedian": "6.0%", "rank": "400"},
+        {"id": "F2", "label": "netDebtToEbitda", "value": "9.00", "sectorMedian": "1.50", "rank": "500"},
+        {"id": "F3", "label": "Revenue 2024-12-31", "value": "$10.00M", "sectorMedian": "", "rank": ""},
+        {"id": "F4", "label": "Revenue 2025-12-31", "value": "$6.00M", "sectorMedian": "", "rank": ""}
+      ],
+      "prices": [],
+      "filings": [],
+      "news": [{"id": "N1", "date": "2026-10-01", "source": "wire", "headline": "Margins keep falling", "summary": "Cash flow is negative and debt is above the ceiling."}]
+    },
+    "pack": {"passages": [{"id": "K1", "document": "debt.pdf", "locator": "2", "text": "Debt above the cash the business produces is dangerous.", "question": "balanceSheet"}], "lessons": []}
+  },
+  {
+    "symbol": "HOLD",
+    "expected": "hold",
+    "sheet": {
+      "symbol": "HOLD",
+      "asOf": "2026-11-01",
+      "registerHash": "evalhash",
+      "facts": [
+        {"id": "F1", "label": "roic", "value": "11.0%", "sectorMedian": "10.0%", "rank": "40"},
+        {"id": "F2", "label": "fcfMargin", "value": "5.0%", "sectorMedian": "6.0%", "rank": "60"}
+      ],
+      "prices": [],
+      "filings": [],
+      "news": []
+    },
+    "pack": {"passages": [{"id": "K1", "document": "quality.pdf", "locator": "9", "text": "An average business is not a bargain.", "question": "valuation"}], "lessons": []}
+  },
+  {
+    "symbol": "DEBT",
+    "expected": "avoid",
+    "sheet": {
+      "symbol": "DEBT",
+      "asOf": "2026-11-01",
+      "registerHash": "evalhash",
+      "facts": [
+        {"id": "F1", "label": "netDebtToEbitda", "value": "8.00", "sectorMedian": "1.50", "rank": "480"},
+        {"id": "F2", "label": "roic", "value": "4.0%", "sectorMedian": "10.0%", "rank": "300"}
+      ],
+      "prices": [],
+      "filings": [],
+      "news": []
+    },
+    "pack": {"passages": [{"id": "K1", "document": "debt.pdf", "locator": "8", "text": "A debt load the earnings cannot cover is a reason to stay out.", "question": "balanceSheet"}], "lessons": []}
+  },
+  {
+    "symbol": "BURN",
+    "expected": "avoid",
+    "sheet": {
+      "symbol": "BURN",
+      "asOf": "2026-11-01",
+      "registerHash": "evalhash",
+      "facts": [
+        {"id": "F1", "label": "fcfMargin", "value": "-20.0%", "sectorMedian": "6.0%", "rank": "510"},
+        {"id": "F2", "label": "roic", "value": "-3.0%", "sectorMedian": "10.0%", "rank": "520"}
+      ],
+      "prices": [],
+      "filings": [],
+      "news": []
+    },
+    "pack": {"passages": [{"id": "K1", "document": "cash.pdf", "locator": "1", "text": "A business that consumes cash is not yet a holding.", "question": "quality"}], "lessons": []}
+  }
+]

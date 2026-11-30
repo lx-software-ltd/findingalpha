@@ -27,6 +27,10 @@ Clock = Callable[[], datetime]
 Invoker = Callable[[str], None]
 
 
+class Stop(Exception):
+    """The current item is unfinished. Leave the cursor on it and do not count a failure."""
+
+
 class Busy(Exception):
     """Another run still holds the lease."""
 
@@ -134,6 +138,9 @@ def run(
             _save(job, "running", cursor, total, now(), lease, digest, params)
         _save(job, "done", cursor, total, now(), None, digest, params)
         return {"status": "done", "cursor": cursor, "total": total}
+    except Stop:
+        _save(job, "running", cursor, total, now(), None, digest, params)
+        return {"status": "running", "cursor": cursor, "total": total}
     except Exception:
         count = int(previous.get("failures") or 0)
         if previous.get("failedCursor") != cursor:

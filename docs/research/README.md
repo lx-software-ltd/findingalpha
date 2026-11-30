@@ -9,3 +9,4 @@ change code.
 | [`data-sources.md`](data-sources.md) | Data sources |
 | [`managed-kb.md`](managed-kb.md) | Bedrock Managed Knowledge Base |
 | [`methodology-provisional.md`](methodology-provisional.md) | Provisional methodology |
+| [`committee-models.md`](committee-models.md) | Committee model choice |

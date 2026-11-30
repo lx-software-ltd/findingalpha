@@ -7,5 +7,15 @@
     "maxTopK": 12,
     "storageUsdPerGb": 5,
     "retrievalUsdPerThousand": 1
+  },
+  "llm": {
+    "dailyUsd": 1.0,
+    "rebalanceDayUsd": 8.0,
+    "monthlyUsd": 25.0,
+    "maxOutputTokens": { "analyst": 900, "bear": 900, "chair": 1200, "review": 2000 }
+  },
+  "fixed": {
+    "awsMonthlyUsd": 8,
+    "ceilingUsd": 45
   }
 }

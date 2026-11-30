@@ -435,7 +435,25 @@ describe("findingalpha stack", () => {
 
   test("the only schedule is EventBridge Scheduler and a failed engine invoke does not retry", () => {
     synthesized.resourceCountIs("AWS::Events::Rule", 0);
-    synthesized.resourceCountIs("AWS::Scheduler::Schedule", 4);
+    synthesized.resourceCountIs("AWS::Scheduler::Schedule", 6);
+    synthesized.hasResourceProperties("AWS::Scheduler::Schedule", {
+      Name: "findingalpha-monthly-rebalance",
+      ScheduleExpression: "cron(0 8 ? * SAT#1 *)",
+      ScheduleExpressionTimezone: "Asia/Hong_Kong",
+      Target: Match.objectLike({
+        Input: Match.stringLikeRegexp("monthly_rebalance"),
+        RetryPolicy: Match.objectLike({ MaximumRetryAttempts: 0 }),
+      }),
+    });
+    synthesized.hasResourceProperties("AWS::Scheduler::Schedule", {
+      Name: "findingalpha-monthly-review",
+      ScheduleExpression: "cron(0 10 ? * SUN#1 *)",
+      ScheduleExpressionTimezone: "Asia/Hong_Kong",
+      Target: Match.objectLike({
+        Input: Match.stringLikeRegexp("monthly_review"),
+        RetryPolicy: Match.objectLike({ MaximumRetryAttempts: 0 }),
+      }),
+    });
     synthesized.hasResourceProperties("AWS::Scheduler::Schedule", {
       Name: "findingalpha-tick",
       ScheduleExpression: "rate(15 minutes)",

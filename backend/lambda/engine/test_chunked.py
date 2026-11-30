@@ -96,6 +96,20 @@ class ChunkedTest(unittest.TestCase):
         self.assertEqual(saved["gsi1pk"], "JOBSTATE")
         self.assertNotIn("leaseUntil", saved)
 
+    def test_stop_leaves_the_cursor_and_does_not_count_a_failure(self) -> None:
+        memory = _Memory()
+
+        def process(item: str) -> None:
+            if item == "b":
+                raise chunked.Stop()
+
+        with _bind(memory)[0], _bind(memory)[1], _bind(memory)[2], _bind(memory)[3]:
+            result = chunked.run("prices", ["a", "b"], process, _Context(200_000), now=lambda: NOW)
+        self.assertEqual(result, {"status": "running", "cursor": 1, "total": 2})
+        saved = memory.items[("JOB#prices", "STATE")]
+        self.assertEqual(saved["status"], "running")
+        self.assertEqual(saved["failures"], 0)
+
     def test_it_stops_with_two_minutes_left(self) -> None:
         memory = _Memory()
         with _bind(memory)[0], _bind(memory)[1], _bind(memory)[2], _bind(memory)[3]:
