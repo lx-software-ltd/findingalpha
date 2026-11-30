@@ -104,6 +104,7 @@ class PromptTests(unittest.TestCase):
         self.assertIn("is not a reason to buy", task)
         self.assertIn("Conviction 5 means", task)
         self.assertIn("thesis and rationale: at most 1500 characters each", task)
+        self.assertIn("conviction: an integer from 1 to 5, not a string", task)
 
     def test_the_bear_is_told_what_an_objection_is(self) -> None:
         task = _outside(committee_prompts.bear_messages(SHEET, PACK, {})[1]["content"])
@@ -114,6 +115,8 @@ class PromptTests(unittest.TestCase):
         for word in ("fatal when", "serious when", "minor when"):
             self.assertIn(word, task)
         self.assertIn("objections and thesisBreakers: at most 8 items each", task)
+        self.assertIn("every objection needs at least one ref", task)
+        self.assertIn("Do not write an objection about a figure that is not in the data.", task)
 
     def test_the_analyst_is_told_the_limits_and_the_scale(self) -> None:
         task = _outside(committee_prompts.analyst_messages(SHEET, PACK)[1]["content"])
@@ -121,6 +124,7 @@ class PromptTests(unittest.TestCase):
         self.assertIn("thesis: at most 1500 characters", task)
         self.assertIn("Each risk is one string that names the fact id", task)
         self.assertNotIn("with their ids", task)
+        self.assertIn("score: an integer from 1 to 5, not a string", task)
         self.assertIn("Choose advance when", task)
         self.assertIn("Choose reject when", task)
         for score in ("Score 5", "Score 4", "Score 3", "Score 2", "Score 1"):
@@ -144,9 +148,11 @@ class PromptTests(unittest.TestCase):
         self.assertIn("odd is missing or malformed", note)
 
     def test_the_retry_note_explains_a_risks_limit(self) -> None:
-        note = committee_prompts.retry_note(["risks", "thesisBreakers"])
+        note = committee_prompts.retry_note(["risks", "thesisBreakers", "score", "refs"])
         self.assertIn("risks must have at most 8", note)
         self.assertIn("thesisBreakers must have at most 8", note)
+        self.assertIn("integer from 1 to 5, not a string", note)
+        self.assertIn("empty refs list", note)
 
     def test_a_closing_tag_in_the_headline_cannot_leave_the_block(self) -> None:
         sheet = {
