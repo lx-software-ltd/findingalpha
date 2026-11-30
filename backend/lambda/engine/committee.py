@@ -9,7 +9,6 @@ import committee_contract
 import committee_prompts
 import committee_runtime
 import committee_schema
-import doctrine
 import fact_sheet
 import llm_budget
 import timeutil
@@ -78,14 +77,12 @@ def run(
     def analyst(symbol: str) -> None:
         _analyst(meta, str(symbol), ask, books, guard, chosen, sheet_for, halted, clock)
 
-    outcome = _drive(f"committee-analyst-{run_id}", list(meta["symbols"]), analyst, wrapped, {"runId": run_id})
-    if halted.get("reason") == "budget":
-        _seal(f"committee-analyst-{run_id}")
-        return _stop(meta, "stopped_budget")
-    if halted.get("reason") == "disabled" or outcome.get("status") in {"paused", "running"}:
-        return _leave(meta, outcome)
-    if outcome.get("status") != "done":
-        return _leave(meta, outcome)
+    stopped = _stage(meta, f"committee-analyst-{run_id}", list(meta["symbols"]), analyst, wrapped, halted)
+    if stopped:
+        return stopped
+    stopped = _retry_stage(meta, "analyst", analyst, wrapped, halted)
+    if stopped:
+        return stopped
     if "debate" not in meta:
         meta["debate"] = _select(meta)
         store.put(meta)
@@ -93,13 +90,54 @@ def run(
     def debate(symbol: str) -> None:
         _debate(meta, str(symbol), ask, books, guard, chosen, sheet_for, halted, clock)
 
-    outcome = _drive(f"committee-debate-{run_id}", list(meta["debate"]), debate, wrapped, {"runId": run_id})
-    if halted.get("reason") == "budget":
-        _seal(f"committee-debate-{run_id}")
-        return _stop(meta, "stopped_budget")
-    if outcome.get("status") != "done":
-        return _leave(meta, outcome)
+    stopped = _stage(meta, f"committee-debate-{run_id}", list(meta["debate"]), debate, wrapped, halted)
+    if stopped:
+        return stopped
+    stopped = _retry_stage(meta, "debate", debate, wrapped, halted)
+    if stopped:
+        return stopped
     return _stop(meta, "succeeded")
+
+
+def _stage(
+    meta: dict[str, Any],
+    job: str,
+    symbols: list[str],
+    process: Callable[[Any], None],
+    clock: Any,
+    halted: dict[str, str],
+) -> dict[str, Any] | None:
+    """Drive one stage. ``None`` means it finished. Anything else is the run result."""
+    outcome = committee_runtime.drive(job, symbols, process, clock, {"runId": meta["runId"]})
+    if halted.get("reason") == "budget":
+        _seal(job)
+        return _stop(meta, "stopped_budget")
+    if halted.get("reason") == "disabled" or outcome.get("status") != "done":
+        return _leave(meta, outcome)
+    return None
+
+
+def _retry_stage(
+    meta: dict[str, Any],
+    kind: str,
+    process: Callable[[Any], None],
+    clock: Any,
+    halted: dict[str, str],
+) -> dict[str, Any] | None:
+    """One later pass over the names whose call failed. The list is fixed the first time."""
+    import store
+
+    key = f"{kind}Retry"
+    if key not in meta:
+        symbols = list(meta["symbols"] if kind == "analyst" else meta.get("debate") or [])
+        cases = store.query_pk(str(meta["pk"]), "CASE#")
+        field = "analystAttempts" if kind == "analyst" else "debateAttempts"
+        meta[key] = committee_runtime.transport_pending(cases, symbols, field)
+        store.put(meta)
+    pending = [str(symbol) for symbol in meta.get(key) or []]
+    if not pending:
+        return None
+    return _stage(meta, f"committee-{kind}-{meta['runId']}-retry", pending, process, clock, halted)
 
 
 def _open(
@@ -117,9 +155,9 @@ def _open(
     holding = list(held) if held is not None else committee_runtime.held()
     ordered = list(dict.fromkeys([*holding, *names]))[: int(committee_contract.load()["stages"]["analystInputSize"])]
     if pack is not None:
-        _put_pack(run_id, pack)
+        committee_runtime.put_pack(run_id, pack)
     else:
-        _pack(run_id)
+        committee_runtime.load_pack(run_id)
     stamp = timeutil.now_iso()
     meta = {
         "pk": f"COMMITTEE#{run_id}",
@@ -153,7 +191,7 @@ def _analyst(
     import chunked
 
     sheet = _sheet(symbol, sheet_for, meta)
-    bundle = _pack(meta["runId"])
+    bundle = committee_runtime.load_pack(meta["runId"])
     known = committee_schema.known_ids(sheet, bundle)
     outcome = _role(
         "analyst",
@@ -196,7 +234,7 @@ def _debate(
 
     case = _case_shell(meta, symbol, store.get(f"COMMITTEE#{meta['runId']}", f"CASE#{symbol}"))
     sheet = _sheet(symbol, sheet_for, meta)
-    bundle = _pack(meta["runId"])
+    bundle = committee_runtime.load_pack(meta["runId"])
     raw_analyst = case.get("analyst")
     analyst: dict[str, Any] = raw_analyst if isinstance(raw_analyst, dict) else {}
     known = committee_schema.known_ids(sheet, bundle)
@@ -218,7 +256,7 @@ def _debate(
             store.put(case)
             raise chunked.Stop()
         if "transport" in bear_outcome.errors:
-            case["error"] = "transport"
+            committee_runtime.record_transport(case, "debateAttempts")
             store.put(case)
             return
         case["bear"] = bear_outcome.clean
@@ -246,18 +284,19 @@ def _debate(
         store.put(case)
         raise chunked.Stop()
     if "transport" in chair_outcome.errors:
-        case["error"] = "transport"
+        committee_runtime.record_transport(case, "debateAttempts")
         store.put(case)
         return
     chair = chair_outcome.clean
     if chair_outcome.errors or not chair:
         chair = {**chair, "decision": "avoid", "invalid": True}
+    committee_runtime.clear_transport(case)
     case.update(
         {
             "chair": chair,
             "held": symbol in set(meta.get("held") or []),
             "registerHash": meta.get("registerHash") or sheet.get("registerHash") or "",
-            "citationDetail": _citation_detail(bundle, chair.get("citations") or []),
+            "citationDetail": committee_runtime.citation_detail(bundle, chair.get("citations") or []),
         }
     )
     store.put(case)
@@ -288,7 +327,7 @@ def _role(
         return RoleOutcome(None, {}, [], True)
     if flag == "transport" or text is None:
         return RoleOutcome(None, {}, ["transport"], False)
-    _archive(meta["runId"], symbol, role, messages, text, usage)
+    committee_runtime.archive_prompt(meta["runId"], symbol, role, messages, text, usage)
     clean, errors = _parsed(text, validate)
     if not errors:
         return RoleOutcome(text, clean, [], False)
@@ -298,7 +337,7 @@ def _role(
         return RoleOutcome(text, {}, errors, True)
     if flag == "transport" or second is None:
         return RoleOutcome(text, {}, ["transport"], False)
-    _archive(meta["runId"], symbol, f"{role}-retry", retry, second, usage)
+    committee_runtime.archive_prompt(meta["runId"], symbol, f"{role}-retry", retry, second, usage)
     clean, errors = _parsed(second, validate)
     return RoleOutcome(second, clean, errors, False)
 
@@ -330,8 +369,8 @@ def _call(
         return None, "halt", empty
     try:
         result = chat(messages, role, model)
-    except openrouter_client.OpenRouterError:
-        logger.warning("committee model call failed role=%s", role)
+    except openrouter_client.OpenRouterError as exc:
+        logger.warning("committee model call failed role=%s status=%s error=%s", role, exc.status, str(exc)[:300])
         return None, "transport", empty
     text, usage = (
         result if isinstance(result, tuple) else (str(result), {"cost": 0, "promptTokens": 0, "completionTokens": 0})
@@ -386,6 +425,10 @@ def _save_case(meta: dict[str, Any], symbol: str, sheet: dict[str, Any], fields:
         "composite": _composite(sheet),
         "registerHash": sheet.get("registerHash") or "",
     }
+    if fields.get("error") == "transport":
+        committee_runtime.record_transport(current, "analystAttempts")
+    else:
+        committee_runtime.clear_transport(current)
     current.update(fields)
     current["composite"] = _composite(sheet)
     store.put(current)
@@ -399,77 +442,11 @@ def _sheet(symbol: str, sheet_for: Callable[[str], dict[str, Any]] | None, meta:
     )
 
 
-def _put_pack(run_id: str, pack: dict[str, Any]) -> None:
-    import config
-    import s3io
-
-    s3io.put_json(config.data_bucket_name(), f"committee/{run_id}/doctrine.json", pack)
-
-
-def _citation_detail(pack: dict[str, Any], citations: list[Any]) -> list[dict[str, str]]:
-    by_id = {str(item.get("id")): item for item in pack.get("passages") or [] if isinstance(item, dict)}
-    return [
-        {
-            "id": str(ref),
-            "document": str(by_id[str(ref)].get("document") or ""),
-            "locator": str(by_id[str(ref)].get("locator") or ""),
-        }
-        for ref in citations
-        if str(ref) in by_id
-    ]
-
-
-def _pack(run_id: str) -> dict[str, Any]:
-    import config
-    import s3io
-
-    key = f"committee/{run_id}/doctrine.json"
-    bucket = config.data_bucket_name()
-    if s3io.exists(bucket, key):
-        loaded = s3io.get_json(bucket, key)
-        if isinstance(loaded, dict):
-            return loaded
-    built = doctrine.pack()
-    s3io.put_json(bucket, key, built)
-    return built
-
-
-def _archive(
-    run_id: str, symbol: str, role: str, messages: list[dict[str, str]], text: str, usage: dict[str, Any] | None = None
-) -> None:
-    import config
-    import s3io
-
-    try:
-        s3io.put_json(
-            config.data_bucket_name(),
-            f"committee/{run_id}/{symbol}/{role}.json",
-            committee_runtime.archive_payload(messages, text, usage),
-        )
-    except Exception:
-        logger.warning("committee prompt archive failed symbol=%s role=%s", symbol, role)
-
-
-def _drive(
-    job: str, items: list[Any], process: Callable[[Any], None], context: Any, params: dict[str, Any]
-) -> dict[str, Any]:
-    import chunked
-    import store
-
-    row = store.get(f"JOB#{job}", "STATE") or {}
-    if row.get("status") == "done":
-        return {"status": "done", "cursor": len(items), "total": len(items)}
-    try:
-        return chunked.run(job, items, process, context, params=params)
-    except chunked.Busy:
-        return {"status": "running", "cursor": 0, "total": len(items)}
-
-
 def _stop(meta: dict[str, Any], status: str) -> dict[str, Any]:
     import store
 
     cases = [item for item in store.query_pk(meta["pk"], "CASE#")]
-    counts = {"buy": 0, "hold": 0, "avoid": 0, "invalid": 0}
+    counts = {"buy": 0, "hold": 0, "avoid": 0, "invalid": 0, "failed": 0}
     for case in cases:
         chair = case.get("chair") or {}
         decision = chair.get("decision")
@@ -477,10 +454,23 @@ def _stop(meta: dict[str, Any], status: str) -> dict[str, Any]:
             counts[decision] += 1
         if case.get("analystInvalid") or chair.get("invalid"):
             counts["invalid"] += 1
+        if case.get("error") == "transport":
+            counts["failed"] += 1
+    if status == "succeeded" and meta.get("writeThesis") and meta.get("rebalance"):
+        import thesis_store
+
+        held = {str(symbol) for symbol in meta.get("held") or []}
+        kept = {
+            str(case.get("symbol") or "")
+            for case in cases
+            if (case.get("chair") or {}).get("decision") in {"buy", "hold"}
+        }
+        thesis_store.retire_unconfirmed(kept, held)
     meta["status"] = status
     meta["counts"] = counts
     meta["finishedAt"] = timeutil.now_iso()
     store.put(meta)
+    logger.info("committee run finished run=%s status=%s counts=%s", meta["runId"], status, counts)
     return {"ok": status != "stopped_budget", "status": status, "counts": counts, "runId": meta["runId"]}
 
 

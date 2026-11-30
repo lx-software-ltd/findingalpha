@@ -145,6 +145,10 @@ class JobsHandlerTest(unittest.TestCase):
         self.assertEqual(jobs_handler.switch_for("kb_eval"), "")
         self.assertIsNotNone(jobs_handler.handler_for("kb_eval"))
 
+    def test_a_committee_retry_uses_the_committee_switch(self) -> None:
+        self.assertIs(jobs_handler.handler_for("committee-analyst-run-1-retry"), jobs_handler._resume_committee)
+        self.assertEqual(jobs_handler.switch_for("committee-debate-run-1-retry"), "committeeEnabled")
+
 
 if __name__ == "__main__":
     unittest.main()

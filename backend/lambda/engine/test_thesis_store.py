@@ -22,6 +22,13 @@ class _Memory:
     def query_pk(self, pk: str, prefix: str = "") -> list[dict[str, Any]]:
         return [dict(item) for (key, sk), item in self.items.items() if key == pk and sk.startswith(prefix)]
 
+    def query_gsi1(self, gsi1pk: str, prefix: str = "") -> list[dict[str, Any]]:
+        return [
+            dict(item)
+            for item in self.items.values()
+            if item.get("gsi1pk") == gsi1pk and str(item.get("gsi1sk") or "").startswith(prefix)
+        ]
+
     def update(
         self, pk: str, sk: str, expression: str, values: dict[str, Any], names: dict[str, str] | None = None
     ) -> None:
@@ -124,3 +131,28 @@ class ThesisStoreTests(unittest.TestCase):
         fresh = memory.items[("THESIS#AAA", "V#2026-11-02T00:00:00.000Z")]
         self.assertEqual(fresh["status"], "active")
         self.assertEqual(memory.items[("THESIS#AAA", "V#old")]["status"], "active")
+
+    def test_retire_drops_an_unheld_name_and_keeps_a_holding(self) -> None:
+        memory = _Memory()
+        for symbol in ("AAA", "BBB", "CCC"):
+            memory.put(
+                {
+                    "pk": f"THESIS#{symbol}",
+                    "sk": "V#old",
+                    "symbol": symbol,
+                    "status": "active",
+                    "gsi1pk": "THESIS_ACTIVE",
+                    "gsi1sk": f"2026-10-01T00:00:00.000Z#{symbol}",
+                }
+            )
+        with (
+            patch.object(store, "query_gsi1", memory.query_gsi1),
+            patch.object(store, "query_pk", memory.query_pk),
+            patch.object(store, "update", memory.update),
+        ):
+            retired = thesis_store.retire_unconfirmed({"AAA"}, {"CCC"})
+        self.assertEqual(retired, ["BBB"])
+        self.assertEqual(memory.items[("THESIS#BBB", "V#old")]["status"], "superseded")
+        self.assertNotIn("gsi1pk", memory.items[("THESIS#BBB", "V#old")])
+        self.assertEqual(memory.items[("THESIS#AAA", "V#old")]["gsi1pk"], "THESIS_ACTIVE")
+        self.assertEqual(memory.items[("THESIS#CCC", "V#old")]["gsi1pk"], "THESIS_ACTIVE")

@@ -1,12 +1,15 @@
-"""Inputs and the live model call for a committee run."""
+"""Inputs, the live model call, and the stored pack for a committee run."""
 
 from __future__ import annotations
 
+import logging
 import os
 from typing import Any
 
 import committee_contract
 import llm_budget
+
+logger = logging.getLogger(__name__)
 
 
 def shortlist() -> list[str]:
@@ -193,3 +196,90 @@ class HaltClock:
         if self._halted:
             return 0
         return int(self._inner.get_remaining_time_in_millis())
+
+
+def record_transport(case: dict[str, Any], field: str) -> None:
+    """Count one failed call. A stage retries a name while its own count is under two."""
+    case["error"] = "transport"
+    case[field] = int(case.get(field) or 0) + 1
+
+
+def clear_transport(case: dict[str, Any]) -> None:
+    case.pop("error", None)
+
+
+def transport_pending(cases: list[dict[str, Any]], symbols: list[str], field: str) -> list[str]:
+    """Names whose last call failed and which this stage has tried less than twice."""
+    by_symbol = {str(item.get("symbol") or ""): item for item in cases}
+    pending = []
+    for symbol in symbols:
+        case = by_symbol.get(symbol) or {}
+        if case.get("error") == "transport" and int(case.get(field) or 0) < 2:
+            pending.append(symbol)
+    return pending
+
+
+def put_pack(run_id: str, pack: dict[str, Any]) -> None:
+    import config
+    import s3io
+
+    s3io.put_json(config.data_bucket_name(), f"committee/{run_id}/doctrine.json", pack)
+
+
+def load_pack(run_id: str) -> dict[str, Any]:
+    import config
+    import doctrine
+    import s3io
+
+    key = f"committee/{run_id}/doctrine.json"
+    bucket = config.data_bucket_name()
+    if s3io.exists(bucket, key):
+        loaded = s3io.get_json(bucket, key)
+        if isinstance(loaded, dict):
+            return loaded
+    built = doctrine.pack()
+    s3io.put_json(bucket, key, built)
+    return built
+
+
+def citation_detail(pack: dict[str, Any], citations: list[Any]) -> list[dict[str, str]]:
+    by_id = {str(item.get("id")): item for item in pack.get("passages") or [] if isinstance(item, dict)}
+    return [
+        {
+            "id": str(ref),
+            "document": str(by_id[str(ref)].get("document") or ""),
+            "locator": str(by_id[str(ref)].get("locator") or ""),
+        }
+        for ref in citations
+        if str(ref) in by_id
+    ]
+
+
+def archive_prompt(
+    run_id: str, symbol: str, role: str, messages: list[dict[str, str]], text: str, usage: dict[str, Any] | None = None
+) -> None:
+    import config
+    import s3io
+
+    try:
+        s3io.put_json(
+            config.data_bucket_name(),
+            f"committee/{run_id}/{symbol}/{role}.json",
+            archive_payload(messages, text, usage),
+        )
+    except Exception:
+        logger.warning("committee prompt archive failed symbol=%s role=%s", symbol, role)
+
+
+def drive(job: str, items: list[Any], process: Any, context: Any, params: dict[str, Any]) -> dict[str, Any]:
+    """Run a chunked stage. A finished stage returns without calling ``process``."""
+    import chunked
+    import store
+
+    row = store.get(f"JOB#{job}", "STATE") or {}
+    if row.get("status") == "done":
+        return {"status": "done", "cursor": len(items), "total": len(items)}
+    try:
+        return chunked.run(job, items, process, context, params=params)
+    except chunked.Busy:
+        return {"status": "running", "cursor": 0, "total": len(items)}

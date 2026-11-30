@@ -66,6 +66,27 @@ def apply(case: dict[str, Any], *, now: str | None = None) -> dict[str, Any] | N
     return item
 
 
+def retire_unconfirmed(kept: set[str], held: set[str]) -> list[str]:
+    """Supersede active theses for unheld names a finished rebalance did not buy or hold.
+
+    A held name stays. There is no position to exit, so this writes no new version.
+    """
+    import store
+
+    retired: list[str] = []
+    seen: set[str] = set()
+    for item in store.query_gsi1("THESIS_ACTIVE"):
+        symbol = str(item.get("symbol") or "")
+        if not symbol or symbol in kept or symbol in held or symbol in seen:
+            continue
+        if item.get("gsi1pk") != "THESIS_ACTIVE":
+            continue
+        _clear_active(symbol, keep="")
+        seen.add(symbol)
+        retired.append(symbol)
+    return retired
+
+
 def _effect(decision: str, held: bool) -> str:
     if decision == "avoid":
         return "exit"
