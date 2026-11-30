@@ -1,6 +1,6 @@
 # Plan: Let committee_eval use the rebalance-day cap
 
-**Status**: In progress
+**Status**: Done. Eval `2026-11-30T12-07-36.121Z` called the models. Follow-up: `2026-11-30-committee-eval-risks.md`.
 **Zone**: yellow
 
 ## Goal

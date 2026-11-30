@@ -119,6 +119,8 @@ class PromptTests(unittest.TestCase):
         task = _outside(committee_prompts.analyst_messages(SHEET, PACK)[1]["content"])
         self.assertIn("evidence and risks: at most 8 items each", task)
         self.assertIn("thesis: at most 1500 characters", task)
+        self.assertIn("Each risk is one string that names the fact id", task)
+        self.assertNotIn("with their ids", task)
         self.assertIn("Choose advance when", task)
         self.assertIn("Choose reject when", task)
         for score in ("Score 5", "Score 4", "Score 3", "Score 2", "Score 1"):
@@ -140,6 +142,11 @@ class PromptTests(unittest.TestCase):
         self.assertIn("start with K", note)
         self.assertIn("at most 3", note)
         self.assertIn("odd is missing or malformed", note)
+
+    def test_the_retry_note_explains_a_risks_limit(self) -> None:
+        note = committee_prompts.retry_note(["risks", "thesisBreakers"])
+        self.assertIn("risks must have at most 8", note)
+        self.assertIn("thesisBreakers must have at most 8", note)
 
     def test_a_closing_tag_in_the_headline_cannot_leave_the_block(self) -> None:
         sheet = {
