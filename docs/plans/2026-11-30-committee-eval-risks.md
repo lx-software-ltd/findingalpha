@@ -1,6 +1,6 @@
 # Plan: Stop the analyst splitting risks into extra items
 
-**Status**: In progress
+**Status**: Done. Eval `2026-11-30T12-23-01.848Z` scored 6 of 8. Follow-up: `2026-11-30-committee-eval-types.md`.
 **Zone**: yellow
 
 ## Goal

@@ -43,6 +43,7 @@ _BEAR_TASK = (
     "Each objection's claim states the problem in your own words, and its refs are the facts that show it. "
     "Do not repeat the analyst's point or a strength as a claim. "
     "An unknown figure is a gap, not a problem. Raise it only when the thesis depends on it. "
+    "Do not write an objection about a figure that is not in the data. "
     "In thesisBreakers, name what would have to become true for the thesis to fail. "
     "severity is fatal when a cited fact contradicts the thesis, shows the business in decline, "
     "or shows that a figure the thesis depends on cannot be trusted. "
@@ -101,7 +102,8 @@ def analyst_messages(sheet: dict[str, Any], pack: dict[str, Any]) -> list[dict[s
     rules = (
         "Rules for this reply:\n"
         f"- evidence and risks: at most {limits['claims']} items each.\n"
-        f"- thesis: at most {limits['thesisChars']} characters."
+        f"- thesis: at most {limits['thesisChars']} characters.\n"
+        "- score: an integer from 1 to 5, not a string."
     )
     return _messages(f"{_ANALYST_TASK}\n\n{rules}", _ANALYST_SHAPE, _block(sheet, pack))
 
@@ -109,7 +111,11 @@ def analyst_messages(sheet: dict[str, Any], pack: dict[str, Any]) -> list[dict[s
 def bear_messages(sheet: dict[str, Any], pack: dict[str, Any], analyst: dict[str, Any]) -> list[dict[str, str]]:
     block = _block(sheet, pack, analyst=analyst)
     limit = committee_contract.load()["limits"]["claims"]
-    rules = f"Rules for this reply:\n- objections and thesisBreakers: at most {limit} items each."
+    rules = (
+        "Rules for this reply:\n"
+        f"- objections and thesisBreakers: at most {limit} items each.\n"
+        "- every objection needs at least one ref; do not send an empty refs list."
+    )
     return _messages(f"{_BEAR_TASK}\n\n{rules}", _BEAR_SHAPE, block)
 
 
@@ -137,7 +143,12 @@ def retry_note(errors: list[str]) -> str:
         "claims": f"Give at most {limits['claims']} claims.",
         "risks": f"risks must have at most {limits['claims']} non-empty strings, each naming a fact id.",
         "thesisBreakers": (f"thesisBreakers must have at most {limits['claims']} non-empty strings."),
-        "refs": "Every claim needs refs, and every ref must be an id that appears in the data.",
+        "score": "score must be an integer from 1 to 5, not a string.",
+        "conviction": "conviction must be an integer from 1 to 5, not a string.",
+        "refs": (
+            "Every claim needs at least one ref that appears in the data. Do not send an empty refs list. "
+            "Drop an objection that has no fact to cite."
+        ),
     }
     lines = ["The previous reply was invalid."]
     for error in dict.fromkeys(errors):
@@ -152,6 +163,7 @@ def _chair_rules() -> str:
         "- citations: only passage ids that start with K. Facts go in the rationale, not in citations.",
         f"- qualitativeKillCriteria: at most {contract['limits']['qualitativeKillCriteria']} items.",
         f"- thesis and rationale: at most {contract['limits']['thesisChars']} characters each.",
+        "- conviction: an integer from 1 to 5, not a string.",
         "- killCriteria: use only these ids, each with a threshold in its range.",
     ]
     for rule in contract["killCriteria"]:
