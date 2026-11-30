@@ -1,6 +1,6 @@
 # Plan: Tell the chair what buy, hold, and avoid mean
 
-**Status**: In progress
+**Status**: Done. `committee_eval` `2026-11-30T09-18-59.733Z` passed 5 of 5. The first rebalance then bought 21 of 25 and avoided none. Follow-up: `2026-11-30-committee-judgement.md`.
 **Zone**: yellow
 
 ## Goal

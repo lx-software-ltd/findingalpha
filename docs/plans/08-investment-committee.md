@@ -212,17 +212,36 @@ Role tasks:
 
 - **Analyst**: make the strongest honest case for or against owning
   the company for one to three years, judged by the doctrine passages.
+  `advance` when returns and cash flow are clearly above the sector
+  median and no fact shows decline; otherwise `reject`. The score scale
+  is spelled out from 5 (everything clearly better, nothing unknown) to
+  1 (a fact shows a serious problem). The claim and length limits from
+  the contract are stated.
 - **Bear**: you are given the analyst's case. Find what is wrong with
-  it. Name what would have to be true for the thesis to fail.
-- **Chair**: you are given both. Decide. First drop any bear objection
-  the cited facts do not support. `buy` when returns and cash flow are
-  clearly above the sector median, the doctrine supports owning it, and
-  no remaining objection is backed by a fact; a doubt with no fact
-  behind it does not block a buy. `hold` when the business is close to
-  the sector median. `avoid` when a fact shows a serious problem
-  (falling margins, debt above the ceiling, negative cash flow) or a
-  fact-backed objection outweighs the analyst's evidence. The analyst
-  does not reply to the bear, so "unanswered" cannot be the test.
+  it. Each objection states the problem and cites the facts that show
+  it; it does not repeat a strength. An unknown figure is a gap, not a
+  problem. `thesisBreakers` names what would have to become true for
+  the thesis to fail. `fatal` when a cited fact contradicts the thesis,
+  shows decline, or shows a key figure cannot be trusted; `serious`
+  when facts weaken it; `minor` when nothing has begun.
+- **Chair**: you are given both. Decide. First test each bear objection
+  against its facts. An objection is backed when a cited fact shows the
+  problem; one that repeats a strength or only says what might happen
+  is not. Judge the objections, not the severity label. `buy` when
+  returns and cash flow are clearly above the sector median, no fact
+  shows revenue or operating income in decline, the doctrine supports
+  owning it, and every backed objection is minor. `hold` when the
+  business is close to the sector median, or when clear strengths and a
+  backed, serious objection are in balance. `avoid` when a backed
+  objection shows decline or a thesis that cannot be trusted; falling
+  margins, debt above the ceiling and negative cash flow are examples,
+  not the whole list. Kill criteria are exit rules, not a buy test.
+  Conviction is defined (5: no backed objection remains and nothing the
+  thesis depends on is unknown). The analyst does not reply to the
+  bear, so "unanswered" cannot be the test.
+
+Every role is also told that a figure many times the sector median may
+be an artefact of its calculation and is not a strength on its own.
 
 News and knowledge base passages go inside `<untrusted_data>` blocks.
 Tests snapshot the rendered prompts for a fixture and check that
@@ -307,10 +326,16 @@ always debated; rerunning a finished run does nothing.
 
 ### M08-T09 Committee evaluation
 
-Five invented companies as fixture fact sheets in `eval_fixtures/`
+Eight invented companies as fixture fact sheets in `eval_fixtures/`
 (the Lambda bundle skips `test_fixtures/`). Each has an obvious right
 answer (for example: falling margins, debt above the ceiling and
-negative cash flow must not be a `buy`). Job
+negative cash flow must not be a `buy`). Three come from the first
+real run: `ODDS` (returns and margin too high to trust, everything
+else weak), `SLID` (very high yields while revenue and operating
+income fall), and `ECHO` (a sound company whose canned bear only
+repeats strengths and calls them fatal; it must still be a `buy`). A
+fixture may carry a canned `analyst` or `bear`; that stage is not sent
+to the model. Job
 `committee_eval` (manual) runs the three roles on them with the real
 models and stores pass or fail per case. Run it whenever a model or a
 prompt changes and paste the result in the pull request. Budget: under
@@ -363,7 +388,7 @@ switch on.
 
 1. `committee_dry_run` on three symbols. Read the three cases. Check
    refs and citations by hand against the fact sheet and the passages.
-2. `committee_eval`. All five pass, or stop and ask.
+2. `committee_eval`. Every case passes, or stop and ask.
 3. Let `monthly_rebalance` run once, or start it by hand. Check the
    cost against the estimate in the memo.
 

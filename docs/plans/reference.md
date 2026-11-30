@@ -380,7 +380,7 @@ cannot resume a job is `failed` and names that job.
 | `kb_sync_check` | Sync the knowledge base. The schedule waits until the first Run now | M07 |
 | `kb_eval` | Retrieval evaluation | M07 |
 | `committee_dry_run` | Three symbols, no thesis written | M08 |
-| `committee_eval` | Five invented companies with known answers | M08 |
+| `committee_eval` | Eight invented companies with known answers | M08 |
 | `portfolio_propose` | Target portfolio and proposed orders | M09 |
 | `broker_setup` | Account configuration and opening balance | M09 |
 | `broker_smoke` | One-share round trip on paper | M09 |
