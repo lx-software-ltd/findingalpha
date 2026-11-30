@@ -14,7 +14,7 @@ Both roles use `mistralai/mistral-large-4-0`.
 
 Prices and the context size are from the OpenRouter model page on 29 Nov 2026. Mistral is listed there as a zero-retention provider that does not train on prompts. Every call still sends `provider.data_collection: "deny"`.
 
-The slugs are `CommitteeAnalystModel` and `CommitteeChairModel` in `backend/infrastructure/params/production.json`. Python reads those environment variables. `CommitteeEnabled` stays `false` until the owner turns it on for the first live run.
+The slugs are `CommitteeAnalystModel` and `CommitteeChairModel` in `backend/infrastructure/params/production.json`. Python reads those environment variables. The owner turned `CommitteeEnabled` on for T12, the first live run. CDK default stays `false`.
 
 ## Why one model
 
