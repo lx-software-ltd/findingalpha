@@ -45,6 +45,7 @@ dashboard's Roadmap page shows those ids, so do not renumber them.
 | [`2026-11-27-dependabot-batch.md`](2026-11-27-dependabot-batch.md) | Open one pull request for routine Dependabot updates |
 | [`2026-11-30-admin-sidebar-toggle.md`](2026-11-30-admin-sidebar-toggle.md) | Hide and show the admin navigation rail |
 | [`2026-11-30-committee-dynamodb-decimals.md`](2026-11-30-committee-dynamodb-decimals.md) | Convert floats before DynamoDB writes so committee cases save |
+| [`2026-11-30-committee-eval-bundle.md`](2026-11-30-committee-eval-bundle.md) | Ship committee eval fixtures with EngineFn (not `test_fixtures/`) |
 
 ## Status values
 

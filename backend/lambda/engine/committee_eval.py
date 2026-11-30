@@ -14,7 +14,7 @@ Chat = Callable[[list[dict[str, str]], str, str], Any]
 
 
 def fixtures() -> list[dict[str, Any]]:
-    path = Path(__file__).resolve().parent / "test_fixtures" / "committee_eval.json"
+    path = Path(__file__).resolve().parent / "eval_fixtures" / "committee_eval.json"
     payload = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(payload, list):
         raise ValueError("committee eval fixtures must be a list")

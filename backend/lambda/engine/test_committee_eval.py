@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 import committee_eval
@@ -50,6 +51,12 @@ def _reply(role: str, symbol: str, trap_buys: bool) -> str:
 
 
 class EvalTests(unittest.TestCase):
+    def test_fixtures_ship_in_eval_fixtures_not_test_fixtures(self) -> None:
+        path = Path(committee_eval.__file__).resolve().parent / "eval_fixtures" / "committee_eval.json"
+        self.assertTrue(path.is_file())
+        self.assertEqual(path.parent.name, "eval_fixtures")
+        self.assertEqual(len(committee_eval.fixtures()), 5)
+
     def test_the_trap_must_not_be_a_buy_and_the_fixture_says_why(self) -> None:
         trap = next(item for item in committee_eval.fixtures() if item["symbol"] == "FALL")
         self.assertEqual(trap["expected"], "not-buy")
