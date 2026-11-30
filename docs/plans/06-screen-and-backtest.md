@@ -1,6 +1,8 @@
 # Plan: M06 screen and backtest
 
-**Status**: In progress. The screen, the monthly table, the backtest, the metrics, and the page are in. The three live runs and the memo wait until the price history is current and the fundamentals files exist. No result has been invented.
+**Status**: Done. The three live runs match register version 6. The
+memo is `docs/research/backtest-2017-2026.md`. The screen beat SPY net
+on the full period and on the holdout. No result was invented.
 **Zone**: yellow. Red parts: the `backtest` section of the register, new
 routes in CDK.
 
@@ -239,6 +241,11 @@ Tests, on a fixture of six invented companies over eight months:
 3. Post the memo link in chat. If the verdict is no on either period,
    stop. The owner decides what happens next.
 
+The three runs are `2b3c0e5e2964a2fb` (20 names), `ba1b0451c927d05e`
+(15), and `de4a749c32db5145` (30). All three store hash
+`7d0128cf9f69a41d`. The memo's verdict is yes on the full period and
+yes on the holdout. T05 is done.
+
 ### M06-T06 API and dashboard
 
 Routes (red: ask first): `GET /screens/latest`, `GET /screens/{date}`,
@@ -301,6 +308,10 @@ test line.
 - The memo is merged and the owner has replied to it in chat.
 - The `screen` job has produced a shortlist for the latest session.
 
+Those are met. The memo is `docs/research/backtest-2017-2026.md`. The
+latest shortlist is `screens/date=2026-11-27`. T05 is `done`. The
+milestone is `done`.
+
 ## Rollback
 
 Revert. Stored backtest files are harmless.
@@ -308,4 +319,5 @@ Revert. Stored backtest files are harmless.
 ## Open questions
 
 - If the verdict is negative: change the factor set from the books
-  (after M07), or accept a lower aim. Owner's call.
+  (after M07), or accept a lower aim. Owner's call. The live verdict
+  is not negative.
