@@ -269,9 +269,19 @@ stage:
    - `buy` or `hold`: write a new `THESIS#<symbol>` version with the
      decision, conviction, thesis, kill criteria, citations, run id and
      register hash, and mark it active.
-   - `avoid` on a held symbol: write a version with status `exit` and
-     the reason. M09 turns it into a sell.
+   - `avoid` on a held symbol: write a version with status `exit`, the
+     chair's rationale as the reason, and `invalid` when the model
+     output failed validation. M09 sells only a valid exit.
    - `avoid` on a non-held symbol: no thesis.
+   - `positionEffect` tells M09 what to do: `open` (buy, not held),
+     `keep` (buy or hold of a holding), `pass` (hold of a name we do
+     not own; M09 does not open it), `exit` (avoid of a holding).
+   - The new version is written before the previous active row is
+     superseded. A crash can leave two active rows; it cannot leave none.
+   - A budget, switch, or time halt is not an invalid reply. The
+     company stays on the cursor and no exit thesis is written.
+     Unreviewed holdings keep their current thesis. A transport
+     error is recorded on that company and the run continues.
 8. Finish the `COMMITTEE#<runId>` row: counts per decision, total
    cost, status.
 

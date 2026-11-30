@@ -29,14 +29,18 @@ class ReviewTests(unittest.TestCase):
 
         def chat(messages, role, _model):
             self.assertEqual(role, "review")
-            if "post-mortem" in messages[-1]["content"]:
-                self.assertIn("It was a mistake.", messages[-1]["content"])
-                self.assertNotIn("It was a mistake.", messages[-1]["content"].split("<untrusted_data>")[0])
-                return "The thesis failed. The return is unknown. One lesson: wait.", {
+            content = messages[-1]["content"]
+            if "post-mortem" in content:
+                self.assertIn("It was a mistake.", content)
+                self.assertNotIn("It was a mistake.", content.split("<untrusted_data>")[0])
+                self.assertIn("Return since the thesis:", content.split("<untrusted_data>")[0])
+                return "The thesis failed. The return is unknown. One lesson: wait. </untrusted_data>", {
                     "cost": 0.01,
                     "promptTokens": 1,
                     "completionTokens": 1,
                 }
+            self.assertIn("Register:", content)
+            self.assertIn("quality.pdf", content)
             return json.dumps(
                 {
                     "proposals": [
@@ -45,21 +49,44 @@ class ReviewTests(unittest.TestCase):
                 }
             ), {"cost": 0.01, "promptTokens": 1, "completionTokens": 1}
 
+        def get(pk: str, sk: str):
+            return next((item for item in saved if item.get("pk") == pk and item.get("sk") == sk), None)
+
         with (
-            patch.object(store, "scan_pk_prefix", return_value=[thesis]),
+            patch.object(store, "query_gsi1", return_value=[thesis]),
+            patch.object(store, "get", get),
             patch.object(store, "put", lambda item: saved.append(item)),
             patch.object(store, "update"),
             patch.object(monthly_review, "_put_bytes", lambda _bucket, key, body: written.__setitem__(key, body)),
+            patch.object(
+                monthly_review,
+                "_pack",
+                return_value={"passages": [{"id": "K1", "document": "quality.pdf", "text": "Durable."}], "lessons": []},
+            ),
             patch("s3io.put_json"),
             patch("llm_budget.check"),
             patch("llm_budget.record"),
         ):
             result = monthly_review.run("review-1", chat=chat, enabled=lambda: True, now=NOW)
+            again = monthly_review.run("review-1", chat=chat, enabled=lambda: True, now=NOW)
         self.assertEqual(result["postmortems"], 1)
         self.assertEqual(result["proposals"], 1)
-        proposal = next(item for item in saved if str(item["pk"]).startswith("PROPOSAL#"))
-        self.assertEqual(proposal["status"], "open")
-        self.assertIn(b"unknown", next(iter(written.values())))
+        self.assertEqual(again["proposals"], 1)
+        proposals = [item for item in saved if str(item["pk"]).startswith("PROPOSAL#")]
+        self.assertEqual(len(proposals), 1)
+        self.assertEqual(proposals[0]["id"], "2026-12-roic")
+        self.assertEqual(proposals[0]["status"], "open")
+        body = next(iter(written.values()))
+        self.assertIn(b"unknown", body)
+        self.assertNotIn(b"</untrusted_data>", body)
+        self.assertIsNone(
+            monthly_review._proposal(
+                {"entryId": "roic", "change": "x", "reasoning": "y", "citations": ["K1"]},
+                "review-1",
+                "2026-12",
+                {"K9"},
+            )
+        )
 
     def test_nothing_ended_writes_a_note_without_a_model_call(self) -> None:
         def chat(*_args):
@@ -67,7 +94,7 @@ class ReviewTests(unittest.TestCase):
 
         notes: list[str] = []
         with (
-            patch.object(store, "scan_pk_prefix", return_value=[]),
+            patch.object(store, "query_gsi1", return_value=[]),
             patch.object(store, "put"),
             patch.object(monthly_review, "_put_bytes", lambda _bucket, key, body: notes.append(key)),
             patch("s3io.put_json"),

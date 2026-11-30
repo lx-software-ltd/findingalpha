@@ -24,16 +24,16 @@ DeepSeek V4.1 Flash is cheaper still and may train on prompts. Gemini 3.8 Flash 
 
 ## Cost of one monthly run
 
-Token counts from the plan: analyst 60 calls at about 6,000 in and 800 out; bear 30 calls at about 8,000 in and 800 out; chair 30 calls at about 10,000 in and 1,000 out. All three at Large 4 prices:
+The plan's token counts are analyst 60 calls at about 6,000 in and 800 out, bear 30 calls at about 8,000 in and 800 out, and chair 30 calls at about 10,000 in and 1,000 out. At those counts the run is about $0.84. Each prompt also carries the doctrine pack: 7 questions, up to 6 passages, 1,200 characters each, about 12,000 tokens, plus up to 6 journal lessons. The input that is actually sent is closer to 14,000 for the analyst, 16,000 for the bear, and 18,000 for the chair.
 
-| Role | Calls | Cost |
-| --- | --- | --- |
-| Analyst | 60 | $0.35 |
-| Bear | 30 | $0.22 |
-| Chair | 30 | $0.27 |
-| **Total** | | **$0.84** |
+| Role | Calls | Input tokens | Output tokens | Cost |
+| --- | --- | --- | --- | --- |
+| Analyst | 60 | 14,000 | 800 | $0.69 |
+| Bear | 30 | 16,000 | 800 | $0.39 |
+| Chair | 30 | 18,000 | 1,000 | $0.44 |
+| **Total** | | | | **$1.52** |
 
-That is under $5. The rebalance-day cap is $8 and the monthly cap is $25.
+Retries push a run toward $1.50–$2. That is still under $5. The rebalance-day cap is $8 and the monthly cap is $25.
 
 ## Sources
 
