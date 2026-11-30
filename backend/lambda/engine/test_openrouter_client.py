@@ -74,12 +74,28 @@ class OpenRouterTests(unittest.TestCase):
         self.assertEqual(body["provider"], {"data_collection": "deny"})
         self.assertEqual(body["usage"], {"include": True})
         self.assertEqual(body["response_format"], {"type": "json_object"})
+        self.assertEqual(body["reasoning"], {"effort": "low"})
         headers = {key.lower(): value for key, value in req_headers(captured["headers"])}
         self.assertEqual(headers["x-openrouter-title"], "findingalpha")
         self.assertIn("findingalpha", headers["http-referer"])
         self.assertEqual(completion.usage["promptTokens"], 3)
         self.assertEqual(completion.usage["cost"], 0.01)
         self.assertEqual(completion.text, '{"ok": true}')
+
+    def test_json_mode_off_does_not_send_reasoning(self) -> None:
+        captured: dict[str, Any] = {}
+
+        def fake_urlopen(req, timeout=None):  # noqa: ARG001
+            captured["body"] = json.loads(req.data.decode("utf-8"))
+            return _Resp(json.dumps({"model": "m", "choices": [{"message": {"content": "ok"}}]}).encode("utf-8"))
+
+        with (
+            patch.object(openrouter_client, "resolve_api_key", return_value="sk-test"),
+            patch("openrouter_client.urlrequest.urlopen", fake_urlopen),
+        ):
+            openrouter_client.chat_completion([{"role": "user", "content": "hi"}], "m", None, 5)
+        self.assertNotIn("reasoning", captured["body"])
+        self.assertNotIn("response_format", captured["body"])
 
     def test_a_non_json_body_is_an_openrouter_error(self) -> None:
         with (
