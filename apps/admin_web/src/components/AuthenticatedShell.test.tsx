@@ -95,7 +95,7 @@ describe("AuthenticatedShell", () => {
 
   it("still hides the rail when storage throws", async () => {
     const user = userEvent.setup();
-    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    const setItem = vi.spyOn(localStorage, "setItem").mockImplementation(() => {
       throw new Error("blocked");
     });
     renderShell();
