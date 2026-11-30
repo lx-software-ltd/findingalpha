@@ -142,6 +142,26 @@ class EvalTests(unittest.TestCase):
         self.assertFalse(fall["passed"])
         self.assertEqual(fall["decision"], "buy")
 
+    def test_eval_uses_the_rebalance_day_cap(self) -> None:
+        seen: list[bool] = []
+
+        def check(is_rebalance_day: bool = False, **_kwargs) -> None:
+            seen.append(bool(is_rebalance_day))
+
+        def chat(messages, role, _model):
+            return _reply(role, _symbol(messages), trap_buys=False), {"cost": 0}
+
+        with (
+            patch.object(store, "put"),
+            patch("s3io.put_json"),
+            patch("config.data_bucket_name", return_value="bucket"),
+            patch("llm_budget.check", check),
+            patch("llm_budget.record"),
+        ):
+            committee_eval.run("eval-5", chat=chat, enabled=lambda: True)
+        self.assertTrue(seen)
+        self.assertTrue(all(seen))
+
     def test_unparseable_output_fails_even_when_avoid_would_pass(self) -> None:
         recorded: list[str] = []
 

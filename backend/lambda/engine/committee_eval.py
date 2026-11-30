@@ -104,7 +104,7 @@ def _case(company: dict[str, Any], chat: Chat) -> tuple[str, Decimal]:
             llm_budget,
             lambda: True,
             {"analyst": "eval", "chair": "eval"},
-            {"runId": "eval", "rebalance": False},
+            {"runId": "eval", "rebalance": True},
             str(company["symbol"]),
             {},
             validate,
