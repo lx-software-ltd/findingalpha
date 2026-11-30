@@ -2,7 +2,7 @@
   "findingalpha:CognitoDomainPrefix": "findingalpha-admin-auth",
   "findingalpha:BriefFromLocalPart": "brief",
   "findingalpha:IngestEnabled": "true",
-  "findingalpha:CommitteeEnabled": "false",
+  "findingalpha:CommitteeEnabled": "true",
   "findingalpha:CommitteeAnalystModel": "mistralai/mistral-large-4-0",
   "findingalpha:CommitteeChairModel": "mistralai/mistral-large-4-0",
   "findingalpha:TradingEnabled": "false",
