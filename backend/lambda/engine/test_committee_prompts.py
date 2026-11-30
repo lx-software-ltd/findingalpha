@@ -162,6 +162,12 @@ class PromptTests(unittest.TestCase):
         self.assertIn("at most 3", note)
         self.assertIn("odd is missing or malformed", note)
 
+    def test_the_retry_note_names_the_threshold_that_failed(self) -> None:
+        note = committee_prompts.retry_note(["threshold", "threshold fcfMarginBelow was 0.3, outside -0.05 to 0.2"])
+        self.assertIn("fcfMarginBelow was 0.3", note)
+        self.assertIn("outside -0.05 to 0.2", note)
+        self.assertEqual(note.count("allowed range"), 1)
+
     def test_the_retry_note_explains_a_risks_limit(self) -> None:
         note = committee_prompts.retry_note(["risks", "thesisBreakers", "score", "refs"])
         self.assertIn("risks must have at most 8", note)

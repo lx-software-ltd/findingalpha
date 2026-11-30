@@ -106,7 +106,9 @@ class SchemaTests(unittest.TestCase):
             KNOWN,
         )
         self.assertIn("threshold", errors)
+        self.assertIn("threshold roicBelow was 0.9, outside 0.0 to 0.2", errors)
         self.assertIn("killCriteria", errors)
+        self.assertIn("killCriteria madeUp is not a listed id", errors)
 
     def test_the_length_limits_apply(self) -> None:
         _clean, errors = committee_schema.validate_chair(

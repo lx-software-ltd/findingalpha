@@ -156,6 +156,9 @@ def retry_note(errors: list[str]) -> str:
     }
     lines = ["The previous reply was invalid."]
     for error in dict.fromkeys(errors):
+        if error.startswith("threshold ") or error.startswith("killCriteria "):
+            lines.append(f"{error}.")
+            continue
         lines.append(hints.get(error, f"{error} is missing or malformed."))
     return " ".join(lines)
 
