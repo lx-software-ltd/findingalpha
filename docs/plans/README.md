@@ -63,6 +63,7 @@ dashboard's Roadmap page shows those ids, so do not renumber them.
 | [`2026-11-30-committee-fact-sheet.md`](2026-11-30-committee-fact-sheet.md) | Name, sector, rank scale, ROIC guard, year-to-date FCF, drop heading passages |
 | [`2026-12-01-committee-run-retry.md`](2026-12-01-committee-run-retry.md) | Retry a failed committee call once, and drop theses a rebalance did not confirm |
 | [`2026-12-01-committee-trend-facts.md`](2026-12-01-committee-trend-facts.md) | Precompute the year-on-year change, cache the day's reads, replay DXC and CF at full size |
+| [`2026-12-01-committee-decline-buy.md`](2026-12-01-committee-decline-buy.md) | Draft: refuse a buy when both year-on-year figures are negative |
 
 ## Status values
 
