@@ -176,6 +176,57 @@ class EvalTests(unittest.TestCase):
         self.assertTrue(seen)
         self.assertTrue(all(seen))
 
+    def test_a_second_buy_of_a_decline_is_recorded_as_avoid(self) -> None:
+        company = {
+            "symbol": "DXC",
+            "sheet": {
+                "symbol": "DXC",
+                "facts": [
+                    {"id": "F1", "label": "roic", "value": "15.3%"},
+                    {"id": "F2", "label": "fcfMargin", "value": "8.3%"},
+                    {"id": "F67", "label": "Revenue vs a year earlier", "value": "-3.5%"},
+                    {"id": "F68", "label": "Operating income vs a year earlier", "value": "-20.6%"},
+                ],
+                "prices": [],
+                "filings": [],
+                "news": [],
+            },
+            "pack": {
+                "passages": [
+                    {"id": "K1", "document": "value.pdf", "locator": "3", "text": "Cash flow.", "question": "valuation"}
+                ],
+                "lessons": [],
+            },
+            "analyst": {
+                "verdict": "advance",
+                "score": 4,
+                "thesis": "A case.",
+                "evidence": [{"claim": "See the facts", "refs": ["F1", "F2"]}],
+                "risks": ["The decline"],
+            },
+            "bear": {
+                "objections": [{"claim": "Revenue is down.", "refs": ["F67"]}],
+                "thesisBreakers": ["The decline continues"],
+                "severity": "fatal",
+            },
+        }
+        asked: list[str] = []
+
+        def chat(messages, role, _model):
+            asked.append(messages[-1]["content"])
+            return _reply(role, "DXC", trap_buys=True).replace('"decision": "avoid"', '"decision": "buy"'), {"cost": 0}
+
+        with (
+            patch("s3io.put_json"),
+            patch("config.data_bucket_name", return_value="bucket"),
+            patch("llm_budget.check"),
+            patch("llm_budget.record"),
+        ):
+            decision, _cost = committee_eval._case(company, chat)
+        self.assertEqual(decision, "avoid")
+        self.assertEqual(len(asked), 2)
+        self.assertIn("was -3.5%", asked[1])
+
     def test_unparseable_output_fails_even_when_avoid_would_pass(self) -> None:
         recorded: list[str] = []
 

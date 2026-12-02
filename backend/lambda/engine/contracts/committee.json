@@ -20,5 +20,8 @@
     { "id": "fcfMarginBelow", "field": "fcfMargin", "op": "<", "min": -0.05, "max": 0.2 },
     { "id": "compositeRankAbove", "field": "compositeRank", "op": ">", "min": 100, "max": 600 }
   ],
+  "buyRefusal": {
+    "facts": ["Revenue vs a year earlier", "Operating income vs a year earlier"]
+  },
   "limits": { "thesisChars": 1500, "claims": 8, "qualitativeKillCriteria": 3 }
 }

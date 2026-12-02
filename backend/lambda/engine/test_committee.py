@@ -35,6 +35,14 @@ PACK = {
     ],
     "lessons": [],
 }
+_DECLINE = {
+    **SHEET,
+    "facts": [
+        *SHEET["facts"],
+        {"id": "F67", "label": "Revenue vs a year earlier", "value": "-3.5%"},
+        {"id": "F68", "label": "Operating income vs a year earlier", "value": "-20.6%"},
+    ],
+}
 
 
 def _analyst() -> str:
@@ -207,7 +215,7 @@ class CommitteeRunTests(unittest.TestCase):
             chat=chat,
             budget=kwargs.get("budget", _Cap(20)),
             enabled=kwargs.get("enabled", lambda: True),
-            sheet_for=lambda symbol: {**SHEET, "symbol": symbol},
+            sheet_for=kwargs.get("sheet_for", lambda symbol: {**SHEET, "symbol": symbol}),
             pack=PACK,
             models={"analyst": "analyst-model", "chair": "chair-model"},
         )
@@ -252,6 +260,80 @@ class CommitteeRunTests(unittest.TestCase):
         self.assertEqual(archived["usage"]["promptTokens"], 11)
         self.assertEqual(archived["usage"]["completionTokens"], 7)
         self.assertEqual(archived["usage"]["cost"], 0.02)
+
+    def test_a_second_buy_of_a_decline_is_avoid_and_writes_no_thesis(self) -> None:
+        seen = {"n": 0}
+
+        def chat(messages, role, _model):
+            if role == "chair":
+                seen["n"] += 1
+                if seen["n"] == 2:
+                    self.assertIn("Revenue vs a year earlier was -3.5%", messages[-1]["content"])
+                    self.assertIn("Operating income vs a year earlier was -20.6%", messages[-1]["content"])
+                    self.assertIn("hold or avoid", messages[-1]["content"])
+            return {"analyst": _analyst, "bear": _bear, "chair": _chair}[role]()
+
+        result = self._run(chat, sheet_for=lambda symbol: {**_DECLINE, "symbol": symbol})
+        case = self.memory.get("COMMITTEE#run-1", "CASE#AAA")
+        assert case is not None
+        self.assertEqual(seen["n"], 2)
+        self.assertEqual(case["chair"]["decision"], "avoid")
+        self.assertTrue(case["chair"]["buyRefused"])
+        self.assertNotIn("invalid", case["chair"])
+        self.assertEqual(result["counts"]["avoid"], 1)
+        self.assertEqual(result["counts"]["invalid"], 0)
+        self.assertEqual(self.memory.query_pk("THESIS#AAA"), [])
+
+    def test_a_second_buy_of_a_held_decline_stays_a_hold(self) -> None:
+        def chat(_messages, role, _model):
+            return {"analyst": _analyst, "bear": _bear, "chair": _chair}[role]()
+
+        self._run(chat, held=["AAA"], sheet_for=lambda symbol: {**_DECLINE, "symbol": symbol})
+        case = self.memory.get("COMMITTEE#run-1", "CASE#AAA")
+        assert case is not None
+        self.assertEqual(case["chair"]["decision"], "hold")
+        self.assertTrue(case["chair"]["buyRefused"])
+        self.assertNotIn("invalid", case["chair"])
+        thesis = self.memory.query_pk("THESIS#AAA")
+        self.assertEqual(thesis[0]["positionEffect"], "keep")
+        self.assertEqual(thesis[0]["decision"], "hold")
+        self.assertFalse(thesis[0]["invalid"])
+
+    def test_a_decline_that_the_chair_changes_to_hold_is_kept(self) -> None:
+        seen = {"n": 0}
+
+        def chat(_messages, role, _model):
+            if role != "chair":
+                return _analyst() if role == "analyst" else _bear()
+            seen["n"] += 1
+            return _chair("buy" if seen["n"] == 1 else "hold")
+
+        self._run(chat, sheet_for=lambda symbol: {**_DECLINE, "symbol": symbol})
+        case = self.memory.get("COMMITTEE#run-1", "CASE#AAA")
+        assert case is not None
+        self.assertEqual(seen["n"], 2)
+        self.assertEqual(case["chair"]["decision"], "hold")
+        self.assertNotIn("buyRefused", case["chair"])
+
+    def test_one_negative_year_change_can_still_be_bought(self) -> None:
+        seen = {"n": 0}
+        sheet = {
+            **_DECLINE,
+            "facts": [
+                *SHEET["facts"],
+                {"id": "F67", "label": "Revenue vs a year earlier", "value": "-3.5%"},
+                {"id": "F68", "label": "Operating income vs a year earlier", "value": "16.5%"},
+            ],
+        }
+
+        def chat(_messages, role, _model):
+            if role == "chair":
+                seen["n"] += 1
+            return {"analyst": _analyst, "bear": _bear, "chair": _chair}[role]()
+
+        result = self._run(chat, sheet_for=lambda symbol: {**sheet, "symbol": symbol})
+        self.assertEqual(seen["n"], 1)
+        self.assertEqual(result["counts"]["buy"], 1)
 
     def test_invalid_twice_is_avoid(self) -> None:
         def chat(_messages, role, _model):

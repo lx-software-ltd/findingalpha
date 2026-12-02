@@ -64,6 +64,7 @@ def validate_chair(
     payload: dict[str, Any],
     known: set[str],
     analyst: dict[str, Any] | None = None,
+    sheet: dict[str, Any] | None = None,
 ) -> tuple[dict[str, Any], list[str]]:
     limits = committee_contract.load()["limits"]
     errors: list[str] = []
@@ -104,6 +105,9 @@ def validate_chair(
             errors.append("buy facts")
         if not criteria:
             errors.append("buy kill criteria")
+    refusal = buy_refusal_error(sheet, decision)
+    if refusal:
+        errors.append(refusal)
     clean = {
         "decision": decision,
         "conviction": conviction,
@@ -186,6 +190,57 @@ def _kill(value: Any) -> tuple[list[dict[str, Any]], list[str]]:
             continue
         clean.append({"id": item["id"], "threshold": threshold})
     return clean, errors
+
+
+def buy_refusal_error(sheet: dict[str, Any] | None, decision: Any) -> str | None:
+    """A buy is refused only when every listed year-on-year fact is a negative percent."""
+    if decision != "buy" or not isinstance(sheet, dict):
+        return None
+    labels = _refusal_labels()
+    if len(labels) < 2:
+        return None
+    found: list[str] = []
+    for label in labels:
+        value = _labeled(sheet, label)
+        if not _negative_percent(value):
+            return None
+        found.append(f"{label} was {value}")
+    return "buyRefusal " + ". ".join(found)
+
+
+def settle_chair(chair: dict[str, Any], errors: list[str], *, held: bool) -> dict[str, Any]:
+    """Keep a clean reply. A refused buy is avoid, or hold when the name is already held."""
+    if chair and not errors:
+        return chair
+    refusal = bool(chair) and chair.get("decision") == "buy" and bool(errors)
+    if refusal and all(str(item).startswith("buyRefusal") for item in errors):
+        return {**chair, "decision": "hold" if held else "avoid", "buyRefused": True}
+    return {**chair, "decision": "avoid", "invalid": True}
+
+
+def _refusal_labels() -> list[str]:
+    raw = committee_contract.load().get("buyRefusal") or {}
+    facts = raw.get("facts") if isinstance(raw, dict) else None
+    if not isinstance(facts, list):
+        return []
+    return [str(item) for item in facts if isinstance(item, str) and item]
+
+
+def _labeled(sheet: dict[str, Any], label: str) -> str | None:
+    for fact in sheet.get("facts") or []:
+        if isinstance(fact, dict) and fact.get("label") == label:
+            value = fact.get("value")
+            return str(value) if value is not None else None
+    return None
+
+
+def _negative_percent(value: str | None) -> bool:
+    if not isinstance(value, str) or not value.endswith("%"):
+        return False
+    try:
+        return float(value[:-1].strip()) < 0
+    except ValueError:
+        return False
 
 
 def _fact_refs(analyst: dict[str, Any] | None) -> int:

@@ -168,6 +168,19 @@ class PromptTests(unittest.TestCase):
         self.assertIn("outside -0.05 to 0.2", note)
         self.assertEqual(note.count("allowed range"), 1)
 
+    def test_the_chair_is_told_a_double_decline_cannot_be_bought(self) -> None:
+        message = committee_prompts.chair_messages(SHEET, PACK, {}, {})[1]["content"]
+        self.assertIn(
+            "A buy is refused when both Revenue vs a year earlier and Operating income vs a year earlier are negative.",
+            message,
+        )
+        note = committee_prompts.retry_note(
+            ["buyRefusal Revenue vs a year earlier was -3.5%. Operating income vs a year earlier was -20.6%"]
+        )
+        self.assertIn("Revenue vs a year earlier was -3.5%", note)
+        self.assertIn("Operating income vs a year earlier was -20.6%", note)
+        self.assertIn("The decision must be hold or avoid.", note)
+
     def test_the_retry_note_explains_a_risks_limit(self) -> None:
         note = committee_prompts.retry_note(["risks", "thesisBreakers", "score", "refs"])
         self.assertIn("risks must have at most 8", note)

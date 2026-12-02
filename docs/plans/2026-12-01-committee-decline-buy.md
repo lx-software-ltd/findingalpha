@@ -1,6 +1,6 @@
 # Plan: Refuse a buy when both year-on-year figures are negative
 
-**Status**: Draft
+**Status**: In progress
 **Zone**: red
 
 ## Goal
