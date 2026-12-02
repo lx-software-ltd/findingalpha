@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PIN = "8ed507ce395319e1cb0b1d40d26a5f5897cf211f"
+PIN = "1f23ee1a61e8e3856dd9950784f93e11dafcd269"
 
 
 class LighthouseWorkflowTest(unittest.TestCase):
