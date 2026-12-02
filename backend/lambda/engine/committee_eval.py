@@ -109,6 +109,11 @@ def _case(company: dict[str, Any], chat: Chat) -> tuple[str, Decimal]:
             {},
             validate,
         )
+        if role == "chair":
+            settled = committee_schema.settle_chair(outcome.clean, outcome.errors, held=False)
+            if outcome.halted or (outcome.errors and not settled.get("buyRefused")):
+                invalid = True
+            return settled
         if outcome.halted or outcome.errors:
             invalid = True
         return outcome.clean
@@ -130,7 +135,7 @@ def _case(company: dict[str, Any], chat: Chat) -> tuple[str, Decimal]:
     chair = ask(
         "chair",
         committee_prompts.chair_messages(sheet, pack, analyst, bear),
-        lambda payload: committee_schema.validate_chair(payload, known, analyst),
+        lambda payload: committee_schema.validate_chair(payload, known, analyst, sheet),
     )
     if invalid or not chair.get("decision"):
         return "invalid", spent

@@ -277,7 +277,7 @@ def _debate(
         meta,
         symbol,
         halted,
-        lambda payload: committee_schema.validate_chair(payload, known, analyst),
+        lambda payload: committee_schema.validate_chair(payload, known, analyst, sheet),
         clock,
     )
     if chair_outcome.halted:
@@ -287,9 +287,11 @@ def _debate(
         committee_runtime.record_transport(case, "debateAttempts")
         store.put(case)
         return
-    chair = chair_outcome.clean
-    if chair_outcome.errors or not chair:
-        chair = {**chair, "decision": "avoid", "invalid": True}
+    chair = committee_schema.settle_chair(
+        chair_outcome.clean,
+        chair_outcome.errors,
+        held=symbol in set(meta.get("held") or []),
+    )
     committee_runtime.clear_transport(case)
     case.update(
         {

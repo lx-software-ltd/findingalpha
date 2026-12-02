@@ -37,6 +37,15 @@ def _chair(**overrides):
     return body
 
 
+def _trend(revenue: str, income: str) -> dict:
+    return {
+        "facts": [
+            {"id": "F67", "label": "Revenue vs a year earlier", "value": revenue},
+            {"id": "F68", "label": "Operating income vs a year earlier", "value": income},
+        ]
+    }
+
+
 class SchemaTests(unittest.TestCase):
     def test_a_code_fence_parses_and_extra_prose_fails(self) -> None:
         fenced, errors = committee_schema.parse_reply('```json\n{"verdict": "advance"}\n```')
@@ -109,6 +118,34 @@ class SchemaTests(unittest.TestCase):
         self.assertIn("threshold roicBelow was 0.9, outside 0.0 to 0.2", errors)
         self.assertIn("killCriteria", errors)
         self.assertIn("killCriteria madeUp is not a listed id", errors)
+
+    def test_a_buy_is_refused_only_when_both_year_changes_are_negative(self) -> None:
+        both, errors = committee_schema.validate_chair(
+            _chair(decision="buy"), KNOWN, _analyst(), _trend("-3.5%", "-20.6%")
+        )
+        self.assertIn(
+            "buyRefusal Revenue vs a year earlier was -3.5%. Operating income vs a year earlier was -20.6%", errors
+        )
+        self.assertEqual(both["decision"], "buy")
+        _clean, one = committee_schema.validate_chair(
+            _chair(decision="buy"), KNOWN, _analyst(), _trend("-3.5%", "16.5%")
+        )
+        self.assertFalse(any(item.startswith("buyRefusal") for item in one))
+        _clean, unknown = committee_schema.validate_chair(
+            _chair(decision="buy"), KNOWN, _analyst(), _trend("-3.5%", "unknown")
+        )
+        self.assertFalse(any(item.startswith("buyRefusal") for item in unknown))
+        _clean, flat = committee_schema.validate_chair(
+            _chair(decision="buy"), KNOWN, _analyst(), _trend("-3.5%", "0.0%")
+        )
+        self.assertFalse(any(item.startswith("buyRefusal") for item in flat))
+        _clean, held = committee_schema.validate_chair(_chair(decision="hold"), KNOWN, None, _trend("-3.5%", "-20.6%"))
+        self.assertEqual(held, [])
+        avoided = committee_schema.settle_chair(both, errors, held=False)
+        kept = committee_schema.settle_chair(both, errors, held=True)
+        self.assertEqual((avoided["decision"], avoided["buyRefused"]), ("avoid", True))
+        self.assertNotIn("invalid", avoided)
+        self.assertEqual((kept["decision"], kept["buyRefused"]), ("hold", True))
 
     def test_the_length_limits_apply(self) -> None:
         _clean, errors = committee_schema.validate_chair(

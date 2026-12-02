@@ -159,6 +159,9 @@ def retry_note(errors: list[str]) -> str:
         if error.startswith("threshold ") or error.startswith("killCriteria "):
             lines.append(f"{error}.")
             continue
+        if error.startswith("buyRefusal "):
+            lines.append(f"{error.removeprefix('buyRefusal ')}. The decision must be hold or avoid.")
+            continue
         lines.append(hints.get(error, f"{error} is missing or malformed."))
     return " ".join(lines)
 
@@ -180,6 +183,10 @@ def _chair_rules() -> str:
             lines.append(f"  - {rule['id']} ({exit_when}): a fraction from {low} to {high} (0.10 means 10%).")
         else:
             lines.append(f"  - {rule['id']} ({exit_when}): a number from {low} to {high}.")
+    labels = contract.get("buyRefusal", {}).get("facts") if isinstance(contract.get("buyRefusal"), dict) else None
+    if isinstance(labels, list) and len(labels) >= 2:
+        named = " and ".join(str(label) for label in labels)
+        lines.append(f"- A buy is refused when both {named} are negative. Choose hold or avoid.")
     return "\n".join(lines)
 
 

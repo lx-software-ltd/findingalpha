@@ -102,6 +102,12 @@ export const committee = {
       "max": 600
     }
   ],
+  "buyRefusal": {
+    "facts": [
+      "Revenue vs a year earlier",
+      "Operating income vs a year earlier"
+    ]
+  },
   "limits": {
     "thesisChars": 1500,
     "claims": 8,
