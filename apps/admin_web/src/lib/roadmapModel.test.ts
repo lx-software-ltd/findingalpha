@@ -3,6 +3,8 @@ import {
   blockingOwnerTasks,
   currentMilestone,
   milestoneProgress,
+  nextMilestone,
+  openMilestones,
   overallProgress,
   planUrl,
   stepStatus,
@@ -50,6 +52,8 @@ describe("roadmapModel", () => {
 
   it("picks the first unfinished milestone and the open tasks that block it", () => {
     expect(currentMilestone(roadmap)?.id).toBe("M02");
+    expect(nextMilestone(roadmap)?.id).toBe("M02");
+    expect(openMilestones(roadmap)).toEqual([]);
     const open = blockingOwnerTasks(roadmap.milestones[1], roadmap, new Set(["O02"]));
     expect(open.map((task) => task.id)).toEqual(["O01"]);
     expect(planUrl(roadmap.milestones[0])).toBe(
@@ -72,5 +76,45 @@ describe("roadmapModel", () => {
       ownerTasks: [],
     };
     expect(overallProgress(finished)).toEqual({ done: 1, total: 1, percent: 100 });
+  });
+
+  it("keeps an open milestone and names the next one whose dependencies are done", () => {
+    const file: RoadmapFile = {
+      milestones: [
+        { id: "M03", title: "Earlier", plan: "docs/plans/03.md", zone: "yellow", status: "done", steps: [] },
+        {
+          id: "M04",
+          title: "Data ingest",
+          plan: "docs/plans/04.md",
+          zone: "yellow",
+          status: "in_progress",
+          dependsOn: ["M03"],
+          steps: [],
+        },
+        { id: "M08", title: "Committee", plan: "docs/plans/08.md", zone: "yellow", status: "done", steps: [] },
+        {
+          id: "M09",
+          title: "Portfolio",
+          plan: "docs/plans/09.md",
+          zone: "red",
+          status: "not_started",
+          dependsOn: ["M08"],
+          steps: [],
+        },
+        {
+          id: "M10",
+          title: "Daily",
+          plan: "docs/plans/10.md",
+          zone: "red",
+          status: "not_started",
+          dependsOn: ["M09"],
+          steps: [],
+        },
+      ],
+      ownerTasks: [],
+    };
+    expect(currentMilestone(file)?.id).toBe("M04");
+    expect(openMilestones(file).map((milestone) => milestone.id)).toEqual(["M04"]);
+    expect(nextMilestone(file)?.id).toBe("M09");
   });
 });

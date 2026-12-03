@@ -35,8 +35,9 @@ describe("CostsPage", () => {
     );
     expect(await screen.findByRole("heading", { name: "Costs" })).toBeTruthy();
     expect(await screen.findByRole("progressbar", { name: "Today" })).toBeTruthy();
+    expect(screen.getByRole("progressbar", { name: "Rebalance day" })).toBeTruthy();
+    expect(screen.getByText("$0.40 of $8.00")).toBeTruthy();
     expect(screen.getByText("$2.50 of $25.00")).toBeTruthy();
     expect(screen.getByText("$13.01 of $45.00")).toBeTruthy();
-    expect(screen.getByText(/Rebalance day cap \$8.00/)).toBeTruthy();
   });
 });

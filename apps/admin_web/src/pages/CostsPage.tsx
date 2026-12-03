@@ -12,13 +12,14 @@ export function CostsPage() {
       ) : (
         <>
           <BudgetBar label="Today" value={data.dayUsd} cap={data.dayCapUsd} />
+          <BudgetBar label="Rebalance day" value={data.dayUsd} cap={data.rebalanceDayCapUsd} />
           <BudgetBar label="This month" value={data.monthUsd} cap={data.monthCapUsd} />
           <BudgetBar label="Knowledge base storage" value={data.knowledgeBase.storageUsd} cap={15} />
           <BudgetBar label="Knowledge base retrievals" value={data.knowledgeBase.retrievalUsd} cap={5} />
           <BudgetBar label="AWS estimate" value={data.awsMonthlyUsd} cap={data.awsMonthlyUsd || 1} />
           <BudgetBar label="Month total" value={data.totalUsd} cap={data.ceilingUsd} />
           <p className="text-secondary">
-            Rebalance day cap ${data.rebalanceDayCapUsd.toFixed(2)}. Knowledge base {data.knowledgeBase.retrievals.toLocaleString("en-US")} retrievals.
+            Knowledge base {data.knowledgeBase.retrievals.toLocaleString("en-US")} retrievals. The rebalance-day bar uses the same day's spend as Today, measured against the rebalance cap.
           </p>
         </>
       )}

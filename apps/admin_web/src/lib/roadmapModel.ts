@@ -13,6 +13,7 @@ export type RoadmapMilestone = {
   readonly zone: string;
   readonly status: string;
   readonly pullRequests?: readonly string[];
+  readonly dependsOn?: readonly string[];
   readonly steps: readonly RoadmapStep[];
 };
 
@@ -49,6 +50,22 @@ export function currentMilestone(roadmap: RoadmapFile): RoadmapMilestone | undef
     roadmap.milestones.find((milestone) => milestone.status === "in_progress") ??
     roadmap.milestones.find((milestone) => milestone.status === "not_started")
   );
+}
+
+export function openMilestones(roadmap: RoadmapFile): RoadmapMilestone[] {
+  return roadmap.milestones.filter((milestone) => milestone.status === "in_progress");
+}
+
+export function nextMilestone(roadmap: RoadmapFile): RoadmapMilestone | undefined {
+  const done = new Set(
+    roadmap.milestones.filter((milestone) => milestone.status === "done").map((milestone) => milestone.id),
+  );
+  return roadmap.milestones.find((milestone) => {
+    if (milestone.status !== "not_started") {
+      return false;
+    }
+    return (milestone.dependsOn ?? []).every((id) => done.has(id));
+  });
 }
 
 export function blockingOwnerTasks(

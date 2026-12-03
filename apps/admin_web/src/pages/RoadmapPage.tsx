@@ -3,8 +3,9 @@ import { useOwnerTasks, useSetOwnerTask } from "../hooks/useOwnerTasks";
 import { AdminKpi, AdminPageHeader } from "../components/ui";
 import {
   blockingOwnerTasks,
-  currentMilestone,
   milestoneProgress,
+  nextMilestone,
+  openMilestones,
   overallProgress,
   planUrl,
   stepStatus,
@@ -69,10 +70,14 @@ export function RoadmapPage() {
   const done = tasks.data?.done ?? {};
   const doneIds = new Set(Object.keys(done));
   const progress = overallProgress(roadmap);
-  const current = currentMilestone(roadmap);
+  const open = openMilestones(roadmap);
+  const next = nextMilestone(roadmap);
   const milestonesDone = roadmap.milestones.filter((milestone) => milestone.status === "done").length;
   const openTasks = roadmap.ownerTasks.filter((task) => !doneIds.has(task.id));
-  const currentBlockers = current ? new Set(blockingOwnerTasks(current, roadmap, doneIds).map((task) => task.id)) : new Set<string>();
+  const focus = [...open, ...(next ? [next] : [])];
+  const currentBlockers = new Set(
+    focus.flatMap((milestone) => blockingOwnerTasks(milestone, roadmap, doneIds).map((task) => task.id)),
+  );
   const ordered = [...roadmap.ownerTasks].sort((left, right) => Number(currentBlockers.has(right.id)) - Number(currentBlockers.has(left.id)));
 
   return (
@@ -87,7 +92,8 @@ export function RoadmapPage() {
       <div className="admin-kpi-row">
         <AdminKpi label="Steps" value={`${progress.done} / ${progress.total}`} hint={`${progress.percent}%`} />
         <AdminKpi label="Milestones" value={`${milestonesDone} / ${roadmap.milestones.length}`} />
-        <AdminKpi label="Current" value={current ? `${current.id} ${current.title}` : "—"} />
+        <AdminKpi label="In progress" value={open.length ? open.map((milestone) => `${milestone.id} ${milestone.title}`).join(", ") : "—"} />
+        <AdminKpi label="Next" value={next ? `${next.id} ${next.title}` : "—"} />
         <AdminKpi label="Open owner tasks" value={String(openTasks.length)} />
       </div>
       <section className="card shadow-sm mb-4">
