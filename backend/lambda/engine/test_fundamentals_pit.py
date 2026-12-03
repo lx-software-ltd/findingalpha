@@ -136,6 +136,9 @@ class NormaliseTest(unittest.TestCase):
     def test_the_contract_prefers_the_planned_tags(self) -> None:
         maps = load_tag_maps()
         self.assertEqual(maps["flows"]["revenue"][0], "Revenues")
+        self.assertEqual(maps["flows"]["capex"][0], "PaymentsToAcquirePropertyPlantAndEquipment")
+        self.assertIn("PaymentsToAcquireProductiveAssets", maps["flows"]["capex"])
+        self.assertIn("PaymentsForProceedsFromProductiveAssets", maps["flows"]["capex"])
         self.assertEqual(maps["stocks"]["sharesOutstanding"][0], "dei:EntityCommonStockSharesOutstanding")
         self.assertEqual(
             maps["shareFlows"]["weightedDilutedShares"], ["WeightedAverageNumberOfDilutedSharesOutstanding"]

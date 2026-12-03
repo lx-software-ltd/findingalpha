@@ -103,6 +103,9 @@ class PromptTests(unittest.TestCase):
         self.assertIn("Kill criteria are exit rules", task)
         self.assertIn("is not a reason to buy", task)
         self.assertIn("Conviction 5 means", task)
+        self.assertIn("Conviction 3 means the decision is hold", task)
+        self.assertIn("A backed objection that is serious is hold or avoid, not a buy.", task)
+        self.assertNotIn("the evidence outweighs them", task)
         self.assertIn("thesis and rationale: at most 1500 characters each", task)
         self.assertIn("conviction: an integer from 1 to 5, not a string", task)
 
@@ -136,6 +139,13 @@ class PromptTests(unittest.TestCase):
         self.assertIn("Company AAA (Example Midstream), Energy sector as of", user)
         self.assertIn("Rank is across 80 names in the universe. 1 is the highest value.", user)
         self.assertIn("universe rank 4 of 80, 1 is highest", user)
+
+    def test_an_unknown_rank_is_left_off_the_fact_line(self) -> None:
+        facts = [dict(item) for item in SHEET["facts"]]
+        facts[0] = {**facts[0], "rank": "unknown"}
+        sheet = {**SHEET, "facts": facts, "universeSize": 80}
+        user = committee_prompts.analyst_messages(sheet, PACK)[1]["content"]
+        self.assertNotIn("universe rank", user)
 
     def test_the_roles_use_the_computed_year_change(self) -> None:
         for messages in (

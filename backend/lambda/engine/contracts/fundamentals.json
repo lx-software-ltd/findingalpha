@@ -11,7 +11,12 @@
     "interestExpense": ["InterestExpense", "InterestExpenseDebt"],
     "depreciationAmortization": ["DepreciationDepletionAndAmortization", "DepreciationAndAmortization"],
     "operatingCashFlow": ["NetCashProvidedByUsedInOperatingActivities"],
-    "capex": ["PaymentsToAcquirePropertyPlantAndEquipment"],
+    "capex": [
+      "PaymentsToAcquirePropertyPlantAndEquipment",
+      "PaymentsToAcquireProductiveAssets",
+      "PaymentsForProceedsFromProductiveAssets",
+      "PaymentsToAcquireOtherPropertyPlantAndEquipment"
+    ],
     "shareBasedCompensation": ["ShareBasedCompensation", "AllocatedShareBasedCompensationExpense"]
   },
   "stocks": {

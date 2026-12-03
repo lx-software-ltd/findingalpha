@@ -373,7 +373,11 @@ def _call(
         result = chat(messages, role, model)
     except openrouter_client.OpenRouterError as exc:
         logger.warning("committee model call failed role=%s status=%s error=%s", role, exc.status, str(exc)[:300])
-        return None, "transport", empty
+
+        def again() -> tuple[str | None, str, dict[str, Any]]:
+            return _call(role, messages, chat, budget, enabled, model, rebalance, halted, clock)
+
+        return committee_runtime.limited_call(exc, clock, halted, again)
     text, usage = (
         result if isinstance(result, tuple) else (str(result), {"cost": 0, "promptTokens": 0, "completionTokens": 0})
     )
@@ -473,6 +477,10 @@ def _stop(meta: dict[str, Any], status: str) -> dict[str, Any]:
     meta["counts"] = counts
     meta["finishedAt"] = timeutil.now_iso()
     store.put(meta)
+    if meta.get("rebalance"):
+        import job_runs
+
+        job_runs.settle_monthly_rebalance(str(meta.get("runId") or ""), status, counts)
     logger.info("committee run finished run=%s status=%s counts=%s", meta["runId"], status, counts)
     return {"ok": status != "stopped_budget", "status": status, "counts": counts, "runId": meta["runId"]}
 

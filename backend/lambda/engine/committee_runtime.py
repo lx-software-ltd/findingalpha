@@ -72,6 +72,7 @@ def switch_on() -> bool:
 
 CALL_TIMEOUT_SECONDS = 150
 CALL_NEED_MS = 180_000
+RATE_LIMIT_WAIT_S = 20
 
 
 def live_chat(messages: list[dict[str, str]], role: str, model: str) -> tuple[str, dict[str, Any]]:
@@ -121,6 +122,40 @@ class SteadyClock:
 
 
 steady_clock = SteadyClock()
+
+
+def limited_call(
+    exc: BaseException,
+    clock: Any,
+    halted: dict[str, str],
+    again: Any,
+) -> tuple[str | None, str, dict[str, Any]]:
+    """A 429 waits once. If it is still limited, the chunk stops and the name is not a failure."""
+    if getattr(exc, "status", None) != 429:
+        return None, "transport", {}
+    if halted.get("reason") == "rate_waited":
+        halted["reason"] = "rate_limit"
+        return None, "halt", {}
+    if retry_rate_limit(clock, exc):
+        halted["reason"] = "rate_waited"
+        text, flag, usage = again()
+        if halted.get("reason") == "rate_waited":
+            halted.pop("reason", None)
+        return text, flag, usage
+    halted["reason"] = "rate_limit"
+    return None, "halt", {}
+
+
+def retry_rate_limit(clock: Any, exc: BaseException) -> bool:
+    """Wait once for a 429 when this invocation can still finish the call."""
+    if getattr(exc, "status", None) != 429:
+        return False
+    if millis(clock) < CALL_NEED_MS + (RATE_LIMIT_WAIT_S + 5) * 1000:
+        return False
+    import time
+
+    time.sleep(RATE_LIMIT_WAIT_S)
+    return True
 
 
 def millis(clock: Any) -> int:

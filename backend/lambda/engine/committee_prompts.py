@@ -63,6 +63,7 @@ _CHAIR_TASK = (
     "no fact shows revenue or operating income in decline, "
     "the doctrine passages support owning the business, and every backed objection is minor. "
     "A doubt with no fact behind it does not block a buy. "
+    "A backed objection that is serious is hold or avoid, not a buy. "
     "Choose hold when the business is close to the sector median: not clearly better, not broken; "
     "or when clear strengths and a backed, serious objection are in balance. "
     "Choose avoid when a backed objection shows the business in decline or a thesis that cannot be trusted. "
@@ -70,7 +71,7 @@ _CHAIR_TASK = (
     "Kill criteria are exit rules for after a purchase. "
     "A figure that has not crossed one is not a reason to buy. "
     "Conviction 5 means no backed objection remains and no figure the thesis depends on is unknown. "
-    "Conviction 3 means backed objections remain and the evidence outweighs them. "
+    "Conviction 3 means the decision is hold: a backed objection is serious enough that this is not a buy. "
     "Conviction 1 or 2 means the decision is close. "
     "If the sheet gives Revenue vs a year earlier or Operating income vs a year earlier, use that value. "
     "A negative value is a decline. Do not calculate it again."
@@ -228,8 +229,9 @@ def _block(
         extra = ""
         if fact.get("sectorMedian"):
             extra = f" (sector median {fact.get('sectorMedian')}"
-            if fact.get("rank"):
-                extra += f", universe rank {fact.get('rank')}"
+            rank = str(fact.get("rank") or "")
+            if rank.isdigit():
+                extra += f", universe rank {rank}"
                 if isinstance(size, int) and not isinstance(size, bool) and size:
                     extra += f" of {size}"
                 extra += ", 1 is highest"
