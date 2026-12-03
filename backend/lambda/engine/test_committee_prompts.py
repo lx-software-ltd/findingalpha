@@ -141,9 +141,11 @@ class PromptTests(unittest.TestCase):
         self.assertIn("universe rank 4 of 80, 1 is highest", user)
 
     def test_an_unknown_rank_is_left_off_the_fact_line(self) -> None:
-        facts = [dict(item) for item in SHEET["facts"]]
-        facts[0] = {**facts[0], "rank": "unknown"}
-        sheet = {**SHEET, "facts": facts, "universeSize": 80}
+        raw = SHEET["facts"]
+        assert isinstance(raw, list) and raw and isinstance(raw[0], dict)
+        copied = {str(key): str(value) for key, value in raw[0].items()}
+        copied["rank"] = "unknown"
+        sheet = {**SHEET, "facts": [copied], "universeSize": 80}
         user = committee_prompts.analyst_messages(sheet, PACK)[1]["content"]
         self.assertNotIn("universe rank", user)
 
