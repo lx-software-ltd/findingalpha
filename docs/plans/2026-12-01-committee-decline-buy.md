@@ -78,15 +78,13 @@ It does not hardcode them.
 
 ## Done when
 
-This pull request is done when the plan is on `main` and the contract
-is unchanged.
-
-After a later yes, and only then: tests first, then the contract and
-the engine. `python3 scripts/sync-contracts.py` and
-`python3 scripts/check-contracts.py` pass. Engine unittest and ruff
-pass. After Deploy Backend, `committee_eval` passes, DXC is avoid, and
-CF is buy. One `monthly_rebalance` comes after that eval passes.
-The owner read the cases in chat on 3 Dec 2026. M08-T12 is done.
+The contract rule is in place and Deploy Backend shipped it.
+`committee_eval` passes when DXC is not a buy. A second buy is stored
+as avoid, which the unit tests cover. The live evaluation and the
+live rebalance each bought once and then held, so the stored decision
+is hold, not avoid. CF stays a buy. One `monthly_rebalance` ran after
+that eval. The cases were shown in chat on 3 Dec 2026 and the owner
+said to close the step. M08-T12 is done.
 
 ## Rollback
 

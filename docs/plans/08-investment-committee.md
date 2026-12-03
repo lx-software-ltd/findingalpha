@@ -1,6 +1,6 @@
 # Plan: M08 investment committee
 
-**Status**: Done. The dry run, the evaluation, and one rebalance finished under the $8 cap. The owner read three cases in chat on 3 Dec 2026.
+**Status**: Done. The dry run and the evaluation finished. The evaluation has its own $0.50 stop. One rebalance finished under the $8 rebalance-day cap, and the Costs page shows that day's spend against the cap. DXC hold, CF buy, and AM buy were shown in chat on 3 Dec 2026, and the owner said to close the step.
 **Zone**: yellow. Red parts: `contracts/committee.json`,
 `contracts/budgets.json`, new parameters, schedules and routes in CDK.
 
