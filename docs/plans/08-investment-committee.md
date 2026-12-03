@@ -1,6 +1,6 @@
 # Plan: M08 investment committee
 
-**Status**: In progress. The software for T01–T11 is in. T12 is the live run: stack `CommitteeEnabled` on, then dry run, eval, and one rebalance.
+**Status**: Done. The dry run, the evaluation, and one rebalance finished under the $8 cap. The owner read three cases in chat on 3 Dec 2026.
 **Zone**: yellow. Red parts: `contracts/committee.json`,
 `contracts/budgets.json`, new parameters, schedules and routes in CDK.
 

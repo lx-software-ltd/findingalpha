@@ -1213,7 +1213,7 @@ export const roadmap = {
       "title": "Investment committee",
       "plan": "docs/plans/08-investment-committee.md",
       "zone": "yellow",
-      "status": "in_progress",
+      "status": "done",
       "dependsOn": [
         "M06",
         "M07"
@@ -1278,7 +1278,7 @@ export const roadmap = {
         {
           "id": "M08-T12",
           "title": "First real run",
-          "status": "todo"
+          "status": "done"
         }
       ]
     },
