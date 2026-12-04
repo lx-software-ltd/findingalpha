@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 from typing import Any
 
 import brief
@@ -20,7 +21,7 @@ def send(
     from_address: str,
     now: str,
 ) -> dict[str, Any]:
-    """Send once. A second call does not call the sender."""
+    """Send once. A second call does not call the sender, even after a failed first call."""
     if not enabled or not recipient or not from_address:
         return {"sent": False, "reason": "disabled"}
     kind = "REBALANCE" if document.get("kind") == "rebalance" else "DAILY"
@@ -29,14 +30,66 @@ def send(
         return {"sent": False, "reason": "already"}
     row.update({"pk": f"BRIEF#{document['date']}", "sk": kind, "sendStartedAt": now})
     records.put(row)
-    message_id = sender(
-        subject=brief.subject(document), text=brief.render_text(document), html=brief.render_html(document)
-    )
+    try:
+        message_id = sender(
+            subject=brief.subject(document), text=brief.render_text(document), html=brief.render_html(document)
+        )
+    except Exception as exc:
+        row["sendError"] = type(exc).__name__
+        records.put(row)
+        raise
     row["sentAt"] = now
     row["messageId"] = message_id
     records.put(row)
     logger.info("brief sent date=%s", document["date"])
     return {"sent": True, "messageId": message_id}
+
+
+def deliver(document: dict[str, Any], records: Any, now: str, *, sender: Any = None) -> dict[str, Any]:
+    """Send with the stack settings and the email switch. A send error is reported, not raised."""
+    import kill_switch
+
+    recipient, from_address = addresses()
+    try:
+        return send(
+            document,
+            records,
+            sender or ses_sender(from_address, recipient),
+            enabled=kill_switch.is_enabled("briefEmailEnabled"),
+            recipient=recipient,
+            from_address=from_address,
+            now=now,
+        )
+    except Exception as exc:
+        logger.error("brief send failed date=%s error=%s", document.get("date"), type(exc).__name__)
+        return {"sent": False, "reason": "send_failed", "error": type(exc).__name__}
+
+
+def addresses() -> tuple[str, str]:
+    """The recipient and the sender. Either is empty when the stack has not set it."""
+    recipient = os.environ.get("BRIEF_RECIPIENT_EMAIL", "").strip()
+    domain = os.environ.get("MAIL_SENDING_DOMAIN", "").strip()
+    local = os.environ.get("BRIEF_FROM_LOCAL_PART", "").strip()
+    return recipient, (f"{local}@{domain}" if domain and local else "")
+
+
+def ses_sender(from_address: str, recipient: str) -> Any:
+    """A sender that uses SES v2. The client is made only when a message is sent."""
+
+    def _send(*, subject: str, text: str, html: str) -> str:
+        import boto3
+
+        body: dict[str, Any] = {"Text": {"Data": text, "Charset": "UTF-8"}}
+        if html:
+            body["Html"] = {"Data": html, "Charset": "UTF-8"}
+        response = boto3.client("sesv2").send_email(
+            FromEmailAddress=from_address,
+            Destination={"ToAddresses": [recipient]},
+            Content={"Simple": {"Subject": {"Data": subject, "Charset": "UTF-8"}, "Body": body}},
+        )
+        return str(response.get("MessageId") or "")
+
+    return _send
 
 
 def send_alert(

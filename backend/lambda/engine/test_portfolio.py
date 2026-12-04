@@ -36,6 +36,12 @@ class PortfolioTest(unittest.TestCase):
         )
         self.assertEqual(first, second)
 
+    def test_a_hold_on_a_name_not_owned_does_not_open_a_position(self) -> None:
+        passing = {**_thesis("PPP", 5, "hold"), "positionEffect": "pass"}
+        kept = {**_thesis("KKK", 4, "hold"), "positionEffect": "keep"}
+        weights = portfolio.build_target([passing, kept], [], {"PPP": "a", "KKK": "b"}, 1.0, REGISTER)
+        self.assertEqual(set(weights), {"KKK"})
+
     def test_a_name_cap_keeps_the_excess_in_cash(self) -> None:
         theses = [_thesis(f"S{index}", 5) for index in range(3)]
         sectors = {f"S{index}": f"g{index}" for index in range(3)}
