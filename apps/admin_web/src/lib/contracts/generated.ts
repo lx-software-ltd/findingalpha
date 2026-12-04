@@ -1310,16 +1310,18 @@ export const roadmap = {
       "title": "Portfolio, ledger, paper broker",
       "plan": "docs/plans/09-portfolio-ledger-broker.md",
       "zone": "red",
-      "status": "not_started",
+      "status": "in_progress",
       "dependsOn": [
         "M08"
       ],
-      "pullRequests": [],
+      "pullRequests": [
+        "https://github.com/lx-software-ltd/findingalpha/pull/170"
+      ],
       "steps": [
         {
           "id": "M09-T01",
           "title": "Spike and memo",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M09-T02",
