@@ -86,11 +86,13 @@ export function useRunJob() {
     mutationFn: ({
       job,
       portfolioSize,
+      confirm,
       confirmDeletion,
       stop,
     }: {
       job: string;
       portfolioSize?: number;
+      confirm?: boolean;
       confirmDeletion?: boolean;
       stop?: boolean;
     }) => {
@@ -98,9 +100,11 @@ export function useRunJob() {
         ? { confirmDeletion: true }
         : stop
           ? { stop: true }
-          : portfolioSize === undefined
-            ? undefined
-            : { portfolioSize };
+          : confirm
+            ? { confirm: true }
+            : portfolioSize === undefined
+              ? undefined
+              : { portfolioSize };
       return adminFetchJson<{ accepted: boolean; portfolioSize?: number }>(`/v1/admin/jobs/${job}/run`, {
         method: "POST",
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),

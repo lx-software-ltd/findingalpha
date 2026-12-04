@@ -1,16 +1,16 @@
 # Paper runbook
 
-Trading stays off until the owner turns it on. This page does not start real-money trading.
+Paper trading can propose and send orders to the Alpaca paper account. This page does not start real-money trading.
 
 ## Switches
 
-`TradingEnabled` and `LeverageEnabled` stay off. `BriefEmailEnabled` is on in the stack parameters. `IngestEnabled` and `CommitteeEnabled` can stay on. The broker mode stays `paper`. There is no live host and no live secret in this build. Email still needs the **System** setting `briefEmailEnabled` on as well.
+`TradingEnabled` and `BriefEmailEnabled` are on in the stack parameters. `LeverageEnabled` stays off. `IngestEnabled` and `CommitteeEnabled` can stay on. The broker mode stays `paper`. There is no live host. Each switch also needs the matching **System** setting on, or it is still off.
 
 ## What a session does once trading is on
 
 The schedules are in `backend/infrastructure/lib/schedules.ts`. While the trading switch is off, `reconcile`, `daily_check`, `execute_holds`, `post_trade`, `broker_setup`, and `broker_smoke` record `skipped_disabled` and send nothing.
 
-`broker_setup` and `broker_smoke` also refuse unless the job params set `confirm` to true. Do not set that until the owner is watching. The smoke job buys or sells one share of SPY. It is not part of this build's run.
+`broker_setup` and `broker_smoke` also refuse unless the job params set `confirm` to true. On **System**, Run for `broker_setup` sends that confirm and opens the paper book. Do not run `broker_smoke` unless you mean to buy or sell one share of SPY.
 
 ## The monthly rebalance
 

@@ -282,7 +282,13 @@ export function SystemPage() {
       <ConfirmDialog
         open={pendingJob !== null}
         title="Run job"
-        body={pendingJob ? `Run ${pendingJob} now?` : ""}
+        body={
+          pendingJob === "broker_setup"
+            ? "Run broker_setup now? This opens the Alpaca paper book."
+            : pendingJob
+              ? `Run ${pendingJob} now?`
+              : ""
+        }
         confirmLabel="Run"
         confirmDisabled={pendingJob === "backtest" && chosenSize(names) === null}
         onCancel={() => setPendingJob(null)}
@@ -293,21 +299,28 @@ export function SystemPage() {
           if (name === "backtest" && size === null) return;
           const explicit = size !== null && size !== registerSize ? size : null;
           setPendingJob(null);
-          runJob.mutate(explicit === null ? { job: name } : { job: name, portfolioSize: explicit }, {
-            onSuccess: (result) => {
-              if (explicit !== null && result.portfolioSize !== explicit) {
+          runJob.mutate(
+            name === "broker_setup"
+              ? { job: name, confirm: true }
+              : explicit === null
+                ? { job: name }
+                : { job: name, portfolioSize: explicit },
+            {
+              onSuccess: (result) => {
+                if (explicit !== null && result.portfolioSize !== explicit) {
+                  setAccepted(null);
+                  setRunError(`The server did not confirm ${explicit} names. The run may use the register size.`);
+                  return;
+                }
+                setRunError(null);
+                setAccepted(explicit === null ? name : `${name}, ${explicit} names`);
+              },
+              onError: (error: unknown) => {
                 setAccepted(null);
-                setRunError(`The server did not confirm ${explicit} names. The run may use the register size.`);
-                return;
-              }
-              setRunError(null);
-              setAccepted(explicit === null ? name : `${name}, ${explicit} names`);
+                setRunError(getAdminApiErrorMessage(error) ?? "The run was refused.");
+              },
             },
-            onError: (error: unknown) => {
-              setAccepted(null);
-              setRunError(getAdminApiErrorMessage(error) ?? "The run was refused.");
-            },
-          });
+          );
         }}
       >
         {pendingJob === "backtest" ? (

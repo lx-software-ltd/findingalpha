@@ -5,7 +5,7 @@
   "findingalpha:CommitteeEnabled": "true",
   "findingalpha:CommitteeAnalystModel": "mistralai/mistral-large-2512",
   "findingalpha:CommitteeChairModel": "mistralai/mistral-large-2512",
-  "findingalpha:TradingEnabled": "false",
+  "findingalpha:TradingEnabled": "true",
   "findingalpha:LeverageEnabled": "false",
   "findingalpha:BriefEmailEnabled": "true",
   "findingalpha:PublicApiWritesEnabled": "true",
