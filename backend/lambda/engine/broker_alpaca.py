@@ -9,7 +9,8 @@ from broker import BrokerError
 from http_client import HttpStatusError
 
 PAPER_HOST = "https://paper-api.alpaca.markets"
-_SECRET_ID = "findingalpha/alpaca-paper"
+# Secrets Manager name, not a password.
+_SECRET_ID = "findingalpha/alpaca-paper"  # nosec B105
 _DUPLICATE = frozenset({409, 422})
 
 JsonCall = Callable[..., Any]
