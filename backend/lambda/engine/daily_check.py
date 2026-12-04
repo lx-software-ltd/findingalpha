@@ -90,14 +90,38 @@ def run(
     if merged:
         orders.propose(
             merged,
-            {item["symbol"]: "thesis" for item in merged},
-            "hash",
+            _thesis_ids(merged, theses),
+            _register_hash(theses, register),
             "risk_trim",
             _float_prices(prices),
             records=records,
             batch_id=f"daily-{date}",
         )
+    import cycle_load
+
+    cycle_load.remember_level(records, level, leverage_enabled)
     return {"ok": True, "status": "succeeded", "intents": merged, "watch": watch, "level": level, "buysHalted": halted}
+
+
+def _thesis_ids(intents: list[dict[str, Any]], theses: list[dict[str, Any]]) -> dict[str, str]:
+    by_symbol = {str(item.get("symbol") or ""): item for item in theses}
+    found: dict[str, str] = {}
+    for item in intents:
+        symbol = str(item["symbol"])
+        thesis = by_symbol.get(symbol) or {}
+        version = thesis.get("sk") or thesis.get("createdAt") or "active"
+        found[symbol] = f"{symbol}/{version}"
+    return found
+
+
+def _register_hash(theses: list[dict[str, Any]], register: dict[str, Any]) -> str:
+    for thesis in theses:
+        digest = str(thesis.get("registerHash") or "")
+        if digest and digest != "hash":
+            return digest
+    import methodology
+
+    return methodology.scoring_hash(register)
 
 
 def _kill(thesis: dict[str, Any], snapshot: dict[str, Any]) -> dict[str, Any] | None:

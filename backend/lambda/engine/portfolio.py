@@ -14,8 +14,13 @@ def build_target(
     sectors: dict[str, str],
     level: float,
     register: dict[str, Any],
+    held: dict[str, float] | None = None,
+    *,
+    apply_vetoes: bool = True,
 ) -> dict[str, float]:
-    """Weights by symbol. Names are chosen in a fixed order, then capped."""
+    """Weights by symbol. A screen with ranks picks the book. Otherwise conviction does."""
+    if any(isinstance(row.get("rank"), int) for row in screen_rows):
+        return _ranked_target(theses, screen_rows, sectors, level, register, held or {}, apply_vetoes)
     rules = register["portfolio"]
     composite = {str(row["symbol"]): float(row.get("composite") or 0) for row in screen_rows}
     minimum = int(rules["minConvictionToBuy"])
@@ -97,8 +102,106 @@ def diff(
             sells.append(_intent(symbol, "sell", -delta, change, reason))
         else:
             buys.append(_intent(symbol, "buy", delta, change, reason))
-    _limit_turnover(buys, sells, prices, equity, float(rules["maxMonthlyTurnover"]))
+    invested = sum(float(positions.get(symbol, 0)) * float(prices.get(symbol) or 0) for symbol in positions)
+    if equity > 0 and invested / equity > 0.05:
+        _limit_turnover(buys, sells, prices, equity, float(rules["maxMonthlyTurnover"]))
     return sells + [item for item in buys if item["quantity"] > 0]
+
+
+def limit_buys_to_sell_proceeds(intents: list[dict[str, Any]], prices: dict[str, float]) -> list[dict[str, Any]]:
+    """Scale buys down to the cash the sales in the same list raise."""
+    sells = [item for item in intents if item["side"] == "sell"]
+    buys = [item for item in intents if item["side"] == "buy"]
+    proceeds = sum(item["quantity"] * prices[item["symbol"]] for item in sells)
+    buy_value = sum(item["quantity"] * prices[item["symbol"]] for item in buys)
+    if buy_value <= proceeds or buy_value <= 0:
+        return intents
+    if proceeds <= 0:
+        return sells
+    scale = proceeds / buy_value
+    kept: list[dict[str, Any]] = []
+    for item in buys:
+        item["quantity"] = math.floor(item["quantity"] * scale)
+        if item["quantity"] > 0:
+            kept.append(item)
+    return sells + kept
+
+
+def _ranked_target(
+    theses: list[dict[str, Any]],
+    screen_rows: list[dict[str, Any]],
+    sectors: dict[str, str],
+    level: float,
+    register: dict[str, Any],
+    held: dict[str, float],
+    apply_vetoes: bool,
+) -> dict[str, float]:
+    """Top ranks, equal weight. A held name stays until its rank falls past the band.
+
+    The committee removes a name only with an avoid that cites a source, or
+    with a thesis already marked exit. An avoid without a citation does not.
+    """
+    rules = register["portfolio"]
+    band = int(rules.get("sellWhenRankAbove") or 40)
+    vetoed = _vetoed(theses) if apply_vetoes else set()
+    ranked = sorted(
+        (row for row in screen_rows if isinstance(row.get("rank"), int)),
+        key=lambda row: (int(row["rank"]), str(row.get("symbol") or "")),
+    )
+    room = float(rules["maxSectorWeight"]) / float(rules["maxPositionWeightAtBuy"])
+    chosen: list[str] = []
+    seen: set[str] = set()
+    counts: dict[str, int] = {}
+
+    def accept(row: dict[str, Any]) -> None:
+        symbol = str(row.get("symbol") or "")
+        if not symbol or symbol in seen or symbol in vetoed or len(chosen) >= int(rules["maxPositions"]):
+            return
+        sector = sectors.get(symbol) or str(row.get("sector") or "")
+        if not sector or counts.get(sector, 0) + 1 > room + _DUST:
+            return
+        sectors[symbol] = sector
+        chosen.append(symbol)
+        seen.add(symbol)
+        counts[sector] = counts.get(sector, 0) + 1
+
+    for row in ranked:
+        symbol = str(row.get("symbol") or "")
+        if symbol in held and float(held.get(symbol) or 0) > 0 and int(row["rank"]) <= band:
+            accept(row)
+    for row in ranked:
+        accept(row)
+    return _equal_weights(chosen, level, register, sectors)
+
+
+def _equal_weights(
+    symbols: list[str], level: float, register: dict[str, Any], sectors: dict[str, str]
+) -> dict[str, float]:
+    rules = register["portfolio"]
+    if not symbols:
+        return {}
+    exposure = max(0.0, float(level) - float(rules["cashBufferWeight"]))
+    share = exposure / len(symbols)
+    cap = float(rules["maxPositionWeightAtBuy"])
+    weights = {symbol: min(share, cap) for symbol in symbols}
+    _cap_sectors(weights, sectors, float(rules["maxSectorWeight"]) * float(level))
+    return weights
+
+
+def _vetoed(theses: list[dict[str, Any]]) -> set[str]:
+    found: set[str] = set()
+    for thesis in theses:
+        symbol = str(thesis.get("symbol") or "")
+        if not symbol:
+            continue
+        if thesis.get("status") == "exit" or (thesis.get("decision") == "avoid" and _cited(thesis)):
+            found.add(symbol)
+    return found
+
+
+def _cited(thesis: dict[str, Any]) -> bool:
+    citations = thesis.get("citations")
+    return isinstance(citations, list) and any(str(item).strip() for item in citations)
 
 
 def _cap_names(weights: dict[str, float], cap: float) -> None:

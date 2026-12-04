@@ -62,7 +62,13 @@ class ThesisStoreTests(unittest.TestCase):
             symbol="AAA",
             held=True,
             runId="run-1",
-            chair={"decision": "avoid", "thesis": "Leave.", "rationale": "Debt rose.", "invalid": True},
+            chair={
+                "decision": "avoid",
+                "thesis": "Leave.",
+                "rationale": "Debt rose.",
+                "invalid": True,
+                "citations": ["F1"],
+            },
         )
         assert written is not None
         self.assertEqual(written["status"], "exit")
@@ -70,6 +76,14 @@ class ThesisStoreTests(unittest.TestCase):
         self.assertEqual(written["reason"], "Debt rose.")
         self.assertTrue(written["invalid"])
         self.assertEqual(written["gsi1pk"], "THESIS_EXIT")
+
+    def test_an_avoid_without_a_citation_does_not_exit(self) -> None:
+        memory = _Memory()
+        written = self._apply(
+            memory, symbol="AAA", held=True, chair={"decision": "avoid", "thesis": "Leave.", "citations": []}
+        )
+        self.assertIsNone(written)
+        self.assertEqual(memory.items, {})
 
     def test_hold_on_a_name_we_do_not_own_is_a_pass(self) -> None:
         memory = _Memory()

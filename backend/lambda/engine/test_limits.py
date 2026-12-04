@@ -187,7 +187,8 @@ class LimitsTest(unittest.TestCase):
             positions={"AAA": 20},
             orders=[{"symbol": "AAA", "side": "sell", "quantity": 13, "thesisId": "t1"}],
         )
-        self.assertIn("order_too_large:AAA", sell)
+        self.assertNotIn("order_too_large:AAA", sell)
+        self.assertEqual(sell, [])
 
     def test_too_many_orders_is_blocked(self) -> None:
         symbols = [f"S{i:02d}" for i in range(41)]
@@ -223,6 +224,13 @@ class LimitsTest(unittest.TestCase):
 
     def test_buys_are_blocked_when_halted_and_sells_are_not(self) -> None:
         self.assertIn("buys_halted", _check(orders=[_buy()], buys_halted=True))
+        funded = _check(
+            equity=1000,
+            positions={"AAA": 10},
+            orders=[{"symbol": "AAA", "side": "sell", "quantity": 5, "thesisId": "t1"}, _buy(quantity=4)],
+            buys_halted=True,
+        )
+        self.assertNotIn("buys_halted", funded)
         sell = _check(
             positions={"AAA": 2},
             orders=[{"symbol": "AAA", "side": "sell", "quantity": 1, "thesisId": "t1"}],

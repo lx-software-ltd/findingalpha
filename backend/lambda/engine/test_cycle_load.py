@@ -96,6 +96,27 @@ class CycleLoadTest(unittest.TestCase):
             found = cycle_load._dividends(["2026-12-03", "2026-12-04"])
         self.assertEqual(found, [{"symbol": "AAA", "exDate": "2026-12-04", "cashPerShare": "0.10"}])
 
+    def test_closes_stop_at_the_newest_file_before_today(self) -> None:
+        sessions = ["2026-12-03", "2026-12-04", "2026-12-31"]
+
+        def exists(_bucket: str, key: str, client: object = None) -> bool:
+            del client
+            return "date=2026-12-03/" in key
+
+        with (
+            patch.object(cycle_load, "_today", return_value=date(2026, 12, 5)),
+            patch("config.data_bucket_name", return_value="bucket"),
+            patch("market_files.sessions", return_value=sessions),
+            patch("s3io.exists", side_effect=exists),
+            patch("market_files.raw_closes", return_value={"AAA": 10.0}) as raw,
+        ):
+            closes, newest, previous = cycle_load._closes()
+        self.assertEqual(closes, {"AAA": 10.0})
+        self.assertEqual(newest, "2026-12-03")
+        self.assertEqual(previous, "2026-12-04")
+        self.assertLess(newest, previous)
+        raw.assert_called_once()
+
 
 if __name__ == "__main__":
     unittest.main()

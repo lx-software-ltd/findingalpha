@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from datetime import date
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -9,6 +10,8 @@ from zoneinfo import ZoneInfo
 import holds
 import orders
 import timeutil
+
+logger = logging.getLogger(__name__)
 
 _NEW_YORK = ZoneInfo("America/New_York")
 _FINAL = frozenset({"filled", "partially_filled", "canceled", "rejected", "expired"})
@@ -51,11 +54,12 @@ def execute_holds(
             register=register,
             prices=prices,
             universe=set(prices),
-            sectors={symbol: "book" for symbol in prices},
+            sectors=_sectors(),
             target_level=target_level,
             trading_enabled=True,
             sides=frozenset({"sell"}),
             blockers=blockers,
+            buys_halted=_buys_halted(records, register),
         )
         submitted.extend(result["submitted"])
         for hold in holds.due(now, records).get(batch_id, []):
@@ -123,9 +127,14 @@ def continue_open(
         return {"ok": True, "status": "deferred", "submitted": []}
     submitted: list[str] = []
     seen: set[str] = set()
+    due = set(holds.due(now, records))
+    halted = _buys_halted(records, register)
+    sector_map = _sectors()
     for order in records.query_pk(orders.PK, "ORDER#"):
         batch_id = str(order.get("batchId") or "")
         if not batch_id or batch_id in seen or order.get("side") != "buy" or order.get("status") != "held":
+            continue
+        if batch_id not in due:
             continue
         seen.add(batch_id)
         result = orders.continue_batch(
@@ -135,10 +144,11 @@ def continue_open(
             register=register,
             prices=prices,
             universe=set(prices),
-            sectors={symbol: "book" for symbol in prices},
+            sectors=sector_map,
             target_level=target_level,
             trading_enabled=True,
             blockers=blockers,
+            buys_halted=halted,
         )
         submitted.extend(result.get("submitted") or [])
     return {"ok": True, "status": "succeeded", "submitted": submitted}
@@ -159,6 +169,28 @@ def _block_due(records: Any, now: str, reasons: list[str]) -> None:
             item["status"] = "blocked"
             records.put(item)
             orders.mark_blocked(item["orderId"], records, reasons)
+
+
+def _sectors() -> dict[str, str]:
+    """Sectors from the newest universe. An empty map fails a buy closed rather than as one sector."""
+    try:
+        import cycle_data
+
+        return cycle_data.sectors()
+    except Exception as exc:
+        logger.warning("sectors unavailable error=%s", type(exc).__name__)
+        return {}
+
+
+def _buys_halted(records: Any, register: dict[str, Any]) -> bool:
+    try:
+        import cycle_load
+        import leverage
+
+        return leverage.buys_halted(leverage.drawdown(cycle_load._series(records)), register)
+    except Exception as exc:
+        logger.warning("drawdown unavailable error=%s", type(exc).__name__)
+        return True
 
 
 def _move_price(records: Any, batch_id: str, prices: dict[str, float], register: dict[str, Any]) -> None:

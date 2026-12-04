@@ -129,8 +129,18 @@ def submit_batch(
             transition(item["orderId"], "held", "blocked", records, blockedReasons=violations)
         return {"submitted": [], "blocked": violations}
     submitted: list[str] = []
+    proceeds = _sell_proceeds(records, batch_id, prices)
+    spent = 0.0
     for item in _sells_first(pending):
-        if _blocked_for(item["side"], blockers):
+        reasons = _blocker_reasons(item["side"], blockers)
+        funded = False
+        rotation = register.get("leverage", {}).get("haltBuysFundsRotation", True) is not False
+        if item["side"] == "buy" and reasons == ["drawdown_halt"] and rotation:
+            cost = _order_cost(item, prices)
+            if spent + cost <= proceeds + max(equity, 0.0) * 0.005:
+                funded = True
+                spent += cost
+        if reasons is None or (reasons and not funded):
             transition(item["orderId"], "held", "blocked", records, blockedReasons=["breaker"])
             continue
         try:
@@ -158,7 +168,64 @@ def continue_batch(batch_id: str, broker: Any, **kwargs: Any) -> dict[str, Any]:
     final = {"filled", "partially_filled", "canceled", "rejected", "expired", "vetoed", "blocked"}
     if any(item["status"] not in final for item in sells):
         return {"submitted": [], "waiting": True}
+    prices = kwargs.get("prices") or {}
+    if kwargs.get("buys_halted") and _rotation_funded(orders, prices, _equity(broker)):
+        kwargs = {**kwargs, "buys_halted": False}
     return submit_batch(batch_id, broker, sides=frozenset({"buy"}), **kwargs)
+
+
+def _sell_proceeds(records: Any, batch_id: str, prices: dict[str, float]) -> float:
+    """Cash the batch's sales raise, including sales that have already filled."""
+    total = 0.0
+    for item in _batch(records, batch_id):
+        if item.get("side") != "sell":
+            continue
+        if item.get("status") not in {"held", "submitted", "filled", "partially_filled"}:
+            continue
+        total += _order_cost(item, prices)
+    return total
+
+
+def _order_cost(item: dict[str, Any], prices: dict[str, float]) -> float:
+    price = prices.get(str(item.get("symbol") or ""))
+    if isinstance(price, bool) or not isinstance(price, (int, float)) or float(price) <= 0:
+        return 0.0
+    try:
+        quantity = float(item.get("quantity") or 0)
+    except (TypeError, ValueError):
+        return 0.0
+    if quantity <= 0:
+        return 0.0
+    return quantity * float(price)
+
+
+def _rotation_funded(orders: list[dict[str, Any]], prices: dict[str, float], equity: float) -> bool:
+    buy_value = sum(_order_cost(item, prices) for item in orders if item.get("side") == "buy")
+    sell_value = sum(
+        _order_cost(item, prices)
+        for item in orders
+        if item.get("side") == "sell" and item.get("status") in {"filled", "partially_filled", "held", "submitted"}
+    )
+    return buy_value <= sell_value + max(equity, 0.0) * 0.005
+
+
+def _equity(broker: Any) -> float:
+    try:
+        return float(broker.account()["equity"])
+    except (TypeError, ValueError, KeyError):
+        return 0.0
+
+
+def _blocker_reasons(side: str, blockers: Any) -> list[str] | None:
+    """Blocker names. ``None`` means the reader failed and the order stays held."""
+    reader = blockers if blockers is not None else _default_blockers
+    try:
+        found = reader(side)
+    except Exception:
+        return None
+    if isinstance(found, list):
+        return [str(item) for item in found]
+    return ["breaker"] if found else []
 
 
 def _blocked_for(side: str, blockers: Any) -> bool:

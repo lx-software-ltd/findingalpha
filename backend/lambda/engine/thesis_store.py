@@ -30,7 +30,8 @@ def apply(case: dict[str, Any], *, now: str | None = None) -> dict[str, Any] | N
     if decision not in {"buy", "hold", "avoid"} or not symbol:
         return None
     held = bool(case.get("held"))
-    if decision == "avoid" and not held:
+    citations = case.get("citations") or chair.get("citations") or []
+    if decision == "avoid" and (not held or not _cited(citations)):
         return None
     stamp = now or timeutil.now_iso()
     effect = _effect(str(decision), held)
@@ -85,6 +86,10 @@ def retire_unconfirmed(kept: set[str], held: set[str]) -> list[str]:
         seen.add(symbol)
         retired.append(symbol)
     return retired
+
+
+def _cited(citations: object) -> bool:
+    return isinstance(citations, list) and any(str(item).strip() for item in citations)
 
 
 def _effect(decision: str, held: bool) -> str:

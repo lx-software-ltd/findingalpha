@@ -182,6 +182,20 @@ def _safe_write(run: JobRun) -> None:
         _write(run)
     except STORAGE_ERRORS as exc:
         _log_event("warning", tag="job_run_write_failed", job=run.job, error=error_code(exc))
+    if run.status != "failed":
+        return
+    try:
+        import cycle_alert
+        import store
+
+        cycle_alert.notify(
+            f"job-{run.job}",
+            f"findingalpha job {run.job} failed",
+            [run.error_class or run.status],
+            store,
+        )
+    except Exception as exc:
+        _log_event("warning", tag="job_alert_failed", job=run.job, error=type(exc).__name__)
 
 
 def _watch_failures(run: JobRun) -> None:

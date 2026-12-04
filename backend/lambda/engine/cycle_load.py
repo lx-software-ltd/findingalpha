@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import logging
 from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
 from zoneinfo import ZoneInfo
 
+logger = logging.getLogger(__name__)
 _NEW_YORK = ZoneInfo("America/New_York")
 
 
@@ -37,6 +39,9 @@ def reconcile_call(
         "prices": prices,
         "dates": dates,
         "dividends": dividends if dividends is not None else _dividends(dates),
+        "level": _stored_level(records)[0],
+        "rules_applied": _stored_level(records)[1],
+        "settlement_debits": _borrowed(records, dates),
     }
 
 
@@ -65,21 +70,23 @@ def daily_call(
             return {"ok": False, "status": "failed", "error": "prices missing"}
     priced = {symbol: Decimal(str(value)) for symbol, value in prices.items()}
     switches = _switches(leverage_enabled, committee_enabled)
+    held = set(ledger.positions(records))
+    facts = _daily_facts(records, held, day.isoformat())
     return {
         "date": day.isoformat(),
         "today": day,
         "records": records,
         "register": _register(register),
         "theses": theses if theses is not None else _theses(),
-        "snapshots": {},
+        "snapshots": facts["snapshots"],
         "positions": ledger.positions(records),
         "prices": priced,
         "equity": ledger.equity(priced, records),
-        "costs": {},
-        "filings": {},
-        "news": {},
+        "costs": facts["costs"],
+        "filings": facts["filings"],
+        "news": facts["news"],
         "universe": set(priced),
-        "market": market,
+        "market": market if market is not None else facts["market"],
         "equity_series": _series(records),
         "current_level": _level(records),
         "leverage_enabled": switches[0],
@@ -283,11 +290,69 @@ def _closes() -> tuple[dict[str, float] | None, str, str]:
         sessions = market_files.sessions(bucket)
         if not sessions:
             return None, "", ""
-        newest = sessions[-1]
-        previous = sessions[-2] if len(sessions) > 1 else newest
-        return market_files.raw_closes(bucket, newest, sessions), newest, previous
+        newest, expected = market_files.priced_session(bucket, sessions, _today().isoformat())
+        if not newest:
+            return None, "", expected
+        return market_files.raw_closes(bucket, newest, sessions), newest, expected
     except Exception:
         return None, "", ""
+
+
+def remember_level(records: Any, level: float, rules_applied: bool) -> None:
+    """Keep the leverage decision for the next reconcile and the newest snapshot."""
+    import ledger
+
+    records.put({"pk": ledger.PK, "sk": "LEVEL", "level": float(level), "rulesApplied": bool(rules_applied)})
+    snaps = records.query_pk(ledger.PK, "SNAP#")
+    if not snaps:
+        return
+    last = snaps[-1]
+    last["level"] = float(level)
+    last["rulesApplied"] = bool(rules_applied)
+    records.put(last)
+
+
+def _stored_level(records: Any) -> tuple[float, bool]:
+    import ledger
+
+    row = records.get(ledger.PK, "LEVEL") or {}
+    try:
+        level = float(row.get("level") or 1)
+    except (TypeError, ValueError):
+        level = 1.0
+    return level, bool(row.get("rulesApplied"))
+
+
+def _borrowed(records: Any, dates: list[str]) -> dict[str, float]:
+    """Cash below zero is the debit margin interest is charged on."""
+    import ledger
+
+    try:
+        debit = max(0.0, -float(ledger.cash_real(records)))
+    except (TypeError, ValueError):
+        debit = 0.0
+    return {day: debit for day in dates}
+
+
+def _daily_facts(records: Any, symbols: set[str], day: str) -> dict[str, Any]:
+    facts: dict[str, Any] = {"snapshots": {}, "costs": {}, "filings": {}, "news": {}, "market": None}
+    try:
+        import cycle_data
+
+        facts["snapshots"] = cycle_data.factor_snapshots(symbols)
+        facts["filings"] = cycle_data.filing_counts(symbols)
+        facts["news"] = cycle_data.news_counts(symbols, day)
+        facts["market"] = cycle_data.market(day)
+    except Exception as exc:
+        logger.warning("daily facts unavailable error=%s", type(exc).__name__)
+    try:
+        import cycle_data
+
+        facts["costs"] = cycle_data.average_costs(records)
+    except Exception as exc:
+        logger.warning("average cost unavailable error=%s", type(exc).__name__)
+        facts["costs"] = {}
+    return facts
 
 
 def _dividends(dates: list[str]) -> list[dict[str, Any]]:

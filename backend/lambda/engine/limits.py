@@ -55,7 +55,8 @@ def check_batch(
         price = _price(prices, symbol)
         if price is None:
             _add(violations, f"missing_price:{symbol}")
-        elif shares * price / equity > float(register["execution"]["maxOrderWeight"]):
+        elif side == "buy" and shares * price / equity > float(register["execution"]["maxOrderWeight"]):
+            # A sale is how a position that grew past the cap gets out.
             _add(violations, f"order_too_large:{symbol}")
         if side == "buy" and symbol not in universe:
             _add(violations, f"outside_universe:{symbol}")
@@ -66,7 +67,8 @@ def check_batch(
             _add(violations, f"outside_universe:{symbol}")
     if len(orders) > int(register["execution"]["maxOrdersPerDay"]):
         _add(violations, "too_many_orders")
-    if has_buy and buys_halted:
+    rotation = register.get("leverage", {}).get("haltBuysFundsRotation", True) is not False
+    if has_buy and buys_halted and not (rotation and _funded(orders, prices, equity)):
         _add(violations, "buys_halted")
     if not has_buy:
         return violations
@@ -130,6 +132,22 @@ def _weights(
         if value / equity > sector_cap + _DUST:
             _add(violations, f"sector:{sector}")
     return violations
+
+
+def _funded(orders: list[dict[str, Any]], prices: dict[str, float], equity: float) -> bool:
+    """True when the buys in this batch cost no more than the sales in it."""
+    buy_value = 0.0
+    sell_value = 0.0
+    for order in orders:
+        price = _price(prices, str(order.get("symbol") or ""))
+        shares = _shares(order.get("quantity"))
+        if price is None or shares is None:
+            continue
+        if order.get("side") == "buy":
+            buy_value += shares * price
+        elif order.get("side") == "sell":
+            sell_value += shares * price
+    return buy_value <= sell_value + max(equity, 0.0) * 0.005
 
 
 def _add(violations: list[str], code: str) -> None:

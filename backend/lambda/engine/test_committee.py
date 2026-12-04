@@ -760,7 +760,13 @@ class ThesisStoreTests(unittest.TestCase):
             import thesis_store
 
             written = thesis_store.apply(
-                {"symbol": "AAA", "held": True, "chair": {"decision": "avoid", "thesis": "Leave."}, "runId": "run-1"},
+                {
+                    "symbol": "AAA",
+                    "held": True,
+                    "citations": ["F1"],
+                    "chair": {"decision": "avoid", "thesis": "Leave."},
+                    "runId": "run-1",
+                },
                 now="2026-11-01T00:00:00.000Z",
             )
         assert written is not None

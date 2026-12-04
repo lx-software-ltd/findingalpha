@@ -20,6 +20,7 @@ def run(
     dividends: list[dict[str, Any]] | None = None,
     settlement_debits: dict[str, Any] | None = None,
     level: float = 1.0,
+    rules_applied: bool = False,
     benchmarks: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     """Book what the broker reported, then compare quantities and cash."""
@@ -38,6 +39,7 @@ def run(
         "cashReal": str(ledger.cash_real(records)),
         "gross": str(_gross(records, prices)),
         "level": level,
+        "rulesApplied": bool(rules_applied),
         "benchmarks": benchmarks or {},
     }
     if dates:

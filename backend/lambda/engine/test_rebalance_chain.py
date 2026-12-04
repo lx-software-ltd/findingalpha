@@ -159,8 +159,11 @@ class RebalanceChainTest(unittest.TestCase):
         records = _book()
         breakers.trip("drawdown_halt", "drawdown", {}, records, "2026-12-04")
         result = _propose(records)
-        self.assertEqual({item["side"] for item in _orders(records)}, {"sell"})
-        self.assertIn("Buys are halted. Only sales were proposed.", result["notes"])
+        placed = {(item["symbol"], item["side"]): item for item in _orders(records)}
+        self.assertEqual(placed[("DDD", "sell")]["quantity"], 10)
+        self.assertEqual(placed[("AAA", "buy")]["quantity"], 2)
+        self.assertEqual(placed[("BBB", "buy")]["quantity"], 6)
+        self.assertIn("Buys are limited to sale proceeds.", result["notes"])
 
     def test_a_held_name_without_a_price_fails_the_proposal(self) -> None:
         records = _book()

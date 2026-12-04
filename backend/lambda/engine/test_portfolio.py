@@ -117,7 +117,7 @@ class PortfolioTest(unittest.TestCase):
             REGISTER,
             {"AAA": {"status": "active"}},
         )
-        self.assertEqual(buys[0]["quantity"], 2)
+        self.assertEqual(buys[0]["quantity"], 5)
         funded = portfolio.diff(
             {"BBB": 0.5},
             {"AAA": 5},
@@ -127,6 +127,44 @@ class PortfolioTest(unittest.TestCase):
             {"BBB": {"status": "active"}},
         )
         self.assertEqual(funded[-1]["quantity"], 5)
+
+    def test_an_invested_book_still_caps_turnover(self) -> None:
+        intents = portfolio.diff(
+            {"AAA": 0.4, "BBB": 0.5},
+            {"AAA": 4},
+            100,
+            {"AAA": 10, "BBB": 10},
+            REGISTER,
+            {"AAA": {"status": "active"}, "BBB": {"status": "active"}},
+        )
+        bought = next(item for item in intents if item["symbol"] == "BBB")
+        self.assertEqual(bought["quantity"], 2)
+
+    def test_ranks_keep_a_held_name_and_a_cited_avoid_removes_one(self) -> None:
+        rows = [{"symbol": f"S{index}", "rank": index + 1, "sector": "a" if index < 3 else "b"} for index in range(8)]
+        sectors = {row["symbol"]: str(row["sector"]) for row in rows}
+        rules = {**REGISTER, "portfolio": {**REGISTER["portfolio"], "maxPositions": 4, "sellWhenRankAbove": 6}}
+        vetoed = portfolio.build_target(
+            [{"symbol": "S0", "decision": "avoid", "status": "active", "citations": ["F1"]}],
+            rows,
+            sectors,
+            1.0,
+            rules,
+            {"S5": 1},
+        )
+        self.assertNotIn("S0", vetoed)
+        self.assertIn("S5", vetoed)
+        self.assertEqual(len(vetoed), 4)
+        self.assertTrue(all(weight <= 0.08 + 1e-9 for weight in vetoed.values()))
+        kept = portfolio.build_target(
+            [{"symbol": "S0", "decision": "avoid", "status": "active", "citations": []}],
+            rows,
+            sectors,
+            1.0,
+            rules,
+            {"S5": 1},
+        )
+        self.assertIn("S0", kept)
 
     def test_a_small_weight_change_is_left_alone(self) -> None:
         # 5 shares on 1,000 dollars is a 0.5 percent change, under the 1 percent minimum.
