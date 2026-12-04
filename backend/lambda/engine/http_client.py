@@ -106,8 +106,10 @@ def _once(
     opener: Opener,
     retry_on: frozenset[int],
     errors: str,
+    method: str = "GET",
+    body: bytes | None = None,
 ) -> str:
-    request = urllib.request.Request(url, headers=headers, method="GET")
+    request = urllib.request.Request(url, data=body, headers=headers, method=method)
     try:
         with opener(request, timeout=timeout) as response:
             return _decode(response.read(), errors)
@@ -128,6 +130,8 @@ def get_text(
     retry_on: frozenset[int] | None = None,
     errors: str = "strict",
     attempts: int = _ATTEMPTS,
+    method: str = "GET",
+    body: bytes | None = None,
 ) -> str:
     """GET a text body.
 
@@ -143,7 +147,7 @@ def get_text(
     host = _host(url)
     for attempt in range(1, attempts + 1):
         try:
-            return _once(url, sent, timeout, fetch, extra, errors)
+            return _once(url, sent, timeout, fetch, extra, errors, method, body)
         except _Retry as exc:
             last = exc
             transport = None
@@ -169,6 +173,29 @@ def get_text(
         raise HttpTransportError(host, attempts) from None
     assert last is not None  # nosec B101
     raise HttpStatusError(last.status, last.body)
+
+
+def post_json(
+    url: str, payload: dict[str, Any], headers: dict[str, str] | None = None, timeout: float = 30, **kwargs: Any
+) -> Any:
+    """POST a JSON object. The body is not written to the log."""
+    return _body_json("POST", url, payload, headers, timeout, **kwargs)
+
+
+def patch_json(
+    url: str, payload: dict[str, Any], headers: dict[str, str] | None = None, timeout: float = 30, **kwargs: Any
+) -> Any:
+    """PATCH a JSON object. The body is not written to the log."""
+    return _body_json("PATCH", url, payload, headers, timeout, **kwargs)
+
+
+def _body_json(
+    method: str, url: str, payload: dict[str, Any], headers: dict[str, str] | None, timeout: float, **kwargs: Any
+) -> Any:
+    sent = dict(headers or {})
+    sent.setdefault("Content-Type", "application/json")
+    text = get_text(url, sent, timeout, method=method, body=json.dumps(payload).encode("utf-8"), **kwargs)
+    return json.loads(text) if text else {}
 
 
 def get_json(

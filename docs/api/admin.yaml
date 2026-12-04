@@ -393,6 +393,158 @@ paths:
                 $ref: "#/components/schemas/Object"
         default:
           $ref: "#/components/responses/Problem"
+  /v1/admin/portfolio/summary:
+    get:
+      summary: Paper portfolio summary
+      security:
+        - AdminBearerAuth: []
+      responses:
+        "200":
+          description: JSON object. Field names are snake_case.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Object"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/admin/portfolio/positions:
+    get:
+      summary: Paper portfolio positions
+      security:
+        - AdminBearerAuth: []
+      responses:
+        "200":
+          description: JSON object. Field names are snake_case.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Object"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/admin/portfolio/history:
+    get:
+      summary: Paper portfolio history
+      security:
+        - AdminBearerAuth: []
+      responses:
+        "200":
+          description: JSON object. Field names are snake_case.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Object"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/admin/ledger:
+    get:
+      summary: Ledger entries
+      security:
+        - AdminBearerAuth: []
+      responses:
+        "200":
+          description: JSON object. Field names are snake_case.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Object"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/admin/holds:
+    get:
+      summary: Order holds
+      security:
+        - AdminBearerAuth: []
+      responses:
+        "200":
+          description: JSON object. Field names are snake_case.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Object"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/admin/holds/{hold_id}/veto:
+    parameters:
+      - name: hold_id
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      summary: Veto a hold
+      security:
+        - AdminBearerAuth: []
+      responses:
+        "200":
+          description: JSON object. Field names are snake_case.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Object"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/admin/briefs:
+    get:
+      summary: Daily briefs
+      security:
+        - AdminBearerAuth: []
+      responses:
+        "200":
+          description: JSON object. Field names are snake_case.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Object"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/admin/breakers:
+    get:
+      summary: Safety breakers
+      security:
+        - AdminBearerAuth: []
+      responses:
+        "200":
+          description: JSON object. Field names are snake_case.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Object"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/admin/breakers/{name}/reset:
+    parameters:
+      - name: name
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      summary: Reset a breaker
+      security:
+        - AdminBearerAuth: []
+      responses:
+        "200":
+          description: JSON object. Field names are snake_case.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Object"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/admin/gate:
+    get:
+      summary: Go-live gate report
+      security:
+        - AdminBearerAuth: []
+      responses:
+        "200":
+          description: JSON object. Field names are snake_case.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Object"
+        default:
+          $ref: "#/components/responses/Problem"
 components:
   securitySchemes:
     AdminBearerAuth:

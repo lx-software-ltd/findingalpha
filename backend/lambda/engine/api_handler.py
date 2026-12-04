@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 import committee_api
+import portfolio_api
 import wire_format
 from http_common import (
     _claims,
@@ -55,7 +56,18 @@ def get_methodology(_event: dict[str, Any]) -> dict[str, Any]:
         *doc["factors"],
         *[
             doc[key]
-            for key in ("composite", "screen", "universe", "fundamentals", "backtest")
+            for key in (
+                "composite",
+                "screen",
+                "universe",
+                "fundamentals",
+                "backtest",
+                "portfolio",
+                "leverage",
+                "execution",
+                "exits",
+                "tax",
+            )
             if isinstance(doc.get(key), dict)
         ],
     ]
@@ -227,6 +239,9 @@ def _run_params(name: str, event: dict[str, Any]) -> str | tuple[dict[str, Any],
         if set(body) == {"stop"} and body.get("stop") is True:
             return {"stop": True}, None
         return "only confirmDeletion true or stop true is allowed"
+    gated = _gated_params(name, body)
+    if gated is not None:
+        return gated
     if not body:
         if name != "backtest":
             return {}, None
@@ -248,6 +263,13 @@ def _run_params(name: str, event: dict[str, Any]) -> str | tuple[dict[str, Any],
     if size is None:
         return _size_message(register)
     return {"portfolioSize": size}, size
+
+
+def _gated_params(name: str, body: dict[str, Any]) -> str | tuple[dict[str, Any], None] | None:
+    """Params for a confirm-gated job. ``None`` when the job is not one of them."""
+    import trading_jobs
+
+    return trading_jobs.accepted_params(name, body)
 
 
 def _size_message(register: dict[str, Any] | None = None) -> str:
@@ -385,6 +407,7 @@ ROUTES = (
     Route("GET", "/theses/", committee_api.get_thesis, "jwt", match=committee_api.is_thesis, key_scope="research"),
     Route("GET", "/proposals", committee_api.list_proposals, "jwt", key_scope="research"),
     Route("GET", "/costs", committee_api.costs, "jwt", key_scope="system"),
+    *portfolio_api.ROUTES,
 )
 
 

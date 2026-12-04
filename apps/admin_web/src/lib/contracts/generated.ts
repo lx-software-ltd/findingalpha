@@ -115,6 +115,59 @@ export const committee = {
   }
 } as const;
 
+export const gate = {
+  "version": 1,
+  "criteria": [
+    {
+      "id": "paperDays",
+      "min": 180
+    },
+    {
+      "id": "leverageRulesActiveDays",
+      "min": 90
+    },
+    {
+      "id": "jobSuccessRate",
+      "min": 0.95,
+      "windowDays": 180
+    },
+    {
+      "id": "unexplainedReconcileDifferences",
+      "max": 0,
+      "windowDays": 90
+    },
+    {
+      "id": "ordersWithThesisAndCitation",
+      "min": 1.0
+    },
+    {
+      "id": "backtestBeatsNetBenchmark",
+      "equals": true
+    },
+    {
+      "id": "monthlyCostWithinBudget",
+      "maxUsd": 45,
+      "months": 3
+    },
+    {
+      "id": "drillPassed",
+      "maxAgeDays": 60
+    },
+    {
+      "id": "provisionalRegisterEntries",
+      "max": 0
+    },
+    {
+      "id": "kbEvaluationPassed",
+      "equals": true
+    },
+    {
+      "id": "ownerTasksDone",
+      "through": "O17"
+    }
+  ]
+} as const;
+
 export const jobs = {
   "jobs": [
     {
@@ -355,7 +408,7 @@ export const jobs = {
 } as const;
 
 export const methodology = {
-  "version": 6,
+  "version": 7,
   "universe": {
     "status": "owner_accepted",
     "confirmed": [
@@ -637,6 +690,154 @@ export const methodology = {
     "cashProxy": "BIL",
     "acceptedNote": "Owner choice. No book prescribes these thresholds.",
     "citation": null
+  },
+  "portfolio": {
+    "status": "provisional",
+    "minPositions": 12,
+    "maxPositions": 20,
+    "minConvictionToBuy": 3,
+    "convictionMultipliers": {
+      "3": 0.75,
+      "4": 1.0,
+      "5": 1.25
+    },
+    "maxPositionWeightAtBuy": 0.08,
+    "maxPositionWeightHard": 0.1,
+    "maxSectorWeight": 0.25,
+    "cashBufferWeight": 0.02,
+    "minTradeWeight": 0.01,
+    "maxMonthlyTurnover": 0.25
+  },
+  "leverage": {
+    "status": "provisional",
+    "hardCap": 1.5,
+    "levels": [
+      1.0,
+      1.25,
+      1.5
+    ],
+    "stepUp": {
+      "requireCloseAboveSma": 200,
+      "requireSmaFastAboveSlow": [
+        50,
+        200
+      ],
+      "maxBenchmarkVolatility20": 0.15,
+      "maxPortfolioDrawdown": 0.05
+    },
+    "stepDown": {
+      "toOneAtPortfolioDrawdown": 0.1,
+      "toOneWhenBenchmarkBelowSma": 200,
+      "toOneAtBenchmarkVolatility20": 0.25
+    },
+    "trimWhenAboveLevelBy": 0.05,
+    "haltBuysAtPortfolioDrawdown": 0.2,
+    "marginRateAnnual": 0.065
+  },
+  "execution": {
+    "status": "provisional",
+    "orderType": "market",
+    "timeInForce": "day",
+    "wholeSharesOnly": true,
+    "maxOrderWeight": 0.12,
+    "maxOrdersPerDay": 40,
+    "holdExecuteTime": "09:45",
+    "holdExecuteTimeZone": "America/New_York",
+    "holdExpiresAfterSessions": 5,
+    "maxPriceMoveSinceProposal": 0.1
+  },
+  "exits": {
+    "status": "provisional",
+    "reviewAtLossFromCost": 0.25,
+    "maxSingleNameDebatesPerDay": 3
+  },
+  "tax": {
+    "status": "owner_accepted",
+    "dividendWithholdingRate": 0.3,
+    "estate": {
+      "exemptionUsd": 60000,
+      "creditUsd": 13000,
+      "brackets": [
+        {
+          "over": 0,
+          "notOver": 10000,
+          "base": 0,
+          "rate": 0.18
+        },
+        {
+          "over": 10000,
+          "notOver": 20000,
+          "base": 1800,
+          "rate": 0.2
+        },
+        {
+          "over": 20000,
+          "notOver": 40000,
+          "base": 3800,
+          "rate": 0.22
+        },
+        {
+          "over": 40000,
+          "notOver": 60000,
+          "base": 8200,
+          "rate": 0.24
+        },
+        {
+          "over": 60000,
+          "notOver": 80000,
+          "base": 13000,
+          "rate": 0.26
+        },
+        {
+          "over": 80000,
+          "notOver": 100000,
+          "base": 18200,
+          "rate": 0.28
+        },
+        {
+          "over": 100000,
+          "notOver": 150000,
+          "base": 23800,
+          "rate": 0.3
+        },
+        {
+          "over": 150000,
+          "notOver": 250000,
+          "base": 38800,
+          "rate": 0.32
+        },
+        {
+          "over": 250000,
+          "notOver": 500000,
+          "base": 70800,
+          "rate": 0.34
+        },
+        {
+          "over": 500000,
+          "notOver": 750000,
+          "base": 155800,
+          "rate": 0.37
+        },
+        {
+          "over": 750000,
+          "notOver": 1000000,
+          "base": 248300,
+          "rate": 0.39
+        },
+        {
+          "over": 1000000,
+          "notOver": null,
+          "base": 345800,
+          "rate": 0.4
+        }
+      ]
+    },
+    "acceptedNote": "Owner confirmed the 30 percent withholding, the 60,000 dollar exemption, and this schedule on 30 Nov 2026 (O15). The nonresident credit equals the Table A tax on 60,000 dollars, which is 13,000.",
+    "citation": {
+      "document": "IRS Instructions for Form 706",
+      "locator": "Table A\u2014Unified Rate Schedule",
+      "quote": "$0 | $10,000 | $0 | 18%"
+    }
   }
 } as const;
 
@@ -1332,42 +1533,42 @@ export const roadmap = {
         {
           "id": "M09-T03",
           "title": "Leverage rule",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M09-T04",
           "title": "Portfolio construction",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M09-T05",
           "title": "Orders",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M09-T06",
           "title": "Broker adapter",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M09-T07",
           "title": "Ledger",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M09-T08",
           "title": "Tax provision and benchmark",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M09-T09",
           "title": "Reconcile",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M09-T10",
           "title": "Jobs, API, dashboard",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M09-T11",
@@ -1381,7 +1582,7 @@ export const roadmap = {
       "title": "Daily cycle",
       "plan": "docs/plans/10-daily-cycle.md",
       "zone": "red",
-      "status": "not_started",
+      "status": "in_progress",
       "dependsOn": [
         "M09"
       ],
@@ -1390,12 +1591,12 @@ export const roadmap = {
         {
           "id": "M10-T01",
           "title": "Holds",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M10-T02",
           "title": "Daily check",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M10-T03",
@@ -1405,12 +1606,12 @@ export const roadmap = {
         {
           "id": "M10-T04",
           "title": "Execution",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M10-T05",
           "title": "Brief",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M10-T06",
@@ -1420,12 +1621,12 @@ export const roadmap = {
         {
           "id": "M10-T07",
           "title": "Dashboard",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M10-T08",
           "title": "Runbook",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M10-T09",
@@ -1439,7 +1640,7 @@ export const roadmap = {
       "title": "Safety and go-live gate",
       "plan": "docs/plans/11-safety-and-go-live-gate.md",
       "zone": "red",
-      "status": "not_started",
+      "status": "in_progress",
       "dependsOn": [
         "M10"
       ],
@@ -1448,12 +1649,12 @@ export const roadmap = {
         {
           "id": "M11-T01",
           "title": "Breaker module",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M11-T02",
           "title": "Wire the breakers in",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M11-T03",
@@ -1463,7 +1664,7 @@ export const roadmap = {
         {
           "id": "M11-T04",
           "title": "API and dashboard",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M11-T05",
@@ -1473,17 +1674,17 @@ export const roadmap = {
         {
           "id": "M11-T06",
           "title": "Gate contract",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M11-T07",
           "title": "Gate module",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M11-T08",
           "title": "Gate report",
-          "status": "todo"
+          "status": "done"
         }
       ]
     },

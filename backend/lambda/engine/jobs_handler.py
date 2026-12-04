@@ -19,6 +19,13 @@ SWITCHES: dict[str, str] = {
     "backtest": "ingestEnabled",
     "monthly_rebalance": "committeeEnabled",
     "monthly_review": "committeeEnabled",
+    "reconcile": "tradingEnabled",
+    "daily_check": "tradingEnabled",
+    "execute_holds": "tradingEnabled",
+    "post_trade": "tradingEnabled",
+    "broker_smoke": "tradingEnabled",
+    "broker_setup": "tradingEnabled",
+    "brief_send": "briefEmailEnabled",
 }
 
 Handler = Callable[..., dict[str, Any]]
@@ -45,7 +52,8 @@ def _tick(_event: dict[str, Any], _run: job_runs.JobRun, _context: Any = None) -
     if failed:
         detail = ", ".join(f"{item['job']} {item['error']}" for item in failed)
         return {"ok": False, "status": "failed", "error": detail}
-    return {"ok": True}
+    continued = _continue_buys()
+    return {"ok": True, "buys": continued}
 
 
 def _daily(event: dict[str, Any], _run: job_runs.JobRun, context: Any = None) -> dict[str, Any]:
@@ -215,7 +223,37 @@ def _run_id(run: job_runs.JobRun) -> str:
     return run.start.replace(":", "-")
 
 
-JOBS = {
+def _continue_buys() -> dict[str, Any]:
+    """Submit buys whose sells have filled. A broker error does not fail the tick."""
+    import kill_switch
+
+    if not kill_switch.is_enabled("tradingEnabled"):
+        return {"status": "skipped_disabled"}
+    try:
+        import cycle_load
+        import execution
+
+        spec = cycle_load.continue_call()
+        if "broker" not in spec:
+            return spec
+        return execution.continue_open(**spec)
+    except Exception as exc:
+        _log_event("warning", tag="continue_buys", error=type(exc).__name__)
+        return {"status": "failed", "error": type(exc).__name__}
+
+
+def _trading(name: str) -> Handler:
+    """Look up a trading job without importing it until it runs."""
+
+    def handler(event: dict[str, Any], run: job_runs.JobRun, context: Any = None) -> dict[str, Any]:
+        import trading_jobs
+
+        return getattr(trading_jobs, name)(event, run, context)
+
+    return handler
+
+
+JOBS: dict[str, Handler] = {
     "noop": _noop,
     "tick": _tick,
     "ingest_daily": _daily,
@@ -234,6 +272,18 @@ JOBS = {
     "monthly_review": _review,
     "committee_dry_run": _dry_run,
     "committee_eval": _committee_eval,
+    "portfolio_propose": _trading("portfolio_propose"),
+    "broker_setup": _trading("broker_setup"),
+    "broker_smoke": _trading("broker_smoke"),
+    "leverage_overlay": _trading("leverage_overlay"),
+    "reconcile": _trading("reconcile"),
+    "daily_check": _trading("daily_check"),
+    "execute_holds": _trading("execute_holds"),
+    "post_trade": _trading("post_trade"),
+    "brief_compile": _trading("brief_compile"),
+    "brief_send": _trading("brief_send"),
+    "breaker_drill": _trading("breaker_drill"),
+    "record_drill": _trading("record_drill"),
 }
 
 

@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "criteria": [
+    { "id": "paperDays", "min": 180 },
+    { "id": "leverageRulesActiveDays", "min": 90 },
+    { "id": "jobSuccessRate", "min": 0.95, "windowDays": 180 },
+    { "id": "unexplainedReconcileDifferences", "max": 0, "windowDays": 90 },
+    { "id": "ordersWithThesisAndCitation", "min": 1.0 },
+    { "id": "backtestBeatsNetBenchmark", "equals": true },
+    { "id": "monthlyCostWithinBudget", "maxUsd": 45, "months": 3 },
+    { "id": "drillPassed", "maxAgeDays": 60 },
+    { "id": "provisionalRegisterEntries", "max": 0 },
+    { "id": "kbEvaluationPassed", "equals": true },
+    { "id": "ownerTasksDone", "through": "O17" }
+  ]
+}
