@@ -30,6 +30,8 @@ def build(
     raw_close: float | None,
     shares_outstanding: float | None,
     sessions: list[Any] | None = None,
+    splits: list[Any] | None = None,
+    benchmark_bars: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Trailing figures, stock averages, market cap, and closes on or before ``day``.
 
@@ -49,6 +51,11 @@ def build(
         body[f"{field}_avg"] = fundamentals_pit.average_stock(visible, field)
     _apply_debt_policy(body, visible)
     body["closes"] = _closes(adjusted_bars, on, sessions)
+    if benchmark_bars is not None:
+        body["benchmarkCloses"] = _closes(benchmark_bars, on, sessions)
+    body["shares"] = shares_outstanding
+    if splits is not None:
+        body["sharesYearAgo"] = _shares_year_ago(list(pit_rows), splits, on)
     body["marketCap"] = _product(raw_close, shares_outstanding)
     body["enterpriseValue"] = _enterprise_value(body)
     return body
@@ -67,10 +74,29 @@ def _enterprise_value(body: dict[str, Any]) -> float | None:
     cash = body.get("cash")
     if market is None or long_debt is None or short_debt is None or cash is None:
         return None
-    value = float(market) + float(long_debt) + float(short_debt) - float(cash)
+    # A missing short-term investment tag counts as zero. The owner accepted that on 4 Dec 2026.
+    investments = body.get("shortTermInvestments")
+    extra = 0.0 if investments is None else float(investments)
+    value = float(market) + float(long_debt) + float(short_debt) - float(cash) - extra
     if value <= 0:
         return None
     return value
+
+
+def _shares_year_ago(rows: list[dict[str, Any]], splits: list[Any], on: str) -> float | None:
+    """The share count a year earlier, restated into the units of ``on``."""
+    import share_count
+
+    try:
+        day = date.fromisoformat(on)
+    except ValueError:
+        return None
+    then = day - timedelta(days=365)
+    visible = fundamentals_pit.as_of(rows, then.isoformat())
+    chosen = share_count.shares_as_of(visible, splits, then)
+    if chosen is None:
+        return None
+    return float(chosen["shares"]) * share_count.split_factor(splits, then, day)
 
 
 def _statement_ends(rows: list[dict[str, Any]]) -> list[str]:

@@ -169,6 +169,7 @@ def daily(
     sessions: list[date] | None = None,
     fetch_index: Index | None = None,
     fetch_facts: Facts | None = None,
+    fetch_submissions: Callable[[str], dict[str, Any]] | None = None,
     bucket: str | None = None,
     client: Any = None,
     ingest_enabled: Callable[[], bool] | None = None,
@@ -189,6 +190,7 @@ def daily(
             context,
             fetch_index=fetch_index,
             fetch_facts=fetch_facts,
+            fetch_submissions=fetch_submissions,
             bucket=bucket,
             client=client,
             ingest_enabled=ingest_enabled,
@@ -209,6 +211,7 @@ def daily(
             context,
             fetch_index=fetch_index,
             fetch_facts=fetch_facts,
+            fetch_submissions=fetch_submissions,
             bucket=bucket,
             client=client,
             ingest_enabled=ingest_enabled,
@@ -229,6 +232,7 @@ def _one_day(
     *,
     fetch_index: Index | None,
     fetch_facts: Facts | None,
+    fetch_submissions: Callable[[str], dict[str, Any]] | None = None,
     bucket: str | None,
     client: Any,
     ingest_enabled: Callable[[], bool] | None,
@@ -253,6 +257,9 @@ def _one_day(
         return cik in universe and row.get("form") in _INDEX_FORMS
 
     kept = [row for row in rows if _keep(row)]
+    import filing_items
+
+    filing_items.attach(kept, fetch_submissions)
     name = _bucket(bucket)
     s3io.put_jsonl_gz(name, f"filings/date={day.isoformat()}/index.jsonl.gz", kept, client=client)
     refresh_ciks = sorted({_cik(row.get("cik")) for row in kept if row.get("form") in _REFRESH_FORMS})

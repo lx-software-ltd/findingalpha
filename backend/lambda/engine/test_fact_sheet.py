@@ -252,6 +252,24 @@ class FactSheetTests(unittest.TestCase):
         change = next(item for item in sheet["facts"] if item["label"] == "Revenue vs a year earlier")
         self.assertEqual(change["value"], "unknown")
 
+    def test_an_8k_with_item_2_02_is_labelled_results(self) -> None:
+        filings = [
+            {"form": "8-K", "date": "2026-10-20", "items": ["2.02", "9.01"]},
+            {"form": "8-K", "date": "2026-10-21"},
+            {"form": "8-K/A", "date": "2026-10-22", "items": ["2.02"]},
+        ]
+        sheet = fact_sheet.assemble(
+            "AAA",
+            "2026-11-01",
+            score=SCORE,
+            prices=PRICES,
+            filings=filings,
+            news=[],
+            quarters=[],
+            register_hash="abc123abc123abcd",
+        )
+        self.assertEqual([item["form"] for item in sheet["filings"]], ["8-K, results", "8-K", "8-K/A, results"])
+
     def test_the_sheet_states_the_change_from_a_year_earlier(self) -> None:
         quarters = [
             {"periodEnd": "2024-06-30", "revenue": 100, "operatingIncome": 40},

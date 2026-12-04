@@ -9,6 +9,12 @@ def _num(value: object) -> float | None:
     return float(value)
 
 
+def _or_zero(snapshot: dict, field: str) -> float:
+    """A missing short-term investment balance counts as zero. The owner accepted that on 4 Dec 2026."""
+    value = _num(snapshot.get(field))
+    return 0.0 if value is None else value
+
+
 def _average_invested_capital(snapshot: dict) -> float | None:
     equity = _num(snapshot.get("equity_avg"))
     long_debt = _num(snapshot.get("longTermDebt_avg"))
@@ -16,7 +22,7 @@ def _average_invested_capital(snapshot: dict) -> float | None:
     cash = _num(snapshot.get("cash_avg"))
     if equity is None or long_debt is None or short_debt is None or cash is None:
         return None
-    return equity + long_debt + short_debt - cash
+    return equity + long_debt + short_debt - cash - _or_zero(snapshot, "shortTermInvestments_avg")
 
 
 def _latest_debt(snapshot: dict) -> float | None:
@@ -86,7 +92,10 @@ def accruals(snapshot: dict, _params: dict) -> float | None:
 
 
 def net_debt_to_ebitda(snapshot: dict, _params: dict) -> float | None:
-    """(longTermDebt + shortTermDebt - cash) / (operatingIncome_ttm + depreciationAmortization_ttm)."""
+    """(longTermDebt + shortTermDebt - cash - shortTermInvestments) / EBITDA.
+
+    A missing short-term investment balance counts as zero.
+    """
     long_debt = _num(snapshot.get("longTermDebt"))
     short_debt = _num(snapshot.get("shortTermDebt"))
     cash = _num(snapshot.get("cash"))
@@ -99,7 +108,16 @@ def net_debt_to_ebitda(snapshot: dict, _params: dict) -> float | None:
     ebitda = operating + depreciation
     if ebitda <= 0:
         return None
-    return (long_debt + short_debt - cash) / ebitda
+    return (long_debt + short_debt - cash - _or_zero(snapshot, "shortTermInvestments")) / ebitda
+
+
+def net_share_issuance_12m(snapshot: dict, _params: dict) -> float | None:
+    """shares today / shares a year earlier - 1. Both counts are in today's split-adjusted units."""
+    now = _num(snapshot.get("shares"))
+    then = _num(snapshot.get("sharesYearAgo"))
+    if now is None or then is None or then == 0:
+        return None
+    return now / then - 1
 
 
 def interest_coverage(snapshot: dict, params: dict) -> float | None:

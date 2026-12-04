@@ -27,6 +27,7 @@ _SNAPSHOT_FIELDS = (
     "longTermDebt",
     "shortTermDebt",
     "cash",
+    "shortTermInvestments",
     "marketCap",
     "enterpriseValue",
 )
@@ -294,6 +295,8 @@ def _snapshot(member: dict[str, Any], day: str, client: Any, market: dict[str, A
         close,
         shares,
         market.get("factor_sessions") or None,
+        market["splits"].get(symbol) or [],
+        market["bars"].get("SPY") or [],
     )
 
 
@@ -362,7 +365,8 @@ def _net_debt(row: dict[str, Any]) -> float | None:
     cash = _number(row.get("cash"))
     if long_debt is None or short_debt is None or cash is None:
         return None
-    return long_debt + short_debt - cash
+    investments = _number(row.get("shortTermInvestments"))
+    return long_debt + short_debt - cash - (0.0 if investments is None else investments)
 
 
 def _number(value: object) -> float | None:

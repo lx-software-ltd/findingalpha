@@ -19,6 +19,13 @@ class ValueFactorTest(unittest.TestCase):
         self.assertEqual(factors_value.fcf_yield(snapshot, {}), 0.15)
         self.assertIsNone(factors_value.fcf_yield({"operatingCashFlow_ttm": 15, "enterpriseValue": 100}, {}))
 
+    def test_stock_pay_reduces_the_yield_and_a_missing_tag_is_zero(self) -> None:
+        base = {"operatingCashFlow_ttm": 15, "capex_ttm": 5, "enterpriseValue": 100}
+        self.assertEqual(factors_value.fcf_yield_after_stock_pay(base, {}), 0.1)
+        paid = dict(base, shareBasedCompensation_ttm=4)
+        self.assertEqual(factors_value.fcf_yield_after_stock_pay(paid, {}), 0.06)
+        self.assertEqual(factors_value.fcf_yield(paid, {}), 0.1)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -52,3 +52,36 @@ def volatility_252(snapshot: dict, _params: dict) -> float | None:
     mean = sum(logs) / len(logs)
     variance = sum((value - mean) ** 2 for value in logs) / len(logs)
     return math.sqrt(variance) * math.sqrt(252)
+
+
+def beta_252(snapshot: dict, _params: dict) -> float | None:
+    """Covariance of the stock and SPY over the variance of SPY, on 252 daily log returns.
+
+    A missing close drops that day from both series. Fewer than 252 aligned
+    returns, or a flat benchmark, is None.
+    """
+    stock = _closes(snapshot)[-253:]
+    benchmark = _closes({"closes": snapshot.get("benchmarkCloses")})[-253:]
+    if len(stock) < 253 or len(benchmark) < 253:
+        return None
+    stock = stock[-253:]
+    benchmark = benchmark[-253:]
+    paired: list[tuple[float, float]] = []
+    for index in range(1, len(stock)):
+        left, right = stock[index - 1], stock[index]
+        base, next_base = benchmark[index - 1], benchmark[index]
+        if None in (left, right, base, next_base):
+            continue
+        assert left is not None and right is not None and base is not None and next_base is not None  # nosec B101
+        if min(left, right, base, next_base) <= 0:
+            continue
+        paired.append((math.log(right / left), math.log(next_base / base)))
+    if len(paired) < 252:
+        return None
+    mean_stock = sum(item[0] for item in paired) / len(paired)
+    mean_benchmark = sum(item[1] for item in paired) / len(paired)
+    variance = sum((item[1] - mean_benchmark) ** 2 for item in paired) / len(paired)
+    if variance == 0:
+        return None
+    covariance = sum((item[0] - mean_stock) * (item[1] - mean_benchmark) for item in paired) / len(paired)
+    return covariance / variance

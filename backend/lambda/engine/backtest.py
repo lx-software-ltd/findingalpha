@@ -130,11 +130,7 @@ def rows_for_symbol(
     by_month: dict[str, dict[str, Any]] | None = None,
     shares_on: Callable[[str], float | None] | None = None,
 ) -> list[dict[str, Any]]:
-    """One factor row per month end, using only filings and prices public on that day.
-
-    ``by_month`` supplies that month's close and dollar volume. Without it,
-    the single ``raw_close`` is used for every month, which the tests do.
-    """
+    """One factor row per month. ``by_month`` supplies the close and volume; otherwise the single close is reused."""
     rows: list[dict[str, Any]] = []
     for end in month_ends:
         if by_month is None:
@@ -157,7 +153,7 @@ def rows_for_symbol(
             "marketCap": body.get("marketCap"),
             "historyYears": history_years(pit_rows, end),
         }
-        for field in ("operatingIncome_ttm", "freeCashFlow_ttm", "longTermDebt", "shortTermDebt", "cash"):
+        for field in screen._SNAPSHOT_FIELDS:
             row[field] = body.get(field)
         row.update(screen.compute_factors(body, register))
         rows.append(row)

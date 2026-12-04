@@ -1,9 +1,12 @@
 # Plan: data precision follow-ups
 
-**Status**: Ready for the remaining steps. Rewritten on 4 December
-2026 after an audit of `main` at `291cf99`. The owner chose the
-original fourteen items in chat on 16 November 2026. Each red step
-still asks before its write.
+**Status**: The owner accepted the recommendations in chat on
+4 December 2026 and asked for them to be built. One-year beta only.
+A missing short-term investment and a missing stock-based pay figure
+count as zero. Free cash flow after stock pay and net share issuance
+are reported beside the composite; they do not replace `fcfYield`.
+The five-split check is recorded in `docs/research/data-sources.md`.
+The rule held on NVDA, CMG, AVGO, AMZN, and GSAT.
 **Zone**: red for `contracts/methodology.json` and any route in
 `backend/infrastructure`. Yellow for the engine modules and the admin
 pages. Green for the memos and `contracts/roadmap.json`.
@@ -14,8 +17,7 @@ Finish the data precision work that still changes a decision:
 
 1. Confirm the split rule the live market cap already depends on.
 2. Put beta and the earnings-release flag in front of the committee.
-3. Offer the owner three factor changes, backtested side by side,
-   and land the accepted ones before the January rebalance.
+3. Land the three factor changes the owner accepted on 4 December 2026.
 
 The list came from comparing this repository with the Python client
 of FinancialData.Net (<https://github.com/financialdatanet/fdnpy>) on
@@ -26,18 +28,18 @@ do not take its code or its data.
 
 | Item | What | State on `main` | Decision |
 | --- | --- | --- | --- |
-| `DP-01` | Split-adjusted share count | Built: `share_count.split_factor`, `shares_as_of`, used by `screen.py`, `universe_screen.py`, `backtest_inputs.py` | Verify the rule (step 1) |
-| `DP-02` | Fallback share count | Built: `weightedDilutedShares` in `contracts/fundamentals.json` `shareFlows`, read by `share_count.py` | Verify with step 1 |
+| `DP-01` | Split-adjusted share count | Built: `share_count.split_factor`, `shares_as_of`, used by `screen.py`, `universe_screen.py`, `backtest_inputs.py` | Checked on 4 Dec 2026. The rule held |
+| `DP-02` | Fallback share count | Built: `weightedDilutedShares` in `contracts/fundamentals.json` `shareFlows`, read by `share_count.py` | Checked with DP-01. GSAT used this fallback |
 | `DP-03` | Retry a dropped connection | Built: `http_client.HttpTransportError` after four attempts | Done |
 | `DP-04` | Compressed responses | Not built | Dropped. The backfills are finished; daily volume is small |
 | `DP-05` | Provider error text | Built: `_status_text` keeps the JSON `message`, cut to 160 characters, never the raw body | Done |
 | `DP-06` | Security identifier on corporate actions | Not built. `test_alpaca_data.py` asserts `cusip` is absent | Optional (step 6) |
 | `DP-07` | Connection reuse | Not built | Dropped. Rate limits set the pace |
-| `DP-08` | Short-term investments in net debt | Tag stored. No formula uses it | Owner choice, then step 4 |
-| `DP-09` | Free cash flow after stock compensation | Tag stored. No formula uses it | Owner choice, then step 4 |
-| `DP-10` | Net share issuance | Not built | Owner choice, then step 4 |
-| `DP-11` | Beta against SPY | Not built | Build (step 2), reported only |
-| `DP-12` | Earnings release from 8-K item 2.02 | Not built. Fact sheet `E` rows carry form and date only | Build (step 3) |
+| `DP-08` | Short-term investments in net debt | Tag stored. No formula uses it | Built. A missing tag counts as zero |
+| `DP-09` | Free cash flow after stock compensation | Tag stored. No formula uses it | Built beside `fcfYield`, group reported. A missing tag counts as zero |
+| `DP-10` | Net share issuance | Not built | Built, group reported. Not in the composite |
+| `DP-11` | Beta against SPY | Not built | Built, one year, group reported |
+| `DP-12` | Earnings release from 8-K item 2.02 | Not built. Fact sheet `E` rows carry form and date only | Built. Item 2.02 reads `8-K, results` |
 | `DP-13` | Insider trades and short interest | Not built | Deferred until after the M12 decision |
 | `DP-14` | Field selection on the screen route | Not built | Deferred. No caller needs it |
 
@@ -56,15 +58,18 @@ do not take its code or its data.
 ## Timing
 
 The monthly rebalance runs on the first Saturday at 08:00 Hong Kong
-time (`MonthlyRebalanceSchedule`). The 5 December 2026 run uses the
-register as it is. Steps 1 to 3 can merge at any time because they
-do not change a score. Step 4 must be merged and deployed before the
-2 January 2027 run, or wait for the February run. Never merge step 4
-on a Friday before a rebalance.
+time (`MonthlyRebalanceSchedule`). The owner asked for the accepted
+formulas on 4 December 2026, so this change includes them. Reported
+factors do not enter the composite. Net debt, invested capital, and
+enterprise value change only for a company that reports short-term
+investments, and only after this change is deployed. The Saturday
+5 December 2026 run keeps the previous scores until then.
 
 ## Order of work
 
-One pull request per step. Each starts from `main`, follows
+The owner accepted the recommended answers and asked for the work in
+one change. The steps below are the record of what was built. A later
+change starts from `main`, follows
 `.cursor/skills/verify-change/SKILL.md`, and fills in the pull
 request template.
 

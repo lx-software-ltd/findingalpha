@@ -812,6 +812,46 @@
       ],
       "pullRequests": [],
       "steps": []
+    },
+    {
+      "id": "DP",
+      "title": "Data precision follow-ups",
+      "plan": "docs/plans/data-precision-followups.md",
+      "zone": "yellow",
+      "status": "done",
+      "dependsOn": [
+        "M06"
+      ],
+      "pullRequests": [
+        "https://github.com/lx-software-ltd/findingalpha/pull/179"
+      ],
+      "steps": [
+        {
+          "id": "DP-T01",
+          "title": "Confirm the split rule on real splits",
+          "status": "done"
+        },
+        {
+          "id": "DP-T02",
+          "title": "Beta against SPY on the fact sheet",
+          "status": "done"
+        },
+        {
+          "id": "DP-T03",
+          "title": "Earnings release flag from 8-K items",
+          "status": "done"
+        },
+        {
+          "id": "DP-T04",
+          "title": "Factor proposals the owner accepted",
+          "status": "done"
+        },
+        {
+          "id": "DP-T05",
+          "title": "Land the accepted factor changes",
+          "status": "done"
+        }
+      ]
     }
   ],
   "ownerTasks": [

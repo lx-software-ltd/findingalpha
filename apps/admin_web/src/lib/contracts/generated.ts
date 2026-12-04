@@ -408,7 +408,7 @@ export const jobs = {
 } as const;
 
 export const methodology = {
-  "version": 7,
+  "version": 8,
   "universe": {
     "status": "owner_accepted",
     "confirmed": [
@@ -451,7 +451,7 @@ export const methodology = {
       "definitions": {
         "NOPAT_ttm": "operatingIncome_ttm * (1 - taxRate)",
         "taxRate": "clamp(incomeTax_ttm / pretaxIncome_ttm, 0, maxTaxRate); defaultTaxRate when pretaxIncome_ttm <= 0 or missing",
-        "investedCapital": "equity + longTermDebt + shortTermDebt - cash"
+        "investedCapital": "equity + longTermDebt + shortTermDebt - cash - shortTermInvestments. A missing shortTermInvestments counts as zero"
       },
       "parameters": {
         "maxTaxRate": 0.35,
@@ -507,7 +507,7 @@ export const methodology = {
       "name": "Net debt to EBITDA",
       "group": "quality",
       "direction": "lower",
-      "formula": "(longTermDebt + shortTermDebt - cash) / (operatingIncome_ttm + depreciationAmortization_ttm). None when the denominator is not positive",
+      "formula": "(longTermDebt + shortTermDebt - cash - shortTermInvestments) / (operatingIncome_ttm + depreciationAmortization_ttm). A missing shortTermInvestments counts as zero. None when the denominator is not positive",
       "parameters": {},
       "implementation": "factors_quality.net_debt_to_ebitda",
       "status": "owner_accepted",
@@ -537,7 +537,7 @@ export const methodology = {
       "name": "Earnings yield",
       "group": "value",
       "direction": "higher",
-      "formula": "operatingIncome_ttm / enterpriseValue, where enterpriseValue = marketCap + longTermDebt + shortTermDebt - cash. None when enterprise value is not positive",
+      "formula": "operatingIncome_ttm / enterpriseValue, where enterpriseValue = marketCap + longTermDebt + shortTermDebt - cash - shortTermInvestments. A missing shortTermInvestments counts as zero. None when enterprise value is not positive",
       "parameters": {},
       "implementation": "factors_value.earnings_yield",
       "status": "owner_accepted",
@@ -609,6 +609,42 @@ export const methodology = {
       }
     },
     {
+      "id": "beta252",
+      "name": "Beta against SPY",
+      "group": "reported",
+      "direction": "lower",
+      "formula": "covariance(stock, SPY) / variance(SPY) on 252 daily log returns of adjusted closes. None when fewer than 252 days align",
+      "parameters": {},
+      "implementation": "factors_trend.beta_252",
+      "status": "owner_accepted",
+      "acceptedNote": "Owner choice on 4 Dec 2026: one year only. Reported, so it does not enter the composite. Population covariance, dividing by N, as volatility252 does.",
+      "citation": null
+    },
+    {
+      "id": "fcfYieldAfterStockPay",
+      "name": "Free cash flow yield after stock pay",
+      "group": "reported",
+      "direction": "higher",
+      "formula": "(operatingCashFlow_ttm - capex_ttm - shareBasedCompensation_ttm) / enterpriseValue. A missing shareBasedCompensation_ttm counts as zero. fcfYield is unchanged",
+      "parameters": {},
+      "implementation": "factors_value.fcf_yield_after_stock_pay",
+      "status": "owner_accepted",
+      "acceptedNote": "Owner choice on 4 Dec 2026: keep this beside fcfYield and fcfMargin. It does not enter the composite.",
+      "citation": null
+    },
+    {
+      "id": "netShareIssuance12m",
+      "name": "Net share issuance",
+      "group": "reported",
+      "direction": "lower",
+      "formula": "shares[t] / shares[t - 365 days] - 1. Both counts are split-adjusted into the units of t",
+      "parameters": {},
+      "implementation": "factors_quality.net_share_issuance_12m",
+      "status": "owner_accepted",
+      "acceptedNote": "Owner choice on 4 Dec 2026: reported only, so it does not enter the composite. A split by itself is zero.",
+      "citation": null
+    },
+    {
       "id": "freeCashFlow_ttm",
       "name": "Free cash flow",
       "group": "reported",
@@ -672,7 +708,9 @@ export const methodology = {
   "fundamentals": {
     "status": "owner_accepted",
     "unreportedDebt": "zero",
-    "acceptedNote": "Owner choice. BKM page 686 warns that some obligations go unreported. A debt not filed is treated as zero.",
+    "missingShortTermInvestments": "zero",
+    "missingShareBasedCompensation": "zero",
+    "acceptedNote": "Owner choice. A debt not filed is treated as zero. On 4 Dec 2026 a missing shortTermInvestments and a missing shareBasedCompensation also count as zero.",
     "citation": null
   },
   "backtest": {
@@ -1699,6 +1737,46 @@ export const roadmap = {
       ],
       "pullRequests": [],
       "steps": []
+    },
+    {
+      "id": "DP",
+      "title": "Data precision follow-ups",
+      "plan": "docs/plans/data-precision-followups.md",
+      "zone": "yellow",
+      "status": "done",
+      "dependsOn": [
+        "M06"
+      ],
+      "pullRequests": [
+        "https://github.com/lx-software-ltd/findingalpha/pull/179"
+      ],
+      "steps": [
+        {
+          "id": "DP-T01",
+          "title": "Confirm the split rule on real splits",
+          "status": "done"
+        },
+        {
+          "id": "DP-T02",
+          "title": "Beta against SPY on the fact sheet",
+          "status": "done"
+        },
+        {
+          "id": "DP-T03",
+          "title": "Earnings release flag from 8-K items",
+          "status": "done"
+        },
+        {
+          "id": "DP-T04",
+          "title": "Factor proposals the owner accepted",
+          "status": "done"
+        },
+        {
+          "id": "DP-T05",
+          "title": "Land the accepted factor changes",
+          "status": "done"
+        }
+      ]
     }
   ],
   "ownerTasks": [

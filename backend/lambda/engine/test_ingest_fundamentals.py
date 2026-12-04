@@ -128,6 +128,50 @@ class FundamentalsIngestTest(unittest.TestCase):
         self.assertEqual(sorted(row["form"] for row in filings), ["10-K", "8-K"])
         self.assertEqual(memory.items[("JOB#ingest_filings", "CURSOR")]["lastDate"], "2024-06-03")
 
+    def test_daily_stores_8k_items_and_a_failed_lookup_still_finishes(self) -> None:
+        bucket = _Bucket()
+        memory = _Memory()
+        path = "edgar/data/1/0000000001-24-000008.txt"
+
+        def index(_day: date) -> list[dict[str, str]]:
+            return [{"cik": CIK, "company": "Example", "form": "8-K", "filed": DAY.isoformat(), "path": path}]
+
+        def submissions(_cik: str) -> dict:
+            return {"filings": {"recent": {"accessionNumber": ["0000000001-24-000008"], "items": ["2.02,9.01"]}}}
+
+        def boom(_cik: str) -> dict:
+            raise RuntimeError("down")
+
+        with _bind(memory)[0], _bind(memory)[1], _bind(memory)[2], _bind(memory)[3]:
+            result = ingest_fundamentals.daily(
+                [CIK],
+                DAY,
+                _Context(),
+                fetch_index=index,
+                fetch_facts=lambda _cik: _facts(),
+                fetch_submissions=submissions,
+                bucket="data",
+                client=bucket,
+                ingest_enabled=lambda: True,
+            )
+            stored = list(s3io.get_jsonl_gz("data", "filings/date=2024-06-03/index.jsonl.gz", client=bucket))
+            failed = ingest_fundamentals.daily(
+                [CIK],
+                DAY,
+                _Context(),
+                fetch_index=index,
+                fetch_facts=lambda _cik: _facts(),
+                fetch_submissions=boom,
+                bucket="data",
+                client=bucket,
+                ingest_enabled=lambda: True,
+            )
+            again = list(s3io.get_jsonl_gz("data", "filings/date=2024-06-03/index.jsonl.gz", client=bucket))
+        self.assertEqual(result["status"], "done")
+        self.assertEqual(stored[0]["items"], ["2.02", "9.01"])
+        self.assertEqual(failed["status"], "done")
+        self.assertNotIn("items", again[0])
+
     def test_coverage_counts_only_companies_with_a_value(self) -> None:
         bucket = _Bucket()
         memory = _Memory()

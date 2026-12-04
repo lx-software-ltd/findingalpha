@@ -5,7 +5,12 @@ from __future__ import annotations
 from datetime import date, timedelta
 from typing import Any
 
-_PERCENT = ("margin", "roic", "yield", "growth", "return")
+_PERCENT = ("margin", "roic", "yield", "growth", "return", "issuance")
+_LABELS = {
+    "beta252": "Beta (1y)",
+    "fcfYieldAfterStockPay": "Free cash flow yield after stock pay",
+    "netShareIssuance12m": "Net share issuance",
+}
 _PRICE_FIELDS = (
     ("return1m", "1-month total return"),
     ("return3m", "3-month total return"),
@@ -68,7 +73,7 @@ def assemble(
         facts.append(
             {
                 "id": f"F{len(facts) + 1}",
-                "label": str(factor["id"]),
+                "label": _LABELS.get(str(factor["id"]), str(factor["id"])),
                 "value": _factor_value(str(factor["id"]), factor.get("value")),
                 "sectorMedian": _factor_value(str(factor["id"]), factor.get("sectorMedian")),
                 "rank": _rank(factor.get("rank")),
@@ -94,7 +99,7 @@ def assemble(
         for index, (field, label) in enumerate(_PRICE_FIELDS, start=1)
     ]
     filing_rows = [
-        {"id": f"E{index}", "form": str(item.get("form") or ""), "date": str(item.get("date") or "")}
+        {"id": f"E{index}", "form": _form_label(item), "date": str(item.get("date") or "")}
         for index, item in enumerate(_filings(filings, as_of), start=1)
     ]
     news_rows = []
@@ -142,6 +147,14 @@ def _quarters(rows: list[dict[str, Any]], as_of: date) -> list[dict[str, Any]]:
     kept = [row for row in rows if isinstance(row, dict) and _on_or_before(row.get("periodEnd"), as_of)]
     kept.sort(key=lambda row: str(row.get("periodEnd") or ""))
     return kept[-12:]
+
+
+def _form_label(item: dict[str, Any]) -> str:
+    form = str(item.get("form") or "")
+    items = item.get("items")
+    if form in {"8-K", "8-K/A"} and isinstance(items, list) and "2.02" in items:
+        return f"{form}, results"
+    return form
 
 
 def _filings(rows: list[dict[str, Any]], as_of: date) -> list[dict[str, Any]]:

@@ -18,7 +18,7 @@ choices.
 | `grossProfitability` | quality | higher | Gross profit relative to the asset base | `grossProfit_ttm / avg(totalAssets)`, or revenue minus cost when gross profit is missing |
 | `fcfMargin` | quality | higher | The share of revenue that remains as cash after capital spending | `(operatingCashFlow_ttm - capex_ttm) / revenue_ttm` |
 | `accruals` | quality | lower | Profit that has not turned into operating cash | `(netIncome_ttm - operatingCashFlow_ttm) / avg(totalAssets)` |
-| `netDebtToEbitda` | quality | lower | Debt left after cash, against operating profit plus depreciation | `(longTermDebt + shortTermDebt - cash) / (operatingIncome_ttm + depreciationAmortization_ttm)` |
+| `netDebtToEbitda` | quality | lower | Debt left after cash and short-term investments, against operating profit plus depreciation | `(longTermDebt + shortTermDebt - cash - shortTermInvestments) / (operatingIncome_ttm + depreciationAmortization_ttm)`. A missing `shortTermInvestments` counts as zero |
 | `interestCoverage` | quality | higher | How many times operating profit covers interest | `operatingIncome_ttm / interestExpense_ttm`, capped at 100. The cap also applies when interest is zero or missing and debt is zero |
 | `earningsYield` | value | higher | Operating profit against the whole firm value | `operatingIncome_ttm / enterpriseValue` |
 | `fcfYield` | value | higher | Free cash flow against the whole firm value | `(operatingCashFlow_ttm - capex_ttm) / enterpriseValue` |
@@ -26,9 +26,20 @@ choices.
 | `aboveSma200` | trend | higher | How far the price sits above its 200-session average | `close[t] / mean(close[t-199..t]) - 1` |
 
 `enterpriseValue` is market cap plus long-term debt plus short-term debt
-minus cash. It is missing when that total is not positive.
+minus cash minus short-term investments. A missing short-term investment
+tag counts as zero. It is missing when that total is not positive.
 `average(investedCapital)` is the average equity plus the average of
-each debt stock minus the average cash.
+each debt stock minus the average cash minus the average short-term
+investments, with the same zero rule. The owner accepted both on
+4 December 2026.
+
+Reported, and not in the composite, from the same decision:
+
+| Id | What it measures | Formula |
+| --- | --- | --- |
+| `beta252` | How much the price moves with SPY over one year | `covariance(stock, SPY) / variance(SPY)` on 252 daily log returns |
+| `fcfYieldAfterStockPay` | Free cash flow yield after stock-based pay. `fcfYield` stays as it is | `(operatingCashFlow_ttm - capex_ttm - shareBasedCompensation_ttm) / enterpriseValue`. A missing stock-pay tag counts as zero |
+| `netShareIssuance12m` | Whether the share count grew over a year, after splits | `shares[t] / shares[t - 365 days] - 1`, both counts in today's units |
 
 Debt tags are combined per balance-sheet date. `LongTermDebt` already
 includes `LongTermDebtCurrent`, and `DebtCurrent` already includes the

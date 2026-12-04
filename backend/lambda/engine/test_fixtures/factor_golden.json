@@ -2,7 +2,10 @@
   "companies": [
     {
       "symbol": "AAA",
-      "price": {"flat": 100, "count": 253},
+      "price": {
+        "flat": 100,
+        "count": 253
+      },
       "inputs": {
         "operatingIncome_ttm": 100,
         "incomeTax_ttm": 21,
@@ -38,12 +41,18 @@
         "freeCashFlow_ttm": 80,
         "momentum12_1": 0,
         "aboveSma200": 0,
-        "volatility252": 0
+        "volatility252": 0,
+        "fcfYieldAfterStockPay": 0.07766990291262135,
+        "beta252": null,
+        "netShareIssuance12m": null
       }
     },
     {
       "symbol": "BBB",
-      "price": {"flat": 100, "count": 10},
+      "price": {
+        "flat": 100,
+        "count": 10
+      },
       "inputs": {
         "operatingIncome_ttm": 200,
         "incomeTax_ttm": 40,
@@ -78,12 +87,21 @@
         "freeCashFlow_ttm": 30,
         "momentum12_1": null,
         "aboveSma200": null,
-        "volatility252": null
+        "volatility252": null,
+        "fcfYieldAfterStockPay": 0.06,
+        "beta252": null,
+        "netShareIssuance12m": null
       }
     },
     {
       "symbol": "CCC",
-      "price": {"alternate": [1, 2], "count": 253},
+      "price": {
+        "alternate": [
+          1,
+          2
+        ],
+        "count": 253
+      },
       "inputs": {
         "operatingIncome_ttm": 80,
         "incomeTax_ttm": 5,
@@ -119,12 +137,18 @@
         "freeCashFlow_ttm": 30,
         "momentum12_1": 1,
         "aboveSma200": -0.3333333333333333,
-        "volatility252": 11.003370370363198
+        "volatility252": 11.003370370363198,
+        "fcfYieldAfterStockPay": 0.15,
+        "beta252": null,
+        "netShareIssuance12m": null
       }
     },
     {
       "symbol": "DDD",
-      "price": {"flat": 50, "count": 200},
+      "price": {
+        "flat": 50,
+        "count": 200
+      },
       "inputs": {
         "operatingIncome_ttm": -5,
         "pretaxIncome_ttm": -5,
@@ -158,12 +182,18 @@
         "freeCashFlow_ttm": 4,
         "momentum12_1": null,
         "aboveSma200": 0,
-        "volatility252": null
+        "volatility252": null,
+        "fcfYieldAfterStockPay": null,
+        "beta252": null,
+        "netShareIssuance12m": null
       }
     },
     {
       "symbol": "EEE",
-      "price": {"flat": 7, "count": 10},
+      "price": {
+        "flat": 7,
+        "count": 10
+      },
       "inputs": {
         "grossProfit_ttm": 20,
         "totalAssets_avg": 100,
@@ -184,7 +214,10 @@
         "freeCashFlow_ttm": null,
         "momentum12_1": null,
         "aboveSma200": null,
-        "volatility252": null
+        "volatility252": null,
+        "fcfYieldAfterStockPay": null,
+        "beta252": null,
+        "netShareIssuance12m": null
       }
     }
   ]
