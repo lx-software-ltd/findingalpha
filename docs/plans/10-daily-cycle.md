@@ -173,7 +173,7 @@ sell more than is held.
 
 ### M10-T03 Monthly rebalance, complete
 
-`monthly_rebalance` (first Saturday 08:00) becomes a chain of stages
+`monthly_rebalance` (first Saturday 18:00) becomes a chain of stages
 saved in its job cursor, resumed by `tick`:
 
 1. `screen` for the last session.

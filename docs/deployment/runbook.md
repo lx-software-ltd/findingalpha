@@ -14,9 +14,9 @@ The schedules are in `backend/infrastructure/lib/schedules.ts`. While the tradin
 
 ## The monthly rebalance
 
-`monthly_rebalance` runs on the first Saturday at 08:00 Hong Kong. It screens, then the committee reviews the shortlist and the held names. The committee can take several `tick` runs to finish. When it ends, the engine sets the leverage level, builds the target book, and writes one order and one pending hold per trade. The holds execute at 09:45 New York on the next session, normally Monday. A `rebalance` brief lists the names entering and leaving.
+`monthly_rebalance` runs on the first Saturday at 18:00 Hong Kong, after the 12:00 ingest and the 13:00 adjusted refresh. It screens, then the committee reviews the shortlist and the held names. The committee can take several `tick` runs to finish. When it ends, the engine sets the leverage level, builds the target book, and writes one order and one pending hold per trade. The holds execute at 09:45 New York on the next session, normally Monday. A `rebalance` brief lists the names entering and leaving.
 
-Nothing is proposed while `tradingEnabled` is off or before `broker_setup` has opened the book. The brief then says so. After turning trading on, run `portfolio_propose` to propose the newest finished rebalance once. A held name with no active thesis is sold in full. `maxMonthlyTurnover` (0.25) caps new money per rebalance, so a book that starts in cash fills over about four months.
+Nothing is proposed while `tradingEnabled` is off or before `broker_setup` has opened the book. The brief then says so. After turning trading on, run `portfolio_propose` to propose the newest finished rebalance once. A held name with no active thesis is sold in full. `maxMonthlyTurnover` (0.25) caps new money once the book is invested. A book that is still in cash (5% invested or less) may fill on the first rebalance.
 
 ## The morning brief
 
@@ -24,10 +24,10 @@ Nothing is proposed while `tradingEnabled` is off or before `broker_setup` has o
 
 ## How to veto
 
-`GET /v1/admin/holds` lists the holds. `POST /v1/admin/holds/{holdId}/veto` with an optional `note` vetoes a pending hold. A veto cannot be undone, and a hold whose order was already sent returns 409. The dashboard has no Holds page yet (M10-T07).
+`GET /v1/admin/holds` lists the holds. `POST /v1/admin/holds/{holdId}/veto` with an optional `note` vetoes a pending hold. A veto cannot be undone, and a hold whose order was already sent returns 409. The Holds page lists them and can veto a pending one. The Briefs page lists sent briefs.
 
 ## When something looks wrong
 
-A tripped breaker is on the Gate page. Reset needs a note of at least 10 characters, and the cause has to have cleared. `drawdown_halt` is the exception: the owner chooses, and the note says why. Sales still run when only a buy breaker is tripped. A ledger mismatch blocks sales too.
+A tripped breaker is on the Gate page. Reset needs a note of at least 10 characters, and the cause has to have cleared. `drawdown_halt` is the exception: the owner chooses, and the note says why. Sales still run when only a buy breaker is tripped. While `drawdown_halt` is the only buy block, a buy paid for by sales in the same batch is allowed; a buy that needs new cash is not. A ledger mismatch blocks sales too.
 
 The engine may send only from `brief@<domain>`, and only when `MailSendingDomain` is set. A brief is sent when that identity is verified, the stack parameter is on, and the **System** setting is on. A brief whose send failed records `sendError` and is not sent again. Turn the setting off on **System** to stop mail without a deploy.

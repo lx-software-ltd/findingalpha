@@ -149,9 +149,9 @@ All names are in [`reference.md`](reference.md).
 | Tue–Sat 13:30 | Send the brief by email |
 | Mon–Fri 09:45 New York | Execute holds that were not vetoed |
 | Mon–Fri 16:30 New York | Post-trade reconcile |
-| First Saturday 08:00 | Monthly rebalance: screen, committee, target portfolio, holds for Monday |
+| First Saturday 18:00 | Monthly rebalance: screen, committee, target portfolio, holds for Monday |
 | First Sunday 10:00 | Monthly review: methodology proposals, gate report, journal entry |
-| Sunday 08:00 | Weekly refresh: universe, adjusted price history |
+| Saturday 13:00 | Weekly refresh: universe, adjusted price history |
 | Daily 05:30 | Knowledge base change check and sync |
 | Every 15 minutes | Tick: resume long jobs that saved a cursor |
 
