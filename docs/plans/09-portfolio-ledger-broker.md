@@ -153,6 +153,14 @@ the paper keys:
 5. How a duplicate `client_order_id` is answered.
 6. The current margin rate, for the register.
 
+`docs/research/alpaca-paper.md` records the published answers, read
+on 4 Dec 2026. The two live GETs did not run. This role cannot read
+`findingalpha/alpaca-paper` in `ap-southeast-1`. T01 stays open until
+those calls succeed, either after `GetSecretValue` is granted or by
+running them from the engine Lambda. The provisional margin rate in
+that memo is 0.065. Interest is charged on the settlement-date debit
+for every calendar day. `GET /v2/clock` is the legacy clock.
+
 ### M09-T02 Limits (write this first)
 
 `limits.py` holds the checks that nothing else may weaken.
@@ -342,16 +350,20 @@ Entry types: `opening_balance`, `buy`, `sell`, `dividend`,
 - `open(account)`: one `opening_balance` entry equal to the broker's
   equity on the first run. This is the only place the capital enters
   the system, and it comes from the broker, not from a file.
-- `book_fills(orders)`: one `buy` or `sell` per fill, `source` the
-  broker order id. Idempotent on that id.
+- `book_fills(activities)`: one `buy` or `sell` per `FILL` activity.
+  Idempotent on the activity id. A paper order can arrive as more
+  than one fill.
 - `book_dividends(date)`: for each cash dividend with that ex-date and
   each position held at the previous close: `dividend` =
   quantity times cash per share, and `dividend_withholding` = minus
   the rate times that. Synthetic unless T01 showed the paper account
   pays dividends, in which case only the withholding is synthetic.
-- `book_interest(date)`: borrowed amount = `max(0, -cash)`. Interest =
-  borrowed times `marginRateAnnual / 360`. Synthetic unless T01 showed
-  otherwise.
+- `book_interest(date)`: one row per calendar day, including Saturday,
+  Sunday, and market holidays. The base is the settlement-date debit,
+  not trade-date cash. Interest = that debit times
+  `marginRateAnnual / 360`. Unpaid interest stays in the next day's
+  debit. A same-day round trip that leaves no settlement debit is not
+  charged. Synthetic unless a paper activities read shows `INT`.
 - `book_running_cost(month)`: the month's actual spend from
   `costs.summary()`, synthetic.
 - `positions()`, `cash_real()`, `cash_synthetic()`,
@@ -362,9 +374,10 @@ Entry types: `opening_balance`, `buy`, `sell`, `dividend`,
   withholding year to date, estate exposure.
 
 Tests: a full hand-worked week (buy, dividend with withholding,
-borrowing with interest, sell) reproduces cash and equity to the cent;
-booking the same fill twice changes nothing; synthetic entries never
-enter `cash_real`.
+borrowing with interest, sell) reproduces cash and equity to the cent,
+including Saturday and Sunday interest; booking the same fill twice
+changes nothing; two partial fills of one order both post; synthetic
+entries never enter `cash_real`.
 
 ### M09-T08 Tax provision and benchmark
 
@@ -389,7 +402,9 @@ of the dividend return), and `BIL` as cash.
 
 1. Pull orders and activities since the last run. Update order
    statuses. Book fills.
-2. Book dividends and interest for the session.
+2. Book dividends for the session. Book margin interest for every
+   calendar day since the previous run, including days the market
+   was closed.
 3. Compare: each symbol's quantity in the ledger and at the broker
    must be equal; `ledger.cash_real()` and the broker's cash must
    agree within one US dollar.
@@ -398,7 +413,8 @@ of the dividend return), and `BIL` as cash.
    it with status `failed_mismatch`. M11 turns this into a breaker.
 
 Tests with `FakeBroker`: clean; a quantity difference; a cash
-difference; a fill that arrives a day late is booked once.
+difference; a fill that arrives a day late is booked once; two
+partial fills of one order become two ledger rows.
 
 ### M09-T10 Jobs, API, dashboard
 
@@ -454,13 +470,20 @@ Needs `TradingEnabled=true` and the runtime switch on.
 
 ## Rollback
 
-`TradingEnabled=false` and redeploy. Revert. Ledger rows stay. A paper
-account can be reset from the Alpaca dashboard by the owner. A reset
-breaks the match between ledger and broker, so stop and ask first. The
-old ledger rows are kept, never deleted.
+`TradingEnabled=false` and redeploy. Revert. Ledger rows stay. The
+Alpaca dashboard creates and deletes paper accounts. It does not reset
+one in place. A new account needs new keys in
+`findingalpha/alpaca-paper`, and the ledger opens again. That breaks
+the match with the old rows, so stop and ask first. The old ledger
+rows are kept, never deleted.
 
 ## Open questions
 
 - The owner's confirmation of the provisional portfolio numbers
   (12 to 20 names, 8% and 10% caps, 25% sector, 25% monthly turnover).
-- What Alpaca paper simulates (T01).
+- What Alpaca paper simulates. The published answer is in
+  `docs/research/alpaca-paper.md`. Dividends and regulatory fees are
+  not simulated. Interest, when it is booked, uses the settlement-date
+  debit on every calendar day. A paper activities read is still
+  required before T07 treats interest or fees as broker-sourced.
+  Paper-only keys receive IEX data, and the data client requests SIP.
