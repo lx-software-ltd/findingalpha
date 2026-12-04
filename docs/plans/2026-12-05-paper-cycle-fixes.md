@@ -1,7 +1,7 @@
 # Plan: Paper cycle fixes and the return rules
 
-**Status**: Implemented
-**Zone**: red for `orders.py`, `limits.py`, `breakers.py`, `contracts/**`, and `backend/infrastructure/**`. Yellow for the rest of the engine and the admin console. The owner asked for every defect and return change from the 5 Dec 2026 review to be fixed.
+**Status**: Implemented, with a follow-up for the 5 Dec review of this branch
+**Zone**: red for `orders.py`, `limits.py`, `holds.py`, `breakers.py`, `contracts/**`, and `backend/infrastructure/**`. Yellow for the rest of the engine and the admin console. The owner asked for every defect and return change from the 5 Dec 2026 review to be fixed, and then asked for the eight issues found in the review of this branch, including the low-severity ones.
 
 ## Goal
 
@@ -49,3 +49,16 @@ Revert the pull request. Set `TradingEnabled` off to stop orders without a rever
 ## Open questions
 
 None. The rank band is 40 and the rebalance is 18:00 Hong Kong, both from the review.
+
+## Follow-up: review of this branch
+
+The owner asked for the eight issues, low ones included. No new contract values.
+
+- A cited avoid is stored for a name we do not hold. The ranked book buys only a name with a cited buy or hold thesis, and it drops a held name that has no thesis so the sale and the target agree. An uncited avoid still writes nothing.
+- The newest stored session on the New York date is used once its file exists. Later calendar dates stay ignored.
+- The ranked sector cap uses the equal weight of a full book, so five names fit under the 25 percent sector cap.
+- After a drawdown, buys are resized to the cash filled sales actually raised, at the execution prices, instead of blocking the batch.
+- A partial sale counts its filled quantity. A missing sector on a name this batch does not buy does not block the other orders.
+- Each daily fact loads on its own. The full price history is read only when leverage is on.
+- The daily committee looks at holdings only, so shortlist headlines do not add model calls.
+- Average cost restarts after a flat exit. Margin interest uses the debit as of each catch-up date. Alert de-duplication uses the Hong Kong date. A second trip of a breaker does not send another email. The shadow book drops names with no price. Holds show the order quantity, and the execute time in Hong Kong. The mock veto survives a reload.

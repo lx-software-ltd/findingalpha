@@ -180,6 +180,10 @@ def _events(
     limit = int(register["exits"]["maxSingleNameDebatesPerDay"])
     for thesis in theses:
         symbol = str(thesis["symbol"])
+        # Headlines for the shortlist are stored for the monthly committee.
+        # A name we do not hold does not get a model call.
+        if symbol not in positions:
+            continue
         if not filings.get(symbol) and news.get(symbol, 0) < 5:
             continue
         result = triage(thesis)

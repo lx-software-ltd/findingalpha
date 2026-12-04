@@ -238,6 +238,27 @@ class LimitsTest(unittest.TestCase):
         )
         self.assertEqual(sell, [])
 
+    def test_a_held_name_without_a_sector_does_not_block_another_buy(self) -> None:
+        reasons = _check(
+            equity=1000,
+            positions={"BBB": 1},
+            orders=[_buy()],
+            prices={"AAA": 10.0, "BBB": 10.0},
+            universe={"AAA", "BBB"},
+            sectors={"AAA": "tech"},
+            target_level=1.5,
+        )
+        self.assertNotIn("missing_sector:BBB", reasons)
+        bought = _check(
+            equity=1000,
+            orders=[_buy(symbol="BBB")],
+            prices={"BBB": 10.0},
+            universe={"BBB"},
+            sectors={},
+            target_level=1.5,
+        )
+        self.assertIn("missing_sector:BBB", bought)
+
     def test_a_missing_price_on_a_held_name_blocks_a_buy(self) -> None:
         reasons = _check(
             positions={"BBB": 10},

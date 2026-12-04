@@ -85,7 +85,14 @@ def post_trade(broker: Any, records: Any, now: str) -> dict[str, Any]:
             continue
         if status == "rejected":
             rejected += 1
-        orders.transition(order["orderId"], "submitted", status, records)
+        filled = _broker_number(match.get("filled_qty"))
+        average = _broker_number(match.get("filled_avg_price"))
+        fields: dict[str, Any] = {}
+        if filled is not None:
+            fields["filledQty"] = filled
+        if average is not None:
+            fields["filledAvgPrice"] = average
+        orders.transition(order["orderId"], "submitted", status, records, **fields)
         _settle_hold(records, order["orderId"], status)
     if rejected >= 3:
         import breakers
@@ -100,6 +107,18 @@ def _past_cutoff(now: str) -> bool:
     except ValueError:
         return True
     return (moment.hour, moment.minute) >= (15, 30)
+
+
+def _broker_number(value: object) -> float | None:
+    if isinstance(value, bool) or value is None or value == "":
+        return None
+    try:
+        number = float(value)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return None
+    if number < 0:
+        return None
+    return number
 
 
 def _settle_hold(records: Any, order_id: str, status: str) -> None:

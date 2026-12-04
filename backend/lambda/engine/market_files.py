@@ -56,12 +56,14 @@ def closes_for_screen(
 def priced_session(bucket: str, sessions_on: list[str], today: str, client: Any = None) -> tuple[str, str]:
     """The newest stored raw file, and the session that should already be stored.
 
-    ``today`` is a New York date. Sessions on or after it are ignored, so a
+    ``today`` is a New York date. A later calendar date is ignored, so a
     calendar that runs to 31 December is not treated as a price file. The
-    first value is empty when no file exists. It is older than the second
-    when a session in between has no file yet.
+    session dated today is used when its file is already stored. That file
+    is written at 12:00 Hong Kong, which is still the previous evening in
+    New York during winter. The first value is empty when no file exists.
+    It is older than the second when a session in between has no file yet.
     """
-    prior = [day for day in sessions_on if day < today]
+    prior = [day for day in sessions_on if day <= today]
     if not prior:
         return "", ""
     expected = prior[-1]

@@ -165,6 +165,29 @@ class RebalanceChainTest(unittest.TestCase):
         self.assertEqual(placed[("BBB", "buy")]["quantity"], 6)
         self.assertIn("Buys are limited to sale proceeds.", result["notes"])
 
+    def test_the_shadow_book_drops_a_name_with_no_price(self) -> None:
+        records = _book()
+        rows = [
+            {"symbol": "AAA", "rank": 1, "sector": "tech", "composite": 2.0},
+            {"symbol": "ZZZ", "rank": 2, "sector": "tech", "composite": 1.0},
+        ]
+        theses = [
+            {**THESES[0], "citations": ["F1"]},
+            {
+                "symbol": "ZZZ",
+                "sk": "V#9",
+                "decision": "buy",
+                "status": "active",
+                "citations": ["F1"],
+                "positionEffect": "open",
+            },
+        ]
+        _propose(records, screen_rows=rows, theses=theses, closes={"AAA": 100.0, "BBB": 40.0, "DDD": 50.0})
+        shadow = records.get("SHADOW#paper", "BOOK#2026-12-04")
+        assert shadow is not None
+        self.assertIn("AAA", shadow["symbols"])
+        self.assertNotIn("ZZZ", shadow["symbols"])
+
     def test_a_held_name_without_a_price_fails_the_proposal(self) -> None:
         records = _book()
         result = _propose(records, closes={"AAA": 100.0, "BBB": 40.0})

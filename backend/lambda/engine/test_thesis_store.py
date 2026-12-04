@@ -49,9 +49,30 @@ class ThesisStoreTests(unittest.TestCase):
         ):
             return thesis_store.apply(case, now="2026-11-02T00:00:00.000Z")
 
-    def test_avoid_on_a_name_we_do_not_hold_writes_nothing(self) -> None:
+    def test_an_uncited_avoid_on_a_name_we_do_not_hold_writes_nothing(self) -> None:
         memory = _Memory()
         written = self._apply(memory, symbol="AAA", held=False, chair={"decision": "avoid"})
+        self.assertIsNone(written)
+        self.assertEqual(memory.items, {})
+
+    def test_a_cited_avoid_on_a_name_we_do_not_hold_is_stored(self) -> None:
+        memory = _Memory()
+        written = self._apply(
+            memory, symbol="AAA", held=False, chair={"decision": "avoid", "thesis": "Leave.", "citations": ["F1"]}
+        )
+        assert written is not None
+        self.assertEqual(written["status"], "exit")
+        self.assertEqual(written["decision"], "avoid")
+        self.assertEqual(written["citations"], ["F1"])
+
+    def test_a_refused_buy_on_a_name_we_do_not_hold_writes_nothing(self) -> None:
+        memory = _Memory()
+        written = self._apply(
+            memory,
+            symbol="AAA",
+            held=False,
+            chair={"decision": "avoid", "buyRefused": True, "citations": ["F1"]},
+        )
         self.assertIsNone(written)
         self.assertEqual(memory.items, {})
 

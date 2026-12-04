@@ -30,7 +30,7 @@ def market(today: str) -> dict[str, float] | None:
 
     bucket = config.data_bucket_name()
     sessions = market_files.sessions(bucket)
-    prior = [day for day in sessions if day < today]
+    prior = [day for day in sessions if day <= today]
     if not prior:
         return None
     _used, bars = market_files.closes_for_screen(bucket, prior[-1], sessions)
@@ -79,21 +79,40 @@ def screen_rows(symbols: set[str] | None = None) -> list[dict[str, Any]]:
 
 
 def average_costs(records: Any) -> dict[str, Any]:
-    """Average buy price per symbol from the ledger. Sales do not change it."""
+    """Average buy price of the shares still held. A flat exit starts the next lot over."""
     from decimal import Decimal
 
     paid: dict[str, Decimal] = {}
     shares: dict[str, Decimal] = {}
-    for entry in records.query_pk("PORTFOLIO#paper", "LEDGER#"):
-        if entry.get("type") != "buy" or not entry.get("symbol"):
-            continue
+    entries = [
+        entry
+        for entry in records.query_pk("PORTFOLIO#paper", "LEDGER#")
+        if entry.get("type") in {"buy", "sell"} and entry.get("symbol")
+    ]
+    entries.sort(key=lambda entry: (str(entry.get("ts") or ""), str(entry.get("sk") or "")))
+    for entry in entries:
         symbol = str(entry["symbol"])
         quantity = _decimal(entry.get("quantity"))
-        price = _decimal(entry.get("price"))
-        if quantity <= 0 or price <= 0:
+        if quantity <= 0:
             continue
-        shares[symbol] = shares.get(symbol, Decimal("0")) + quantity
-        paid[symbol] = paid.get(symbol, Decimal("0")) + quantity * price
+        held = shares.get(symbol, Decimal("0"))
+        cost = paid.get(symbol, Decimal("0"))
+        if entry.get("type") == "sell":
+            sold = min(quantity, held)
+            if held > 0 and sold > 0:
+                cost = cost * (held - sold) / held
+            held -= sold
+            if held <= 0:
+                held = Decimal("0")
+                cost = Decimal("0")
+        else:
+            price = _decimal(entry.get("price"))
+            if price <= 0:
+                continue
+            held += quantity
+            cost += quantity * price
+        shares[symbol] = held
+        paid[symbol] = cost
     return {symbol: paid[symbol] / shares[symbol] for symbol in shares if shares[symbol] > 0}
 
 

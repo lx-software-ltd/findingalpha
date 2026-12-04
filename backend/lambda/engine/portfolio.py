@@ -17,10 +17,11 @@ def build_target(
     held: dict[str, float] | None = None,
     *,
     apply_vetoes: bool = True,
+    require_thesis: bool = True,
 ) -> dict[str, float]:
     """Weights by symbol. A screen with ranks picks the book. Otherwise conviction does."""
     if any(isinstance(row.get("rank"), int) for row in screen_rows):
-        return _ranked_target(theses, screen_rows, sectors, level, register, held or {}, apply_vetoes)
+        return _ranked_target(theses, screen_rows, sectors, level, register, held or {}, apply_vetoes, require_thesis)
     rules = register["portfolio"]
     composite = {str(row["symbol"]): float(row.get("composite") or 0) for row in screen_rows}
     minimum = int(rules["minConvictionToBuy"])
@@ -75,6 +76,7 @@ def diff(
     theses: dict[str, dict[str, Any]],
     *,
     reason: str = "rebalance",
+    require_citations: bool = False,
 ) -> list[dict[str, Any]]:
     """Sells, then buys. A name without a thesis, or marked exit, is sold in full."""
     rules = register["portfolio"]
@@ -100,6 +102,8 @@ def diff(
             continue
         if delta < 0:
             sells.append(_intent(symbol, "sell", -delta, change, reason))
+        elif require_citations and not _cited(thesis or {}):
+            continue
         else:
             buys.append(_intent(symbol, "buy", delta, change, reason))
     invested = sum(float(positions.get(symbol, 0)) * float(prices.get(symbol) or 0) for symbol in positions)
@@ -135,6 +139,7 @@ def _ranked_target(
     register: dict[str, Any],
     held: dict[str, float],
     apply_vetoes: bool,
+    require_thesis: bool,
 ) -> dict[str, float]:
     """Top ranks, equal weight. A held name stays until its rank falls past the band.
 
@@ -144,11 +149,13 @@ def _ranked_target(
     rules = register["portfolio"]
     band = int(rules.get("sellWhenRankAbove") or 40)
     vetoed = _vetoed(theses) if apply_vetoes else set()
+    buyable = _buyable_symbols(theses)
+    covered = {str(thesis.get("symbol") or "") for thesis in theses if thesis.get("symbol")}
     ranked = sorted(
         (row for row in screen_rows if isinstance(row.get("rank"), int)),
         key=lambda row: (int(row["rank"]), str(row.get("symbol") or "")),
     )
-    room = float(rules["maxSectorWeight"]) / float(rules["maxPositionWeightAtBuy"])
+    room = _sector_name_room(level, register)
     chosen: list[str] = []
     seen: set[str] = set()
     counts: dict[str, int] = {}
@@ -167,10 +174,16 @@ def _ranked_target(
 
     for row in ranked:
         symbol = str(row.get("symbol") or "")
-        if symbol in held and float(held.get(symbol) or 0) > 0 and int(row["rank"]) <= band:
+        held_name = symbol in held and float(held.get(symbol) or 0) > 0 and int(row["rank"]) <= band
+        if held_name and (not require_thesis or symbol in covered):
             accept(row)
     for row in ranked:
-        accept(row)
+        symbol = str(row.get("symbol") or "")
+        if require_thesis:
+            if symbol in buyable:
+                accept(row)
+        else:
+            accept(row)
     return _equal_weights(chosen, level, register, sectors)
 
 
@@ -186,6 +199,43 @@ def _equal_weights(
     weights = {symbol: min(share, cap) for symbol in symbols}
     _cap_sectors(weights, sectors, float(rules["maxSectorWeight"]) * float(level))
     return weights
+
+
+def _sector_name_room(level: float, register: dict[str, Any]) -> float:
+    """How many equal-weight names fit in one sector when the book is full.
+
+    The 8 percent buy cap would allow only three. At twenty names the equal
+    weight is about 4.9 percent, and five of those still fit under 25 percent.
+    """
+    rules = register["portfolio"]
+    exposure = max(0.0, float(level) - float(rules["cashBufferWeight"]))
+    positions = int(rules["maxPositions"])
+    if exposure <= 0 or positions <= 0:
+        return 0.0
+    share = min(exposure / positions, float(rules["maxPositionWeightAtBuy"]))
+    if share <= 0:
+        return 0.0
+    return float(rules["maxSectorWeight"]) * float(level) / share
+
+
+def _buyable(thesis: dict[str, Any]) -> bool:
+    """A new ranked name needs an active cited buy or hold, and not a pass."""
+    if thesis.get("status") not in {None, "active"}:
+        return False
+    if thesis.get("positionEffect") == "pass":
+        return False
+    if str(thesis.get("decision") or "") not in {"buy", "hold"}:
+        return False
+    return _cited(thesis)
+
+
+def _buyable_symbols(theses: list[dict[str, Any]]) -> set[str]:
+    found: set[str] = set()
+    for thesis in theses:
+        symbol = str(thesis.get("symbol") or "")
+        if symbol and _buyable(thesis):
+            found.add(symbol)
+    return found
 
 
 def _vetoed(theses: list[dict[str, Any]]) -> set[str]:

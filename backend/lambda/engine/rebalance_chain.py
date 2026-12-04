@@ -114,8 +114,8 @@ def _stages(
     cycle_load.remember_level(records, level, leverage_on)
     arguments = (list(by_symbol.values()), rows, sectors, level, register, held)
     target = portfolio.build_target(*arguments)
-    _store_shadow(records, day, stamp, arguments, rows)
     priced = closes if closes is not None else (cycle_load._closes()[0] or {})
+    _store_shadow(records, day, stamp, arguments, rows, priced)
     missing_held = sorted(symbol for symbol in held if symbol not in priced)
     if missing_held:
         return {"ok": False, "status": "failed", "error": "prices missing", "symbols": missing_held}
@@ -126,7 +126,8 @@ def _stages(
         notes.append(f"{len(target)} names qualify, fewer than the minimum. The rest stays in cash.")
     prices = {symbol: float(priced[symbol]) for symbol in set(target) | set(held)}
     equity = float(ledger.equity(prices, records))
-    intents = portfolio.diff(target, held, equity, prices, register, by_symbol)
+    ranked = any(isinstance(row.get("rank"), int) for row in rows)
+    intents = portfolio.diff(target, held, equity, prices, register, by_symbol, require_citations=ranked)
     blocked = breakers.blocking("buy", records)
     drawdown_halt = leverage.buys_halted(drawdown, register) or "drawdown_halt" in blocked
     other_blocks = [name for name in blocked if name != "drawdown_halt"]
@@ -268,11 +269,17 @@ def _store_shadow(
     stamp: str,
     arguments: tuple[Any, ...],
     rows: list[dict[str, Any]],
+    priced: dict[str, float],
 ) -> None:
-    """The screen book before committee vetoes, kept beside the paper book."""
+    """The screen book before committee vetoes, kept beside the paper book.
+
+    A name with no price is left out, matching the book that can actually trade.
+    """
     if not any(isinstance(row.get("rank"), int) for row in rows):
         return
-    shadow = portfolio.build_target(*arguments, apply_vetoes=False)
+    shadow = portfolio.build_target(*arguments, apply_vetoes=False, require_thesis=False)
+    for symbol in [symbol for symbol in shadow if symbol not in priced]:
+        shadow.pop(symbol)
     records.put(
         {
             "pk": "SHADOW#paper",

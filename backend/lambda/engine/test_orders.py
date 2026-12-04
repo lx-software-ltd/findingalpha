@@ -155,6 +155,52 @@ class OrdersTest(unittest.TestCase):
         )
         self.assertEqual(result["submitted"], [order_id])
 
+    def test_a_gap_up_shrinks_the_rotation_buys_to_the_filled_sale(self) -> None:
+        records = MemoryRecords()
+        orders.propose(
+            [
+                {"symbol": "AAA", "side": "sell", "quantity": 10, "reason": "rebalance"},
+                {"symbol": "BBB", "side": "buy", "quantity": 10, "reason": "rebalance"},
+            ],
+            {"AAA": "thesis-1", "BBB": "thesis-2"},
+            "hash",
+            "rebalance",
+            {"AAA": 10.0, "BBB": 10.0},
+            records=records,
+            batch_id="batch-1",
+        )
+        for order in records.query_pk(orders.PK, "ORDER#"):
+            orders.transition(order["orderId"], "proposed", "held", records)
+            if order["side"] == "sell":
+                orders.transition(order["orderId"], "held", "submitted", records)
+                orders.transition(
+                    order["orderId"],
+                    "submitted",
+                    "partially_filled",
+                    records,
+                    filledQty=4,
+                    filledAvgPrice=10,
+                )
+        broker = FakeBroker()
+        broker.account_row = {"equity": "1000", "cash": "1000"}
+        register = {**REGISTER, "leverage": {**REGISTER["leverage"], "haltBuysFundsRotation": True}}
+        result = orders.continue_batch(
+            "batch-1",
+            broker,
+            records=records,
+            register=register,
+            prices={"AAA": 10.0, "BBB": 20.0},
+            universe={"AAA", "BBB"},
+            sectors={"AAA": "tech", "BBB": "health"},
+            target_level=1.0,
+            trading_enabled=True,
+            buys_halted=True,
+            blockers=lambda _side: ["drawdown_halt"],
+        )
+        stored = {item["symbol"]: item for item in records.query_pk(orders.PK, "ORDER#")}
+        self.assertEqual(stored["BBB"]["quantity"], 2)
+        self.assertEqual(result["submitted"], [stored["BBB"]["orderId"]])
+
 
 if __name__ == "__main__":
     unittest.main()

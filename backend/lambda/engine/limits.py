@@ -34,6 +34,7 @@ def check_batch(
     violations: list[str] = []
     resulting = {symbol: float(quantity) for symbol, quantity in positions.items()}
     sold: set[str] = set()
+    bought: set[str] = set()
     has_buy = False
     for index, order in enumerate(orders):
         symbol = str(order.get("symbol") or "")
@@ -48,6 +49,7 @@ def check_batch(
             sold.add(symbol)
         else:
             has_buy = True
+            bought.add(symbol)
         thesis = order.get("thesisId")
         exiting = side == "sell" and order.get("reason") == "thesis_exit"
         if not exiting and (not isinstance(thesis, str) or not thesis.strip()):
@@ -72,7 +74,7 @@ def check_batch(
         _add(violations, "buys_halted")
     if not has_buy:
         return violations
-    for code in _weights(equity, resulting, prices, sectors, register, float(target_level)):
+    for code in _weights(equity, resulting, prices, sectors, register, float(target_level), bought):
         _add(violations, code)
     return violations
 
@@ -103,6 +105,7 @@ def _weights(
     sectors: dict[str, str],
     register: dict[str, Any],
     target_level: float,
+    bought: set[str],
 ) -> list[str]:
     violations: list[str] = []
     cap = min(target_level, float(register["leverage"]["hardCap"]), HARD_LEVERAGE_CAP)
@@ -122,7 +125,10 @@ def _weights(
             _add(violations, f"position:{symbol}")
         sector = sectors.get(symbol)
         if not sector:
-            _add(violations, f"missing_sector:{symbol}")
+            # A holding this batch does not buy can still be sold. It must not
+            # stop the rest of the batch, including a delisted name.
+            if symbol in bought:
+                _add(violations, f"missing_sector:{symbol}")
             continue
         by_sector[sector] = by_sector.get(sector, 0.0) + value
     if gross / equity > cap + _ROUNDING:
