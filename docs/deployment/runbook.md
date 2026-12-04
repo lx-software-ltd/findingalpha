@@ -30,4 +30,4 @@ Nothing is proposed while `tradingEnabled` is off or before `broker_setup` has o
 
 A tripped breaker is on the Gate page. Reset needs a note of at least 10 characters, and the cause has to have cleared. `drawdown_halt` is the exception: the owner chooses, and the note says why. Sales still run when only a buy breaker is tripped. A ledger mismatch blocks sales too.
 
-The email identity is still owner task O16, and the engine has no SES permission until `docs/plans/2026-12-04-ses-send.md` is approved and deployed. No brief is sent until both exist and `BriefEmailEnabled` is on. A brief whose send failed records `sendError` and is not sent again.
+The email identity is still owner task O16. The engine may send only from `brief@<domain>`, and only when `MailSendingDomain` is set, once the SES permission change is deployed. No brief is sent until the identity is verified and `BriefEmailEnabled` is on. A brief whose send failed records `sendError` and is not sent again.
