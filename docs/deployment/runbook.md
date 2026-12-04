@@ -4,7 +4,7 @@ Trading stays off until the owner turns it on. This page does not start real-mon
 
 ## Switches
 
-`TradingEnabled`, `LeverageEnabled`, and `BriefEmailEnabled` stay off. `IngestEnabled` and `CommitteeEnabled` can stay on. The broker mode stays `paper`. There is no live host and no live secret in this build.
+`TradingEnabled` and `LeverageEnabled` stay off. `BriefEmailEnabled` is on in the stack parameters. `IngestEnabled` and `CommitteeEnabled` can stay on. The broker mode stays `paper`. There is no live host and no live secret in this build. Email still needs the **System** setting `briefEmailEnabled` on as well.
 
 ## What a session does once trading is on
 
@@ -30,4 +30,4 @@ Nothing is proposed while `tradingEnabled` is off or before `broker_setup` has o
 
 A tripped breaker is on the Gate page. Reset needs a note of at least 10 characters, and the cause has to have cleared. `drawdown_halt` is the exception: the owner chooses, and the note says why. Sales still run when only a buy breaker is tripped. A ledger mismatch blocks sales too.
 
-The email identity is still owner task O16. The engine may send only from `brief@<domain>`, and only when `MailSendingDomain` is set, once the SES permission change is deployed. No brief is sent until the identity is verified and `BriefEmailEnabled` is on. A brief whose send failed records `sendError` and is not sent again.
+The engine may send only from `brief@<domain>`, and only when `MailSendingDomain` is set. A brief is sent when that identity is verified, the stack parameter is on, and the **System** setting is on. A brief whose send failed records `sendError` and is not sent again. Turn the setting off on **System** to stop mail without a deploy.
