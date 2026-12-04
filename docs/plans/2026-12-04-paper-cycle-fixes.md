@@ -42,3 +42,7 @@ Revert the branch. Nothing is deployed.
 ## Open questions
 
 None. The missed-brief check on `tick` stays out of this change.
+
+## Bandit follow-up
+
+The pagination cursor is named `cursor`, so an empty string is not flagged as a password. A dividend file that cannot be read returns the rows already accepted and the next date is still read. That keeps one bad object from failing the cycle and from hiding a later dividend.

@@ -78,6 +78,24 @@ class CycleLoadTest(unittest.TestCase):
         self.assertEqual(ran["status"], "succeeded")
         self.assertEqual(ran["intents"], [])
 
+    def test_a_bad_dividend_file_is_skipped_and_the_next_day_is_kept(self) -> None:
+        def rows(_bucket: str, key: str) -> list[dict[str, str]]:
+            if key.endswith("date=2026-12-03/actions.jsonl.gz"):
+                raise OSError("unreadable")
+            return [
+                {"type": "cash_dividend", "symbol": "AAA", "exDate": "2026-12-04", "cashPerShare": "0.10"},
+                {"type": "split", "symbol": "AAA"},
+                {"type": "cash_dividend", "symbol": "", "cashPerShare": "1"},
+            ]
+
+        with (
+            patch("config.data_bucket_name", return_value="bucket"),
+            patch("s3io.exists", return_value=True),
+            patch("s3io.get_jsonl_gz", side_effect=rows),
+        ):
+            found = cycle_load._dividends(["2026-12-03", "2026-12-04"])
+        self.assertEqual(found, [{"symbol": "AAA", "exDate": "2026-12-04", "cashPerShare": "0.10"}])
+
 
 if __name__ == "__main__":
     unittest.main()

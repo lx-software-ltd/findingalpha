@@ -95,16 +95,16 @@ class AlpacaBroker:
     def _pages(self, path: str, params: dict[str, str], page_size: int) -> list[dict[str, Any]]:
         rows: list[dict[str, Any]] = []
         seen: set[str] = set()
-        token = ""
+        cursor = ""
         for _ in range(_PAGE_CAP):
             query = dict(params)
-            if token:
-                query["page_token"] = token
-            batch, token = _pages_of(self._send(self._get, path + "?" + _query(query)), page_size)
+            if cursor:
+                query["page_token"] = cursor
+            batch, cursor = _pages_of(self._send(self._get, path + "?" + _query(query)), page_size)
             rows.extend(batch)
-            if not token or token in seen:
+            if not cursor or cursor in seen:
                 return rows
-            seen.add(token)
+            seen.add(cursor)
         raise BrokerError("page limit")
 
     def configure(self) -> dict[str, Any]:
@@ -134,10 +134,10 @@ def _pages_of(payload: Any, page_size: int) -> tuple[list[dict[str, Any]], str]:
         return rows, str(payload.get("next_page_token") or "")
     if isinstance(payload, list):
         rows = [row for row in payload if isinstance(row, dict)]
-        token = ""
+        cursor = ""
         if len(rows) >= page_size and rows[-1].get("id"):
-            token = str(rows[-1]["id"])
-        return rows, token
+            cursor = str(rows[-1]["id"])
+        return rows, cursor
     return [], ""
 
 

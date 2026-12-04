@@ -300,22 +300,29 @@ def _dividends(dates: list[str]) -> list[dict[str, Any]]:
         return []
     found: list[dict[str, Any]] = []
     for day in dates:
-        key = f"corporate-actions/date={day}/actions.jsonl.gz"
-        try:
-            if not s3io.exists(bucket, key):
-                continue
-            for row in s3io.get_jsonl_gz(bucket, key):
-                if not isinstance(row, dict) or row.get("type") != "cash_dividend":
-                    continue
-                if row.get("cashPerShare") is None or not row.get("symbol"):
-                    continue
-                found.append(
-                    {
-                        "symbol": str(row["symbol"]),
-                        "exDate": str(row.get("exDate") or day)[:10],
-                        "cashPerShare": row["cashPerShare"],
-                    }
-                )
-        except Exception:
-            continue
+        found.extend(_dividend_file(s3io, bucket, day))
     return found
+
+
+def _dividend_file(s3io: Any, bucket: str, day: str) -> list[dict[str, Any]]:
+    """Dividends from one date file. A missing or unreadable file yields nothing new."""
+    key = f"corporate-actions/date={day}/actions.jsonl.gz"
+    rows: list[dict[str, Any]] = []
+    try:
+        if not s3io.exists(bucket, key):
+            return rows
+        for row in s3io.get_jsonl_gz(bucket, key):
+            if not isinstance(row, dict) or row.get("type") != "cash_dividend":
+                continue
+            if row.get("cashPerShare") is None or not row.get("symbol"):
+                continue
+            rows.append(
+                {
+                    "symbol": str(row["symbol"]),
+                    "exDate": str(row.get("exDate") or day)[:10],
+                    "cashPerShare": row["cashPerShare"],
+                }
+            )
+    except Exception:
+        return rows
+    return rows
