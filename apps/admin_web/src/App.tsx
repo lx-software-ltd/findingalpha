@@ -9,6 +9,8 @@ import { KnowledgeBasePage } from "./pages/KnowledgeBasePage";
 import { RoadmapPage } from "./pages/RoadmapPage";
 import { CostsPage } from "./pages/CostsPage";
 import { GatePage } from "./pages/GatePage";
+import { BriefsPage } from "./pages/BriefsPage";
+import { HoldsPage } from "./pages/HoldsPage";
 import { PortfolioPage } from "./pages/PortfolioPage";
 import { ScreenPage } from "./pages/ScreenPage";
 import { SystemPage } from "./pages/SystemPage";
@@ -35,6 +37,8 @@ export function App() {
                 <Route path="theses" element={<ThesesPage />} />
                 <Route path="costs" element={<CostsPage />} />
                 <Route path="portfolio" element={<PortfolioPage />} />
+                <Route path="holds" element={<HoldsPage />} />
+                <Route path="briefs" element={<BriefsPage />} />
                 <Route path="gate" element={<GatePage />} />
               </Route>
             </Route>

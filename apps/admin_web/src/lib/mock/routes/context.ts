@@ -1,5 +1,25 @@
 /** In-memory stand-in state for mock mode. */
 
+export type MockHold = {
+  holdId: string;
+  symbol: string;
+  side: string;
+  status: string;
+  executeAt: string;
+  quantity: string;
+};
+
+const OPENING_HOLD: MockHold = {
+  holdId: "hold-aaa",
+  symbol: "AAA",
+  side: "buy",
+  status: "pending",
+  executeAt: "2026-12-07T09:45:00-05:00",
+  quantity: "4",
+};
+
+export const mockHolds: MockHold[] = [{ ...OPENING_HOLD }];
+
 export function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -12,7 +32,7 @@ export function notFound(path: string): Response {
 }
 
 export function resetAdminMockState(): void {
-  // Routes reset their own module state. This hook stays so callers can ask.
+  mockHolds.splice(0, mockHolds.length, { ...OPENING_HOLD });
 }
 
 export function setMockStaging(on: boolean): void {
