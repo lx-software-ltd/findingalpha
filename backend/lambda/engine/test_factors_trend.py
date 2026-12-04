@@ -52,7 +52,7 @@ class TrendFactorTest(unittest.TestCase):
         spy = [100 * math.exp(0.01 * index) for index in range(253)]
         short = {"closes": spy[:100], "benchmarkCloses": spy[:100]}
         self.assertIsNone(factors_trend.beta_252(short, {}))
-        gapped = list(spy)
+        gapped: list[float | None] = list(spy)
         gapped[10] = None
         self.assertIsNone(factors_trend.beta_252({"closes": gapped, "benchmarkCloses": spy}, {}))
         self.assertIsNone(factors_trend.beta_252({"closes": spy, "benchmarkCloses": [100.0] * 253}, {}))

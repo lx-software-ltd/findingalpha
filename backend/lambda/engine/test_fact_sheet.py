@@ -253,7 +253,7 @@ class FactSheetTests(unittest.TestCase):
         self.assertEqual(change["value"], "unknown")
 
     def test_an_8k_with_item_2_02_is_labelled_results(self) -> None:
-        filings = [
+        filings: list[dict[str, Any]] = [
             {"form": "8-K", "date": "2026-10-20", "items": ["2.02", "9.01"]},
             {"form": "8-K", "date": "2026-10-21"},
             {"form": "8-K/A", "date": "2026-10-22", "items": ["2.02"]},
