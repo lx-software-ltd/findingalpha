@@ -90,6 +90,16 @@ DECISIONS = {
     ("GET", "/theses/"): "research",
     ("GET", "/proposals"): "research",
     ("GET", "/costs"): "system",
+    ("GET", "/portfolio/summary"): "portfolio",
+    ("GET", "/portfolio/positions"): "portfolio",
+    ("GET", "/portfolio/history"): "portfolio",
+    ("GET", "/ledger"): "portfolio",
+    ("GET", "/holds"): "portfolio",
+    ("POST", "/holds/"): "operate",
+    ("GET", "/briefs"): "portfolio",
+    ("GET", "/breakers"): "system",
+    ("POST", "/breakers/"): None,
+    ("GET", "/gate"): "system",
 }
 
 
@@ -138,17 +148,13 @@ class PublicApiTest(unittest.TestCase):
         self.assertEqual(json.loads(response["body"])["reason"], "scope")
         response = http_call(_event("PUT", "/v1/partner/settings", body, key=cases[2][0]), None)
         self.assertEqual(json.loads(response["body"])["reason"], "key_read_only")
-        response = http_call(
-            _event("PUT", "/v1/partner/settings", {"ingestEnabled": True}, key=_key()), None
-        )
+        response = http_call(_event("PUT", "/v1/partner/settings", {"ingestEnabled": True}, key=_key()), None)
         self.assertEqual(response["statusCode"], 403)
         self.assertEqual(json.loads(response["body"])["reason"], "owner_only")
         self.assertEqual(self.store.rows, {})
 
     def test_a_key_can_turn_a_switch_off_and_the_audit_actor_is_the_key(self) -> None:
-        response = http_call(
-            _event("PUT", "/v1/partner/settings", {"ingestEnabled": False}, key=_key()), None
-        )
+        response = http_call(_event("PUT", "/v1/partner/settings", {"ingestEnabled": False}, key=_key()), None)
         self.assertEqual(response["statusCode"], 200)
         self.assertFalse(json.loads(response["body"])["ingestEnabled"])
         self.assertEqual(self.audit.call_args.args[0], "apikey:abc123")
@@ -248,9 +254,7 @@ class PublicApiTest(unittest.TestCase):
             weekly = http_call(_event("POST", "/v1/partner/jobs/weekly_refresh/run", key=_key()), None)
             panel = http_call(_event("POST", "/v1/admin/jobs/weekly_refresh/run", admin=True), None)
             daily = http_call(_event("POST", "/v1/partner/jobs/ingest_daily/run", key=_key()), None)
-            facts = http_call(
-                _event("POST", "/v1/partner/jobs/backfill_fundamentals/run", key=_key()), None
-            )
+            facts = http_call(_event("POST", "/v1/partner/jobs/backfill_fundamentals/run", key=_key()), None)
             screen = http_call(_event("POST", "/v1/partner/jobs/screen/run", key=_key()), None)
             drill = http_call(_event("POST", "/v1/partner/jobs/breaker_drill/run", key=_key()), None)
         self.assertEqual(prices["statusCode"], 202)
@@ -294,13 +298,9 @@ class PublicApiTest(unittest.TestCase):
             sent.append((name, params))
 
         with patch.object(api_handler, "_invoke_engine", invoke):
-            sized = http_call(
-                _event("POST", "/v1/partner/jobs/backtest/run", {"portfolioSize": 15}, key=_key()), None
-            )
+            sized = http_call(_event("POST", "/v1/partner/jobs/backtest/run", {"portfolioSize": 15}, key=_key()), None)
             plain = http_call(_event("POST", "/v1/partner/jobs/backtest/run", key=_key()), None)
-            panel = http_call(
-                _event("POST", "/v1/admin/jobs/backtest/run", {"portfolioSize": 30}, admin=True), None
-            )
+            panel = http_call(_event("POST", "/v1/admin/jobs/backtest/run", {"portfolioSize": 30}, admin=True), None)
         self.assertEqual(sized["statusCode"], 202)
         self.assertEqual(plain["statusCode"], 202)
         self.assertEqual(panel["statusCode"], 202)
@@ -335,9 +335,7 @@ class PublicApiTest(unittest.TestCase):
                 response = http_call(_event("POST", f"/v1/partner/jobs/{job}/run", body, key=_key()), None)
                 self.assertEqual(response["statusCode"], 400, body)
                 self.assertEqual(json.loads(response["body"])["message"], message)
-            admin = http_call(
-                _event("POST", "/v1/admin/jobs/backtest/run", {"portfolioSize": 9}, admin=True), None
-            )
+            admin = http_call(_event("POST", "/v1/admin/jobs/backtest/run", {"portfolioSize": 9}, admin=True), None)
         self.assertEqual(admin["statusCode"], 400)
         self.assertEqual(sent, [])
 
@@ -382,13 +380,9 @@ class PublicApiTest(unittest.TestCase):
             sent.append((name, params))
 
         with patch.object(api_handler, "_invoke_engine", invoke):
-            other = http_call(
-                _event("POST", "/v1/partner/jobs/backtest/run", {"portfolioSize": 30}, key=_key()), None
-            )
+            other = http_call(_event("POST", "/v1/partner/jobs/backtest/run", {"portfolioSize": 30}, key=_key()), None)
             implied = http_call(_event("POST", "/v1/partner/jobs/backtest/run", key=_key()), None)
-            same = http_call(
-                _event("POST", "/v1/admin/jobs/backtest/run", {"portfolioSize": 15}, admin=True), None
-            )
+            same = http_call(_event("POST", "/v1/admin/jobs/backtest/run", {"portfolioSize": 15}, admin=True), None)
         self.assertEqual(other["statusCode"], 409)
         self.assertEqual(json.loads(other["body"])["message"], "unfinished backtest is 15 names")
         self.assertEqual(implied["statusCode"], 409)
@@ -407,15 +401,9 @@ class PublicApiTest(unittest.TestCase):
             confirm = http_call(
                 _event("POST", "/v1/partner/jobs/kb_sync_check/run", {"confirmDeletion": True}, key=_key()), None
             )
-            confirm_page = http_call(
-                _event("POST", "/v1/partner/kb/sync", {"confirmDeletion": True}, key=_key()), None
-            )
-            stop = http_call(
-                _event("POST", "/v1/partner/jobs/kb_sync_check/run", {"stop": True}, key=_key()), None
-            )
-            stop_page = http_call(
-                _event("POST", "/v1/partner/kb/sync", {"stop": True}, key=_key()), None
-            )
+            confirm_page = http_call(_event("POST", "/v1/partner/kb/sync", {"confirmDeletion": True}, key=_key()), None)
+            stop = http_call(_event("POST", "/v1/partner/jobs/kb_sync_check/run", {"stop": True}, key=_key()), None)
+            stop_page = http_call(_event("POST", "/v1/partner/kb/sync", {"stop": True}, key=_key()), None)
         self.assertEqual(first["statusCode"], 403)
         self.assertEqual(first_page["statusCode"], 403)
         self.assertEqual(json.loads(first["body"])["message"], "the owner starts the first sync")

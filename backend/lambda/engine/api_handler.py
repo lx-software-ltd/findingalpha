@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 import committee_api
+import portfolio_api
 import wire_format
 from http_common import (
     _claims,
@@ -55,7 +56,18 @@ def get_methodology(_event: dict[str, Any]) -> dict[str, Any]:
         *doc["factors"],
         *[
             doc[key]
-            for key in ("composite", "screen", "universe", "fundamentals", "backtest")
+            for key in (
+                "composite",
+                "screen",
+                "universe",
+                "fundamentals",
+                "backtest",
+                "portfolio",
+                "leverage",
+                "execution",
+                "exits",
+                "tax",
+            )
             if isinstance(doc.get(key), dict)
         ],
     ]
@@ -385,6 +397,7 @@ ROUTES = (
     Route("GET", "/theses/", committee_api.get_thesis, "jwt", match=committee_api.is_thesis, key_scope="research"),
     Route("GET", "/proposals", committee_api.list_proposals, "jwt", key_scope="research"),
     Route("GET", "/costs", committee_api.costs, "jwt", key_scope="system"),
+    *portfolio_api.ROUTES,
 )
 
 

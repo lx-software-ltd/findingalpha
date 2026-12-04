@@ -24,12 +24,17 @@ class MethodologyTest(unittest.TestCase):
         shuffled["composite"] = doc["composite"]
         shuffled["fundamentals"] = doc["fundamentals"]
         shuffled["backtest"] = doc["backtest"]
+        shuffled["portfolio"] = doc["portfolio"]
+        shuffled["leverage"] = doc["leverage"]
+        shuffled["execution"] = doc["execution"]
+        shuffled["exits"] = doc["exits"]
+        shuffled["tax"] = doc["tax"]
         self.assertEqual(methodology.register_hash(doc), methodology.register_hash(shuffled))
         changed = json.loads(json.dumps(doc))
         changed["screen"]["shortlistSize"] = 61
         self.assertNotEqual(methodology.register_hash(doc), methodology.register_hash(changed))
         self.assertEqual(len(methodology.register_hash(doc)), 16)
-        self.assertEqual(doc["version"], 6)
+        self.assertEqual(doc["version"], 7)
         self.assertEqual(doc["composite"]["winsoriseStdDevs"], 3)
         entries = [
             doc["universe"],

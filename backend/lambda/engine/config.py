@@ -51,6 +51,11 @@ def flag_value(raw: object, default: bool = False) -> bool:
     return default
 
 
+def broker_mode() -> str:
+    """``paper`` unless ``BROKER_MODE`` says otherwise. Read on every call."""
+    return os.environ.get("BROKER_MODE", "paper").strip().lower() or "paper"
+
+
 def env_flag(name: str, default: bool = False) -> bool:
     """Parse a boolean environment variable. Missing means ``default``."""
     if name not in os.environ:

@@ -1,0 +1,128 @@
+"""Alpaca paper trading. The live host is not called."""
+
+from __future__ import annotations
+
+from typing import Any, Callable
+
+import config
+from broker import BrokerError
+from http_client import HttpStatusError
+
+PAPER_HOST = "https://paper-api.alpaca.markets"
+_SECRET_ID = "findingalpha/alpaca-paper"
+_DUPLICATE = frozenset({409, 422})
+
+JsonCall = Callable[..., Any]
+
+
+class AlpacaBroker:
+    """One paper account. ``repr`` does not include the key."""
+
+    def __init__(
+        self,
+        secret: dict[str, str],
+        *,
+        get_json: JsonCall,
+        post_json: JsonCall,
+        patch_json: JsonCall,
+        leverage_enabled: bool,
+    ) -> None:
+        self._key_id = secret["key_id"]
+        self._secret_key = secret["secret_key"]
+        self._get = get_json
+        self._post = post_json
+        self._patch = patch_json
+        self._leverage_enabled = leverage_enabled
+
+    def __repr__(self) -> str:
+        return "AlpacaBroker(paper)"
+
+    def account(self) -> dict[str, Any]:
+        return self._send(self._get, "/v2/account")
+
+    def positions(self) -> list[dict[str, Any]]:
+        rows = self._send(self._get, "/v2/positions")
+        return rows if isinstance(rows, list) else []
+
+    def clock(self) -> dict[str, Any]:
+        try:
+            row = self._send(self._get, "/v2/clock")
+        except HttpStatusError as exc:
+            if exc.status != 404:
+                raise
+            clocks = self._send(self._get, "/v3/clock?markets=XNYS")
+            listed = clocks.get("clocks") if isinstance(clocks, dict) else None
+            first = listed[0] if isinstance(listed, list) and listed else {}
+            return {"is_open": first.get("phase") == "core", "timestamp": first.get("timestamp")}
+        return row if isinstance(row, dict) else {}
+
+    def submit_order(self, order: dict[str, Any]) -> dict[str, Any]:
+        symbol = str(order["symbol"])
+        quantity = order["qty"]
+        if isinstance(quantity, bool) or not isinstance(quantity, int) or quantity <= 0:
+            raise BrokerError("whole shares only")
+        asset = self._send(self._get, f"/v2/assets/{symbol}")
+        if not isinstance(asset, dict) or asset.get("class") != "us_equity":
+            raise BrokerError("not a us equity")
+        body = {
+            "symbol": symbol,
+            "qty": str(quantity),
+            "side": order["side"],
+            "type": "market",
+            "time_in_force": "day",
+            "client_order_id": str(order["client_order_id"])[:128],
+        }
+        try:
+            return self._send(self._post, "/v2/orders", body)
+        except HttpStatusError as exc:
+            if exc.status not in _DUPLICATE:
+                raise BrokerError(str(exc)) from None
+            return self.order_by_client_id(body["client_order_id"])
+
+    def order_by_client_id(self, order_id: str) -> dict[str, Any]:
+        return self._send(self._get, f"/v2/orders:by_client_order_id?client_order_id={order_id}")
+
+    def orders_since(self, iso: str) -> list[dict[str, Any]]:
+        rows = self._send(self._get, f"/v2/orders?status=all&after={iso}&limit=500")
+        return rows if isinstance(rows, list) else []
+
+    def activities_since(self, iso: str) -> list[dict[str, Any]]:
+        rows = self._send(self._get, f"/v2/account/activities?after={iso}")
+        return rows if isinstance(rows, list) else []
+
+    def configure(self) -> dict[str, Any]:
+        body: dict[str, Any] = {"no_shorting": True}
+        if not self._leverage_enabled:
+            body["max_margin_multiplier"] = "1"
+        return self._send(self._patch, "/v2/account/configurations", body)
+
+    def _headers(self) -> dict[str, str]:
+        return {"APCA-API-KEY-ID": self._key_id, "APCA-API-SECRET-KEY": self._secret_key}
+
+    def _send(self, call: JsonCall, path: str, body: dict[str, Any] | None = None) -> Any:
+        url = _host() + path
+        if body is None:
+            return call(url, headers=self._headers())
+        return call(url, body, headers=self._headers())
+
+
+def _host() -> str:
+    if config.broker_mode() != "paper":
+        raise BrokerError("only paper mode exists")
+    return PAPER_HOST
+
+
+def from_secret(
+    *, get_json: JsonCall, post_json: JsonCall, patch_json: JsonCall, leverage_enabled: bool
+) -> AlpacaBroker:
+    """Build a client from the paper secret. The secret is not logged."""
+    import secrets_read
+
+    secret = secrets_read.read_json_secret(_SECRET_ID, ("key_id", "secret_key"))
+    return AlpacaBroker(
+        secret,
+        get_json=get_json,
+        post_json=post_json,
+        patch_json=patch_json,
+        leverage_enabled=leverage_enabled,
+    )

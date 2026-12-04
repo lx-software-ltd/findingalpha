@@ -19,6 +19,13 @@ SWITCHES: dict[str, str] = {
     "backtest": "ingestEnabled",
     "monthly_rebalance": "committeeEnabled",
     "monthly_review": "committeeEnabled",
+    "reconcile": "tradingEnabled",
+    "daily_check": "tradingEnabled",
+    "execute_holds": "tradingEnabled",
+    "post_trade": "tradingEnabled",
+    "broker_smoke": "tradingEnabled",
+    "broker_setup": "tradingEnabled",
+    "brief_send": "briefEmailEnabled",
 }
 
 Handler = Callable[..., dict[str, Any]]
@@ -215,7 +222,18 @@ def _run_id(run: job_runs.JobRun) -> str:
     return run.start.replace(":", "-")
 
 
-JOBS = {
+def _trading(name: str) -> Handler:
+    """Look up a trading job without importing it until it runs."""
+
+    def handler(event: dict[str, Any], run: job_runs.JobRun, context: Any = None) -> dict[str, Any]:
+        import trading_jobs
+
+        return getattr(trading_jobs, name)(event, run, context)
+
+    return handler
+
+
+JOBS: dict[str, Handler] = {
     "noop": _noop,
     "tick": _tick,
     "ingest_daily": _daily,
@@ -234,6 +252,18 @@ JOBS = {
     "monthly_review": _review,
     "committee_dry_run": _dry_run,
     "committee_eval": _committee_eval,
+    "portfolio_propose": _trading("portfolio_propose"),
+    "broker_setup": _trading("broker_setup"),
+    "broker_smoke": _trading("broker_smoke"),
+    "leverage_overlay": _trading("leverage_overlay"),
+    "reconcile": _trading("reconcile"),
+    "daily_check": _trading("daily_check"),
+    "execute_holds": _trading("execute_holds"),
+    "post_trade": _trading("post_trade"),
+    "brief_compile": _trading("brief_compile"),
+    "brief_send": _trading("brief_send"),
+    "breaker_drill": _trading("breaker_drill"),
+    "record_drill": _trading("record_drill"),
 }
 
 

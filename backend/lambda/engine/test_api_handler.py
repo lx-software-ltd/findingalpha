@@ -43,10 +43,10 @@ class ApiHandlerTest(unittest.TestCase):
         self.assertEqual(response["statusCode"], 200)
         body = json.loads(response["body"])
         self.assertEqual(len(body["hash"]), 16)
-        self.assertEqual(body["counts"]["provisional"], 0)
+        self.assertEqual(body["counts"]["provisional"], 4)
         self.assertEqual(body["counts"]["cited"], 1)
-        self.assertEqual(body["counts"]["ownerAccepted"], 16)
-        self.assertEqual(body["counts"]["entries"], 17)
+        self.assertEqual(body["counts"]["ownerAccepted"], 17)
+        self.assertEqual(body["counts"]["entries"], 22)
         self.assertIn("roic", {item["id"] for item in body["register"]["factors"]})
 
     def test_unknown_path_is_not_found(self) -> None:
@@ -63,14 +63,13 @@ class ApiHandlerTest(unittest.TestCase):
 
         with patch.object(api_handler, "_invoke_engine", invoke), patch("audit.write"):
             allowed = http_call(_event("POST", "/v1/admin/jobs/ingest_daily/run", "[admin]"), None)
-            missing = http_call(_event("POST", "/v1/admin/jobs/reconcile/run", "[admin]"), None)
+            missing = http_call(_event("POST", "/v1/admin/jobs/not-a-job/run", "[admin]"), None)
+            started = http_call(_event("POST", "/v1/admin/jobs/broker_setup/run", "[admin]"), None)
         self.assertEqual(allowed["statusCode"], 202)
         self.assertEqual(json.loads(allowed["body"]), {"accepted": True})
-        self.assertEqual(sent, [("ingest_daily", "user-1")])
         self.assertEqual(missing["statusCode"], 404)
-        plain = http_call(_event("POST", "/v1/admin/jobs/broker_setup/run", "[admin]"), None)
-        self.assertEqual(plain["statusCode"], 404)
-        self.assertEqual(sent, [("ingest_daily", "user-1")])
+        self.assertEqual(started["statusCode"], 202)
+        self.assertEqual(sent, [("ingest_daily", "user-1"), ("broker_setup", "user-1")])
 
     def test_the_knowledge_base_sync_route_starts_the_same_job(self) -> None:
         from unittest.mock import patch

@@ -14,7 +14,20 @@ from typing import Any
 
 _PATH = Path(__file__).resolve().parent / "contracts" / "methodology.json"
 _FUNDAMENTALS = _PATH.parent / "fundamentals.json"
-_KEYS = {"version", "universe", "factors", "composite", "screen", "fundamentals", "backtest"}
+_KEYS = {
+    "version",
+    "universe",
+    "factors",
+    "composite",
+    "screen",
+    "fundamentals",
+    "backtest",
+    "portfolio",
+    "leverage",
+    "execution",
+    "exits",
+    "tax",
+}
 _FACTOR_KEYS = {"id", "group", "direction", "formula", "implementation", "status"}
 _STATUSES = {"provisional", "cited", "owner_accepted"}
 _NOTE_MAX = 300
@@ -94,6 +107,11 @@ def validate(doc: dict[str, Any]) -> None:
             raise MethodologyError(f"group weight {name} has no factor")
     _screen(doc["screen"], {str(factor["id"]) for factor in factors})
     _backtest(doc["backtest"])
+    _portfolio(doc["portfolio"])
+    _leverage(doc["leverage"])
+    _execution(doc["execution"])
+    _exits(doc["exits"])
+    _tax(doc["tax"])
     _implementations(factors)
 
 
@@ -122,6 +140,112 @@ def _backtest(block: dict[str, Any]) -> None:
         raise MethodologyError("dividendWithholdingRate")
     if not str(block.get("benchmark") or "").strip() or not str(block.get("cashProxy") or "").strip():
         raise MethodologyError("benchmark")
+
+
+def _band(value: object, label: str, upper: float) -> None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= float(value) <= upper:
+        raise MethodologyError(label)
+
+
+def _portfolio(block: dict[str, Any]) -> None:
+    _status(block, "portfolio")
+    for name in (
+        "minPositions",
+        "maxPositions",
+        "minConvictionToBuy",
+    ):
+        _whole(block.get(name), name)
+    if block["minPositions"] > block["maxPositions"]:
+        raise MethodologyError("minPositions")
+    multipliers = block.get("convictionMultipliers")
+    if not isinstance(multipliers, dict) or not multipliers:
+        raise MethodologyError("convictionMultipliers")
+    for key, value in multipliers.items():
+        if not _number(value) or float(value) <= 0:
+            raise MethodologyError(f"convictionMultipliers {key}")
+    for name in (
+        "maxPositionWeightAtBuy",
+        "maxPositionWeightHard",
+        "maxSectorWeight",
+        "cashBufferWeight",
+        "minTradeWeight",
+        "maxMonthlyTurnover",
+    ):
+        _band(block.get(name), name, 1.0)
+    if float(block["maxPositionWeightAtBuy"]) > float(block["maxPositionWeightHard"]):
+        raise MethodologyError("maxPositionWeightAtBuy")
+
+
+def _leverage(block: dict[str, Any]) -> None:
+    from limits import HARD_LEVERAGE_CAP
+
+    _status(block, "leverage")
+    _band(block.get("hardCap"), "hardCap", HARD_LEVERAGE_CAP)
+    if float(block["hardCap"]) <= 0:
+        raise MethodologyError("hardCap")
+    levels = block.get("levels")
+    if not isinstance(levels, list) or not levels:
+        raise MethodologyError("levels")
+    numbers = [float(item) for item in levels]
+    if numbers != sorted(numbers) or numbers[0] != 1.0 or numbers[-1] > HARD_LEVERAGE_CAP:
+        raise MethodologyError("levels")
+    raw_up = block.get("stepUp")
+    raw_down = block.get("stepDown")
+    step_up: dict[str, Any] = raw_up if isinstance(raw_up, dict) else {}
+    step_down: dict[str, Any] = raw_down if isinstance(raw_down, dict) else {}
+    _band(step_up.get("maxBenchmarkVolatility20"), "maxBenchmarkVolatility20", 10.0)
+    _band(step_up.get("maxPortfolioDrawdown"), "maxPortfolioDrawdown", 1.0)
+    _band(step_down.get("toOneAtPortfolioDrawdown"), "toOneAtPortfolioDrawdown", 1.0)
+    _band(step_down.get("toOneAtBenchmarkVolatility20"), "toOneAtBenchmarkVolatility20", 10.0)
+    _band(block.get("trimWhenAboveLevelBy"), "trimWhenAboveLevelBy", 1.0)
+    _band(block.get("haltBuysAtPortfolioDrawdown"), "haltBuysAtPortfolioDrawdown", 1.0)
+    _band(block.get("marginRateAnnual"), "marginRateAnnual", 1.0)
+    pair = step_up.get("requireSmaFastAboveSlow")
+    if not isinstance(pair, list) or len(pair) != 2 or int(pair[0]) >= int(pair[1]):
+        raise MethodologyError("requireSmaFastAboveSlow")
+
+
+def _execution(block: dict[str, Any]) -> None:
+    _status(block, "execution")
+    if block.get("orderType") != "market" or block.get("timeInForce") != "day":
+        raise MethodologyError("orderType")
+    if block.get("wholeSharesOnly") is not True:
+        raise MethodologyError("wholeSharesOnly")
+    _band(block.get("maxOrderWeight"), "maxOrderWeight", 1.0)
+    _whole(block.get("maxOrdersPerDay"), "maxOrdersPerDay")
+    if str(block.get("holdExecuteTime") or "") != "09:45":
+        raise MethodologyError("holdExecuteTime")
+    if block.get("holdExecuteTimeZone") != "America/New_York":
+        raise MethodologyError("holdExecuteTimeZone")
+    _whole(block.get("holdExpiresAfterSessions"), "holdExpiresAfterSessions")
+    _band(block.get("maxPriceMoveSinceProposal"), "maxPriceMoveSinceProposal", 1.0)
+
+
+def _exits(block: dict[str, Any]) -> None:
+    _status(block, "exits")
+    _band(block.get("reviewAtLossFromCost"), "reviewAtLossFromCost", 1.0)
+    _whole(block.get("maxSingleNameDebatesPerDay"), "maxSingleNameDebatesPerDay")
+
+
+def _tax(block: dict[str, Any]) -> None:
+    _status(block, "tax")
+    _band(block.get("dividendWithholdingRate"), "dividendWithholdingRate", 1.0)
+    estate = block.get("estate")
+    if not isinstance(estate, dict):
+        raise MethodologyError("estate")
+    _whole(estate.get("exemptionUsd"), "exemptionUsd")
+    _whole(estate.get("creditUsd"), "creditUsd")
+    brackets = estate.get("brackets")
+    if not isinstance(brackets, list) or not brackets:
+        raise MethodologyError("brackets")
+    previous = -1.0
+    for row in brackets:
+        if not isinstance(row, dict) or not _number(row.get("rate")) or not _number(row.get("base")):
+            raise MethodologyError("brackets")
+        over = float(row["over"])
+        if over < previous:
+            raise MethodologyError("brackets")
+        previous = over
 
 
 def implementation(path: str) -> Any:

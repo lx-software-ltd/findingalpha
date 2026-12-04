@@ -65,11 +65,13 @@ def record(job: str) -> Iterator[JobRun]:
         run.error_class = type(exc).__name__
         run.error_message = str(exc)
         _safe_write(run)
+        _watch_failures(run)
         raise
     else:
         if run.status == "running":
             run.status = "succeeded"
         _safe_write(run)
+        _watch_failures(run)
 
 
 def apply_result(run: JobRun, result: object) -> None:
@@ -180,3 +182,16 @@ def _safe_write(run: JobRun) -> None:
         _write(run)
     except STORAGE_ERRORS as exc:
         _log_event("warning", tag="job_run_write_failed", job=run.job, error=error_code(exc))
+
+
+def _watch_failures(run: JobRun) -> None:
+    """Three failures in a row of a watched job trip the job breaker."""
+    if run.status != "failed" or run.job not in {"reconcile", "daily_check", "execute_holds"}:
+        return
+    try:
+        import breakers
+        import store
+
+        breakers.note_job_result(run.job, store, run.start)
+    except Exception as exc:
+        _log_event("warning", tag="breaker_watch_failed", job=run.job, error=type(exc).__name__)

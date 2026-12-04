@@ -8,6 +8,8 @@ import { MethodologyPage } from "./pages/MethodologyPage";
 import { KnowledgeBasePage } from "./pages/KnowledgeBasePage";
 import { RoadmapPage } from "./pages/RoadmapPage";
 import { CostsPage } from "./pages/CostsPage";
+import { GatePage } from "./pages/GatePage";
+import { PortfolioPage } from "./pages/PortfolioPage";
 import { ScreenPage } from "./pages/ScreenPage";
 import { SystemPage } from "./pages/SystemPage";
 import { ThesesPage } from "./pages/ThesesPage";
@@ -32,6 +34,8 @@ export function App() {
                 <Route path="screen" element={<ScreenPage />} />
                 <Route path="theses" element={<ThesesPage />} />
                 <Route path="costs" element={<CostsPage />} />
+                <Route path="portfolio" element={<PortfolioPage />} />
+                <Route path="gate" element={<GatePage />} />
               </Route>
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
