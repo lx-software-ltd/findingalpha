@@ -94,8 +94,22 @@ def _number(value: object) -> float | None:
 
 
 def observed(records: Any, register: Mapping[str, Any], today: date) -> tuple[dict[str, Any], bool]:
-    """Evidence the books can support. A missing fact stays off the dict."""
-    evidence: dict[str, Any] = {"provisionalRegisterEntries": _provisional(register)}
+    """Evidence the books can support. A missing fact stays off the dict.
+
+    ``registerHash`` is the scoring hash. A saved backtest counts only when
+    it was run on that same hash. Notes and reported factors do not change it.
+    """
+    import methodology
+
+    evidence: dict[str, Any] = {
+        "provisionalRegisterEntries": _provisional(register),
+        "registerHash": methodology.scoring_hash(dict(register)),
+    }
+    reference = _reference_backtest(records, register)
+    if reference is not None:
+        evidence["backtestHash"] = reference.get("registerHash")
+        if isinstance(reference.get("beatsNetBenchmark"), bool):
+            evidence["backtestBeatsNetBenchmark"] = reference["beatsNetBenchmark"]
     snaps = records.query_pk("PORTFOLIO#paper", "SNAP#")
     opening = [row for row in records.query_pk("PORTFOLIO#paper", "LEDGER#") if row.get("type") == "opening_balance"]
     started = bool(opening)
@@ -115,6 +129,30 @@ def observed(records: Any, register: Mapping[str, Any], today: date) -> tuple[di
     if drill_age is not None:
         evidence["drillPassed"] = drill_age
     return evidence, started
+
+
+def _reference_backtest(records: Any, register: Mapping[str, Any]) -> dict[str, Any] | None:
+    query = getattr(records, "query_gsi1", None)
+    if query is None:
+        return None
+    size = (register.get("backtest") or {}).get("portfolioSize")
+    rows = [
+        row
+        for row in query("BACKTESTS")
+        if isinstance(row, dict) and row.get("status") == "done" and _same_size(row.get("portfolioSize"), size)
+    ]
+    if not rows:
+        return None
+    return max(rows, key=lambda row: str(row.get("createdAt") or ""))
+
+
+def _same_size(saved: object, size: object) -> bool:
+    if isinstance(saved, bool) or isinstance(size, bool):
+        return False
+    try:
+        return int(str(saved)) == int(str(size))
+    except (TypeError, ValueError):
+        return False
 
 
 def _provisional(register: Mapping[str, Any]) -> int:

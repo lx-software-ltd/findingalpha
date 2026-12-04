@@ -84,6 +84,38 @@ class QualityFactorTest(unittest.TestCase):
         }
         self.assertEqual(factors_quality.net_debt_to_ebitda(snapshot, {}), -3)
 
+    def test_short_term_investments_reduce_net_debt_and_a_missing_tag_is_zero(self) -> None:
+        base = {
+            "longTermDebt": 10,
+            "shortTermDebt": 0,
+            "cash": 0,
+            "operatingIncome_ttm": 8,
+            "depreciationAmortization_ttm": 2,
+        }
+        self.assertEqual(factors_quality.net_debt_to_ebitda(base, {}), 1)
+        held = dict(base, shortTermInvestments=10)
+        self.assertEqual(factors_quality.net_debt_to_ebitda(held, {}), 0)
+        invested = {
+            "equity_avg": 100,
+            "longTermDebt_avg": 0,
+            "shortTermDebt_avg": 0,
+            "cash_avg": 20,
+            "operatingIncome_ttm": 10,
+            "pretaxIncome_ttm": 10,
+            "incomeTax_ttm": 2.1,
+        }
+        without = factors_quality.roic(invested, {"maxTaxRate": 0.35, "defaultTaxRate": 0.21})
+        with_investments = factors_quality.roic(dict(invested, shortTermInvestments_avg=20), _TAX)
+        self.assertAlmostEqual(without or 0, 10 * (1 - 0.21) / 80)
+        self.assertAlmostEqual(with_investments or 0, 10 * (1 - 0.21) / 60)
+
+    def test_net_share_issuance_uses_split_adjusted_counts(self) -> None:
+        self.assertEqual(factors_quality.net_share_issuance_12m({"shares": 200, "sharesYearAgo": 200}, {}), 0)
+        self.assertAlmostEqual(
+            factors_quality.net_share_issuance_12m({"shares": 150, "sharesYearAgo": 100}, {}) or 0, 0.5
+        )
+        self.assertIsNone(factors_quality.net_share_issuance_12m({"shares": 100}, {}))
+
     def test_interest_coverage_caps_and_treats_zero_debt_as_the_cap(self) -> None:
         zero_debt = {"operatingIncome_ttm": 50, "interestExpense_ttm": 0, "longTermDebt": 0, "shortTermDebt": 0}
         capped = {"operatingIncome_ttm": 500, "interestExpense_ttm": 1, "longTermDebt": 10, "shortTermDebt": 0}

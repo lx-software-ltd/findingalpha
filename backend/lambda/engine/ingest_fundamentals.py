@@ -161,6 +161,13 @@ def _cursor() -> date | None:
     return date.fromisoformat(str(raw)[:10])
 
 
+def submissions(cik: str) -> dict[str, Any]:
+    """The SEC submissions document. Callers pass this in; tests pass a fake."""
+    import sec_edgar
+
+    return sec_edgar.submissions(cik)
+
+
 def daily(
     ciks: list[str],
     on: date | datetime | str,
@@ -169,6 +176,7 @@ def daily(
     sessions: list[date] | None = None,
     fetch_index: Index | None = None,
     fetch_facts: Facts | None = None,
+    fetch_submissions: Callable[[str], dict[str, Any]] | None = None,
     bucket: str | None = None,
     client: Any = None,
     ingest_enabled: Callable[[], bool] | None = None,
@@ -182,6 +190,7 @@ def daily(
     """
     _require(ingest_enabled)
     through = _as_date(on)
+    item_cache: dict[str, dict[str, list[str]] | None] = {}
     if sessions is None:
         return _one_day(
             ciks,
@@ -189,9 +198,11 @@ def daily(
             context,
             fetch_index=fetch_index,
             fetch_facts=fetch_facts,
+            fetch_submissions=fetch_submissions,
             bucket=bucket,
             client=client,
             ingest_enabled=ingest_enabled,
+            item_cache=item_cache,
         )
     cursor = _cursor()
     eligible = [day for day in sessions if day <= through]
@@ -209,9 +220,11 @@ def daily(
             context,
             fetch_index=fetch_index,
             fetch_facts=fetch_facts,
+            fetch_submissions=fetch_submissions,
             bucket=bucket,
             client=client,
             ingest_enabled=ingest_enabled,
+            item_cache=item_cache,
             empty="advance" if day < through else "wait",
         )
         if outcome["status"] != "done":
@@ -229,9 +242,11 @@ def _one_day(
     *,
     fetch_index: Index | None,
     fetch_facts: Facts | None,
+    fetch_submissions: Callable[[str], dict[str, Any]] | None = None,
     bucket: str | None,
     client: Any,
     ingest_enabled: Callable[[], bool] | None,
+    item_cache: dict[str, dict[str, list[str]] | None] | None = None,
     empty: str = "wait",
 ) -> dict[str, Any]:
     index_of = fetch_index or _default_index
@@ -253,6 +268,9 @@ def _one_day(
         return cik in universe and row.get("form") in _INDEX_FORMS
 
     kept = [row for row in rows if _keep(row)]
+    import filing_items
+
+    filing_items.attach(kept, fetch_submissions, item_cache, context)
     name = _bucket(bucket)
     s3io.put_jsonl_gz(name, f"filings/date={day.isoformat()}/index.jsonl.gz", kept, client=client)
     refresh_ciks = sorted({_cik(row.get("cik")) for row in kept if row.get("form") in _REFRESH_FORMS})

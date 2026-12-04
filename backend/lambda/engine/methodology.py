@@ -396,6 +396,45 @@ def register_hash(doc: dict[str, Any]) -> str:
     return hashlib.sha256(payload.encode()).hexdigest()[:16]
 
 
+_NOTE_KEYS = frozenset({"status", "acceptedNote", "citation", "confirmed", "name"})
+
+
+def scoring_hash(doc: dict[str, Any]) -> str:
+    """Hash of what changes a score or a backtest.
+
+    Reported factors, citations, and notes are left out. A change to a
+    scored formula, a weight, a screen rule, or a backtest setting is not.
+    """
+    return register_hash(_scoring_view(doc))
+
+
+def _scoring_view(doc: dict[str, Any]) -> dict[str, Any]:
+    weights = (doc.get("composite") or {}).get("groupWeights") or {}
+    factors = []
+    for item in doc.get("factors") or []:
+        if not isinstance(item, dict) or item.get("group") not in weights:
+            continue
+        kept = {}
+        for key in ("id", "direction", "formula", "parameters", "definitions", "implementation"):
+            if key in item:
+                kept[key] = item[key]
+        factors.append(kept)
+
+    def bare(block: object) -> dict[str, Any]:
+        if not isinstance(block, dict):
+            return {}
+        return {key: value for key, value in block.items() if key not in _NOTE_KEYS}
+
+    return {
+        "factors": factors,
+        "composite": bare(doc.get("composite")),
+        "screen": bare(doc.get("screen")),
+        "universe": bare(doc.get("universe")),
+        "fundamentals": bare(doc.get("fundamentals")),
+        "backtest": bare(doc.get("backtest")),
+    }
+
+
 def factor(factor_id: str) -> dict[str, Any]:
     """One factor from the bundled register."""
     found = next((item for item in load()["factors"] if item.get("id") == factor_id), None)

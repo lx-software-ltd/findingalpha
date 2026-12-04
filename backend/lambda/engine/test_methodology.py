@@ -34,7 +34,24 @@ class MethodologyTest(unittest.TestCase):
         changed["screen"]["shortlistSize"] = 61
         self.assertNotEqual(methodology.register_hash(doc), methodology.register_hash(changed))
         self.assertEqual(len(methodology.register_hash(doc)), 16)
-        self.assertEqual(doc["version"], 7)
+        noted = json.loads(json.dumps(doc))
+        noted["factors"].append(
+            {
+                "id": "extraReported",
+                "group": "reported",
+                "direction": "higher",
+                "formula": "1",
+                "implementation": "factors_trend.beta_252",
+                "acceptedNote": "ignored by the scoring hash",
+            }
+        )
+        self.assertEqual(methodology.scoring_hash(doc), methodology.scoring_hash(noted))
+        moved = json.loads(json.dumps(doc))
+        for item in moved["factors"]:
+            if item["id"] == "fcfYield":
+                item["formula"] = item["formula"] + " plus one"
+        self.assertNotEqual(methodology.scoring_hash(doc), methodology.scoring_hash(moved))
+        self.assertEqual(doc["version"], 8)
         self.assertEqual(doc["composite"]["winsoriseStdDevs"], 3)
         entries = [
             doc["universe"],
@@ -46,7 +63,7 @@ class MethodologyTest(unittest.TestCase):
         ]
         self.assertEqual([item["status"] for item in entries].count("provisional"), 0)
         self.assertEqual([item["status"] for item in entries].count("cited"), 1)
-        self.assertEqual([item["status"] for item in entries].count("owner_accepted"), 16)
+        self.assertEqual([item["status"] for item in entries].count("owner_accepted"), 19)
         cited = [item["id"] for item in doc["factors"] if item["status"] == "cited"]
         self.assertEqual(cited, ["freeCashFlow_ttm"])
 

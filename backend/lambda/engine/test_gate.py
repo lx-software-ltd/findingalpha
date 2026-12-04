@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import unittest
+from datetime import date
 
 import gate
+import methodology
 
 
 def _rate(due: list[str], runs: dict[str, str]) -> float:
@@ -84,6 +86,50 @@ class GateTest(unittest.TestCase):
         text = gate.report("2026-12-04", results, "the book is flat")
         self.assertTrue(text.endswith("This report does not start real-money trading."))
         self.assertNotIn("live", text)
+
+    def test_observed_uses_the_scoring_hash_and_the_saved_run(self) -> None:
+        register = {
+            "backtest": {"portfolioSize": 20},
+            "composite": {"groupWeights": {"quality": 1}},
+            "factors": [
+                {
+                    "id": "roic",
+                    "group": "quality",
+                    "direction": "higher",
+                    "formula": "a / b",
+                    "implementation": "factors_quality.roic",
+                }
+            ],
+        }
+
+        class Books:
+            def query_pk(self, pk: str, prefix: str = "") -> list:
+                del pk, prefix
+                return []
+
+            def query_gsi1(self, pk: str, prefix: str = "") -> list:
+                del prefix
+                self.seen = pk
+                return [
+                    {
+                        "status": "done",
+                        "portfolioSize": 20,
+                        "registerHash": "old",
+                        "createdAt": "2026-11-30T00:00:00Z",
+                        "beatsNetBenchmark": True,
+                    }
+                ]
+
+        books = Books()
+        evidence, started = gate.observed(books, register, date(2026, 12, 4))
+        self.assertFalse(started)
+        self.assertEqual(books.seen, "BACKTESTS")
+        self.assertEqual(evidence["registerHash"], methodology.scoring_hash(register))
+        self.assertEqual(evidence["backtestHash"], "old")
+        self.assertIs(evidence["backtestBeatsNetBenchmark"], True)
+        rows = gate.evaluate("2026-12-04", evidence)
+        found = next(item for item in rows if item["id"] == "backtestBeatsNetBenchmark")
+        self.assertEqual(found["status"], "not_measurable")
 
 
 if __name__ == "__main__":

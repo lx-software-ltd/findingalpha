@@ -1,395 +1,346 @@
 # Plan: data precision follow-ups
 
-**Status**: Draft. The owner chose these items in chat on 16 November
-2026. Nothing is built yet, and each red step still asks before its
-write.
-**Zone**: red for `contracts/fundamentals.json`,
-`contracts/methodology.json`, and any route in
-`backend/infrastructure`. Yellow for the engine modules. Green for
-the memos.
+**Status**: The owner accepted the recommendations in chat on
+4 December 2026 and asked for them to be built. One-year beta only.
+A missing short-term investment and a missing stock-based pay figure
+count as zero. Free cash flow after stock pay and net share issuance
+are reported beside the composite; they do not replace `fcfYield`.
+The five-split check is recorded in `docs/research/data-sources.md`.
+The rule held on NVDA, CMG, AVGO, AMZN, and GSAT.
+**Zone**: red for `contracts/methodology.json` and any route in
+`backend/infrastructure`. Yellow for the engine modules and the admin
+pages. Green for the memos and `contracts/roadmap.json`.
 
 ## Goal
 
-Make market cap, net debt, and the HTTP transport more exact, and add
-the data ideas the owner picked. The list came from comparing this
-repository with the Python client of FinancialData.Net
-(<https://github.com/financialdatanet/fdnpy>) on 16 November 2026.
-That client is a thin wrapper over a paid API. We take ideas from its
-field list and its transport. We do not take its code or its data.
+Finish the data precision work that still changes a decision:
 
-Fourteen steps in three stages:
+1. Confirm the split rule the live market cap already depends on.
+2. Put beta and the earnings-release flag in front of the committee.
+3. Land the three factor changes the owner accepted on 4 December 2026.
 
-1. Correctness and transport, before the first live run (`DP-01` to
-   `DP-07`).
-2. Methodology proposals for the owner's review in M05 (`DP-08` to
-   `DP-11`).
-3. Later data for the committee, the brief, and the API (`DP-12` to
-   `DP-14`).
+The list came from comparing this repository with the Python client
+of FinancialData.Net (<https://github.com/financialdatanet/fdnpy>) on
+16 November 2026. We take ideas from its field list and transport. We
+do not take its code or its data.
 
-## Starts when
+## Where each item stands
 
-The owner asked for this plan to run after the open points are
-closed. Those points are not part of this plan. They are listed so the
-gate can be checked:
-
-- Pull request 14 is merged (filings stall on a session with no SEC
-  index, and the coverage report float write).
-- Pull request 15 is merged (universe and SIC sectors).
-- M04-T09 is merged and covers the six points from the review of pull
-  request 13:
-  1. A resumed backfill reuses the saved `start` and `end`. It does
-     not work out "yesterday" again.
-  2. `tick` can route a job named `ingest_filings_refresh#<date>`,
-     and finished rows of that kind do not pile up.
-  3. A job calls `refresh_corporate_actions` for a recent window.
-  4. The first filings run with no cursor is bounded.
-  5. The kill switch is read once per call. Either accept that a run
-     in flight finishes its invocation, or read it once per chunk item.
-  6. One bar with a price at or below zero fails a whole backfill
-     month. Decide what the first run does when that happens.
-
-Stage 1 should land before M04-T11. T11 builds the first universe and
-runs both backfills, and `DP-01` to `DP-03` change what those produce.
-If T11 has already run, stage 1 still applies. It then costs one more
-`backfill_fundamentals` run and one rewrite of the corporate-action
-files.
+| Item | What | State on `main` | Decision |
+| --- | --- | --- | --- |
+| `DP-01` | Split-adjusted share count | Built: `share_count.split_factor`, `shares_as_of`, used by `screen.py`, `universe_screen.py`, `backtest_inputs.py` | Checked on 4 Dec 2026. The rule held |
+| `DP-02` | Fallback share count | Built: `weightedDilutedShares` in `contracts/fundamentals.json` `shareFlows`, read by `share_count.py` | Checked with DP-01. GSAT used this fallback |
+| `DP-03` | Retry a dropped connection | Built: `http_client.HttpTransportError` after four attempts | Done |
+| `DP-04` | Compressed responses | Not built | Dropped. The backfills are finished; daily volume is small |
+| `DP-05` | Provider error text | Built: `_status_text` keeps the JSON `message`, cut to 160 characters, never the raw body | Done |
+| `DP-06` | Security identifier on corporate actions | Not built. `test_alpaca_data.py` asserts `cusip` is absent | Optional (step 6) |
+| `DP-07` | Connection reuse | Not built | Dropped. Rate limits set the pace |
+| `DP-08` | Short-term investments in net debt | Tag stored. No formula uses it | Built. A missing tag counts as zero |
+| `DP-09` | Free cash flow after stock compensation | Tag stored. No formula uses it | Built beside `fcfYield`, group reported. A missing tag counts as zero |
+| `DP-10` | Net share issuance | Not built | Built, group reported. Not in the composite |
+| `DP-11` | Beta against SPY | Not built | Built, one year, group reported |
+| `DP-12` | Earnings release from 8-K item 2.02 | Not built. Fact sheet `E` rows carry form and date only | Built. Item 2.02 reads `8-K, results` |
+| `DP-13` | Insider trades and short interest | Not built | Deferred until after the M12 decision |
+| `DP-14` | Field selection on the screen route | Not built | Deferred. No caller needs it |
 
 ## Non-goals
 
 - No paid data source and no new dependency. The Lambda stays on the
-  standard library. `requests` is not added.
-- No factor enters the composite without the owner's approval in the
-  M05-T01 memo.
-- No forecast of future earnings dates. Only dates already filed.
-- No insider names. See `DP-13`.
-- No change to the Alpaca cap of 150 requests a minute or the SEC cap
-  of 5 a second.
+  standard library.
+- No factor enters the composite without the owner's answer in chat.
+  The owner gave that answer on 4 December 2026. Enterprise value,
+  invested capital, and net debt now subtract short-term investments,
+  so earnings yield and free-cash-flow yield change for a company
+  that reports them.
+- No broker, order, limit, leverage, kill-switch, breaker, or hold
+  file changes. Those are red and not needed here.
+- No insider names, no forecast earnings dates, no compression, no
+  connection pool.
+
+## Timing
+
+The monthly rebalance runs on the first Saturday at 08:00 Hong Kong
+time (`MonthlyRebalanceSchedule`). The owner asked for the accepted
+formulas on 4 December 2026, so this change includes them. Reported
+factors do not enter the composite. Earnings yield and free-cash-flow
+yield divide by enterprise value, so both move when a company reports
+short-term investments. That changes value scores and the screen after
+a deploy. The Saturday 5 December 2026 run keeps the previous scores
+until then. The go-live gate compares a scoring hash, so the November
+2026 backtest is not measurable against version 8 until the backtest
+job is rerun. Notes and reported factors do not change that hash.
+
+## Order of work
+
+The owner accepted the recommended answers and asked for the work in
+one change. The steps below are the record of what was built. A later
+change starts from `main`, follows
+`.cursor/skills/verify-change/SKILL.md`, and fills in the pull
+request template.
+
+### Step 0: Roadmap rows (green)
+
+Add the remaining items to `contracts/roadmap.json` so the dashboard
+shows them. One milestone, `DP`, title `Data precision follow-ups`,
+plan `docs/plans/data-precision-followups.md`, zone `yellow`,
+`dependsOn` `["M06"]`, status `done`. The steps that were built:
+
+| Id | Title | Status |
+| --- | --- | --- |
+| `DP-T01` | Confirm the split rule on real splits | done |
+| `DP-T02` | Beta against SPY on the fact sheet | done |
+| `DP-T03` | Earnings release flag from 8-K items | done |
+| `DP-T04` | Factor proposals the owner accepted | done |
+| `DP-T05` | Land the accepted factor changes | done |
+
+`DP-T06`, a security identifier on corporate actions, was not
+recommended and was not built. The sections below are the original
+brief.
+
+Then `python3 scripts/sync-contracts.py`,
+`python3 scripts/check-contracts.py`, and the admin `npm test`
+(`roadmapModel.test.ts` reads the shape). If the roadmap schema or
+its tests reject a non-`M` id, use `M13` with the same title and say
+so in the pull request.
+
+### Step 1: Confirm the split rule (`DP-01`, `DP-02`)
+
+Why: market cap already depends on an unconfirmed rule.
+`share_count.py` treats a cover-page count
+(`dei:EntityCommonStockSharesOutstanding`) as a count on its stated
+`end`, and a balance-sheet count or a weighted average as already
+restated for any split before `filed`. If that is wrong, every
+company with a recent split has the wrong market cap, and so the
+wrong `earningsYield` and `fcfYield`.
+
+Work:
+
+1. From `corporate-actions/splits.jsonl.gz` in the data bucket, pick
+   five forward and reverse splits since 2022 for universe members.
+   Prefer one 10-for-1 or larger, one reverse split, and one company
+   whose next filing came within 60 days of the ex-date.
+2. For each, read the company-facts JSON (`sec_edgar.company_facts`)
+   and write down: the cover count and its `end`, the balance-sheet
+   count and its `filed`, the weighted diluted count and its `filed`,
+   the split ex-date and ratio, and the market cap `shares_as_of`
+   produces the day before and the day after the ex-date.
+3. The rule holds when the market cap moves by the price change only,
+   not by the split ratio, on both sides of the ex-date.
+4. Write the table into `docs/research/data-sources.md` under a new
+   heading `Split rule check`. Use real tickers; they are public
+   companies, not people.
+5. If one case breaks the rule, stop. Write the case in the memo,
+   add a failing test in `test_share_count.py` that reproduces it
+   with invented values, and ask the owner before changing
+   `share_count.py`. A fix changes live scores.
+
+This step reads AWS data. Use the read-only credentials the
+deploy role allows, or ask the owner to run a short script the agent
+writes. Do not write to the bucket.
+
+Evidence: the memo table, and the test run.
+
+### Step 2: Beta against SPY (`DP-11`, yellow then red)
+
+Why: the committee sees volatility but not market sensitivity. Beta
+helps the chair judge how a name moves with the market and helps the
+owner read the portfolio's risk.
+
+Owner choice before the red write: one-year beta only (recommended),
+or also three-year.
+
+Work:
+
+1. Tests first in `test_factors_trend.py`: a series equal to SPY
+   gives 1; a series of twice SPY's log returns gives 2; a flat
+   series gives 0; fewer than 252 aligned returns gives `None`; a
+   missing close on one side drops that day from both.
+2. `factors_trend.beta_252(snapshot, params)`: covariance over
+   variance of daily log returns of adjusted closes, aligned on the
+   market calendar like `volatility_252`. `snapshot` needs SPY's
+   adjusted closes; pass them in through `snapshot.build` as a
+   `benchmark` argument rather than reading storage in the factor.
+   Find where SPY bars are already loaded (`alpaca_bars.py`,
+   `backtest_inputs.py`) and reuse that loader.
+3. Red: add `beta252` to `contracts/methodology.json` beside
+   `volatility252`, in group `reported` (the group the composite
+   does not weight, as for `volatility252`), with a formula,
+   `status` `provisional` until the owner accepts it, and a citation
+   from the knowledge base. Ask before this write. Run the contract
+   sync and check scripts.
+4. Add a row to `factor_golden.json` for the five golden companies.
+   `test_factor_golden.py` must pass.
+5. The fact sheet shows it through `_factors` with no new code if it
+   lists every register factor; otherwise add one `F` row, label
+   `Beta (1y)`, formatted to two decimals.
+6. Admin: the Screen page column list, if it enumerates factors.
+
+Evidence: engine unit tests, `mypy`, `ruff`, the contract check, and
+one fact sheet printed for a fixture company.
+
+### Step 3: Earnings release flag (`DP-12`, yellow)
+
+Why: the committee and the brief show "8-K" for every current report.
+A results release (item 2.02) is the event that moves a price and
+should be called out.
+
+Work:
+
+1. Measure first. Count the 8-K rows a normal day keeps for the
+   universe (from `ingest_jobs._filings`). If the count is under 100
+   a day, look up every row; otherwise holdings and the latest
+   shortlist only. Record the number in the pull request.
+2. Tests first in `test_ingest_jobs.py` (or a new
+   `test_filing_items.py`): an 8-K whose submissions row has
+   `items` `2.02,9.01` is stored with `items: ["2.02", "9.01"]`; a
+   10-Q is not looked up; a lookup failure stores no `items` and the
+   day still succeeds.
+3. `sec_edgar.submissions(cik)` already exists. Read
+   `filings.recent.accessionNumber` and `filings.recent.items`, match
+   on accession, and keep `items` only. Never store address, phone,
+   or tax number fields. One submissions call per CIK per day, kept
+   under the 5-a-second SEC cap by the existing limiter.
+4. `fact_sheet._filings` labels a row `8-K, results` when `items`
+   contains `2.02`. The brief's watch list uses the same label.
+5. Old rows have no `items`. They keep the plain label.
+
+Evidence: engine tests, and the measured count.
+
+### Step 4: Factor proposals and backtest (`DP-08`, `DP-09`, `DP-10`)
+
+The owner accepted the recommended formulas on 4 December 2026
+without the four-way backtest. The text below is the comparison that
+was not run. The go-live gate stays not measurable until that job is
+rerun on version 8.
+
+Why: these change which companies rank highest. They are only worth
+it if the backtest says so, and only the owner can accept them.
+
+Ask the owner these in chat first, with the agent's recommendation:
+
+| Question | Recommended answer |
+| --- | --- |
+| `DP-08`: a missing `shortTermInvestments` counts as zero, as a written exception in the register? | Yes. Most companies without the tag hold none; `None` would drop them from three factors |
+| `DP-09`: replace free cash flow in `fcfMargin` and `fcfYield`, or add `fcfYieldAfterStockPay` beside it? | Add beside it first, compare, then replace if it wins |
+| `DP-09`: a missing `shareBasedCompensation` counts as zero? | Yes, same reason |
+| `DP-10`: add `netShareIssuance12m` (direction lower, group quality)? | Yes, as a candidate in the comparison only |
+
+Work, after the answers:
+
+1. Coverage. From the latest fundamentals coverage report, record how
+   many universe companies report `shortTermInvestments` and
+   `shareBasedCompensation`. Put both numbers in
+   `docs/research/methodology-provisional.md` with one row per
+   proposal.
+2. Tests first: hand values in `test_factors_value.py` and
+   `test_factors_quality.py` for a company with and without each tag;
+   `netShareIssuance12m` uses split-adjusted counts from
+   `share_count.shares_as_of`, so a 2-for-1 split alone gives 0.
+3. Implement behind a register variant, not by editing the live
+   formulas. The backtest job reads the register; give it an optional
+   `variant` input (yellow, `jobs_handler.py` and `backtest.py`) that
+   loads `contracts/methodology-variants/<name>.json` overlays. If the
+   backtest cannot take an overlay without a red change to
+   `contracts/methodology.json`, ask before the write.
+4. Run the `backtest` job four times with `portfolioSize` 20: the
+   current register, `+DP-08`, `+DP-08 +DP-09`, and
+   `+DP-08 +DP-09 +DP-10`. Use the same months as
+   `docs/research/backtest-2017-2026.md` (early through 2021-12,
+   holdout from 2022-01).
+5. Write `docs/research/data-precision-backtest.md` from
+   `docs/research/_template.md`: one table with annual return,
+   volatility, maximum drawdown, Sharpe, turnover, and hit rate
+   against SPY for each run, split early and holdout. List the names
+   that enter and leave the current 20 under each variant.
+6. Show the table to the owner. Stop until the owner says which
+   variants to keep.
+
+A variant is worth keeping only if the holdout is no worse on
+drawdown and better on return or Sharpe, and turnover rises by less
+than a third. Say so in the memo; the owner decides.
+
+### Step 5: Land the accepted changes (red)
+
+1. Ask before writing `contracts/methodology.json`. Move each
+   accepted overlay into the register, bump its version, and remove
+   the overlay file.
+2. Update `factor_golden.json` in the same pull request.
+3. Run the `screen` job by hand after deploy and compare the
+   shortlist with the last stored one. Put the entering and leaving
+   names in the pull request.
+4. Merge and deploy at least two days before the next first-Saturday
+   rebalance.
+
+Rollback: revert the register change and redeploy. The next screen
+uses the old formulas. Thesis rows written under the new scores stay.
+
+### Step 6: Security identifier (`DP-06`, optional, yellow)
+
+Why: audit trail for reused tickers only. No join uses it.
+
+1. Change the `test_alpaca_data.py` assertion that `cusip` is absent.
+   Fixtures carry invented values.
+2. `alpaca_data._action` keeps `cusip`, `oldCusip`, `newCusip`, or
+   `None`.
+3. They stay in the private bucket. Not on the dashboard or the
+   public API.
 
 ## Files
 
 ```
-backend/lambda/engine/share_count.py        test_share_count.py   (new)
-backend/lambda/engine/universe.py           test_universe.py
-backend/lambda/engine/snapshot.py           test_snapshot.py      (M05-T03)
-backend/lambda/engine/fundamentals_pit.py   test_fundamentals_pit.py
-backend/lambda/engine/http_client.py        test_http_client.py
-backend/lambda/engine/alpaca_data.py        test_alpaca_data.py
-backend/lambda/engine/ingest_prices.py      test_ingest_prices.py
-backend/lambda/engine/ingest_fundamentals.py  test_ingest_fundamentals.py
-backend/lambda/engine/factors_*.py          (stage 2, after approval)
-scripts/probe_data_sources.py
-contracts/fundamentals.json                 (red)
-contracts/methodology.json                  (red, stage 2)
-docs/research/methodology-provisional.md    (M05-T01 memo)
-docs/research/data-sources.md
-docs/plans/reference.md
+contracts/roadmap.json                       (step 0, green)
+docs/research/data-sources.md                (step 1)
+backend/lambda/engine/share_count.py         (step 1, only if the rule fails, after asking)
+backend/lambda/engine/factors_trend.py       (step 2)
+backend/lambda/engine/snapshot.py            (step 2)
+backend/lambda/engine/fact_sheet.py          (steps 2, 3)
+backend/lambda/engine/ingest_jobs.py         (step 3)
+backend/lambda/engine/sec_edgar.py           (step 3, read only if possible)
+backend/lambda/engine/brief.py               (step 3, label only)
+backend/lambda/engine/factors_value.py       (step 4)
+backend/lambda/engine/factors_quality.py     (step 4)
+backend/lambda/engine/backtest.py            (step 4, variant input)
+backend/lambda/engine/jobs_handler.py        (step 4, variant input)
+backend/lambda/engine/alpaca_data.py         (step 6)
+backend/lambda/engine/test_fixtures/factor_golden.json
+contracts/methodology.json                   (steps 2, 5; red)
+docs/research/methodology-provisional.md     (step 4)
+docs/research/data-precision-backtest.md     (step 4, new)
 ```
 
 ## Invariants this change preserves
 
 - Nothing uses a number before its `filed` date.
-- A missing input gives `None`. Two steps below ask the owner whether
-  a missing tag may count as zero. Until the owner answers, it does
-  not.
+- A missing input gives `None`, except where the owner writes a
+  zero exception into the register (step 4).
 - Raw and adjusted prices stay in separate files.
 - Headers and secret values stay out of the log and out of error
   text.
 - Thresholds live in the register. No threshold literal in a factor.
 - `IngestEnabled` off means no outbound request.
 - A second run of a job writes the same files.
-
-## One contract change, one backfill
-
-`ingest_fundamentals.trim_facts` keeps only the mapped tags, so a tag
-added later is not in the stored files. Every new tag in this plan
-therefore goes into `contracts/fundamentals.json` in **one** red-zone
-change, before the fundamentals backfill:
-
-| Field | Kind | Tags, first match per period wins | Used by |
-| --- | --- | --- | --- |
-| `weightedDilutedShares` | shares over a period | `WeightedAverageNumberOfDilutedSharesOutstanding` | `DP-02` |
-| `shortTermInvestments` | stock | `ShortTermInvestments`, `MarketableSecuritiesCurrent`, `AvailableForSaleSecuritiesDebtSecuritiesCurrent` | `DP-08` |
-| `shareBasedCompensation` | flow | `ShareBasedCompensation`, `AllocatedShareBasedCompensationExpense` | `DP-09` |
-
-The contract has two sections today, `flows` and `stocks`, both read
-as USD except `sharesOutstanding`. `weightedDilutedShares` fits
-neither. Give it a third section, for example `shareFlows`, so the
-USD flow code never sums it. `trim_facts` and `load_tag_maps` then
-read three sections.
-
-Adding a tag changes no formula. The fields sit unused in the
-point-in-time rows until the register names them. The coverage report
-then shows how many companies report each one, which the owner needs
-for the stage 2 decisions. Bump `version` to 2.
-
-## Stage 1: correctness and transport
-
-### DP-01 Split-adjust the share count
-
-Why: `universe.py` multiplies the last filed share count by the raw
-close. A split between the count date and the price date makes market
-cap wrong by the split ratio until the next filing. After a 10-for-1
-split the company looks ten times smaller, and ten times cheaper on
-`earningsYield` and `fcfYield`. A reverse split errs the other way.
-M05-T03 plans the same multiplication in `snapshot.py`.
-
-- `share_count.split_factor(splits, after, through)`: the product of
-  `splitTo / splitFrom` over forward and reverse splits with
-  `after < exDate <= through`. No split gives 1.
-- `share_count.shares_as_of(rows_as_of, splits, date)` returns the
-  adjusted count, the count date, and the source (`DP-02`).
-- `through` is the price date. `after` depends on the tag, so the
-  point-in-time row for a share count also records its `tag`:
-  - `dei:EntityCommonStockSharesOutstanding` is a count on a stated
-    date. `after` is the fact's `end`.
-  - `CommonStockSharesOutstanding` is a balance-sheet count.
-    Statements issued after a split restate it, so `after` is the
-    `filed` date.
-  This rule is unconfirmed. See the open questions.
-- Splits come from one compact file,
-  `corporate-actions/splits.jsonl.gz` (`symbol`, `exDate`,
-  `splitFrom`, `splitTo`), rewritten by the daily job and the
-  backfill. Reading one file per session is too slow for a build.
-- `universe.py` and `snapshot.py` both call `shares_as_of`. Neither
-  multiplies a filed count by a price directly.
-
-Tests: a forward split inside the window; a reverse split; a split on
-the `after` date is not applied; a split after the price date is not
-applied; two splits multiply; a symbol with no split is unchanged;
-each tag uses its own `after` date.
-
-### DP-02 Fallback share count
-
-Why: the universe drops a company with no `sharesOutstanding`. The
-SEC data API only carries facts that apply to the whole filing
-entity. A company that reports its count per share class may have no
-such fact.
-
-- Read `weightedDilutedShares` in `fundamentals_pit.normalise`. It is
-  a period fact in `shares`, not USD. Today only `sharesOutstanding`
-  reads share units, so this needs its own branch. Take the row with
-  the latest `end`. Never sum it and never build a trailing twelve
-  months from it.
-- `shares_as_of` uses it only when `sharesOutstanding` is missing or
-  older than 450 days (`STOCK_FRESH_DAYS`). `after` is then that
-  row's `filed` date, for the same reason as the balance-sheet count.
-- It is an average over the period, not a count on a date, so it lags
-  a buyback or an issue. That is the price of having a number at all.
-- The member row records `sharesSource` (`cover` or
-  `weightedDiluted`). The universe row counts the fallbacks.
-
-Tests: cover count present; cover count missing; cover count stale;
-both missing gives `None` and the company is dropped as today.
-
-At T11, list the companies that used the fallback in the pull request.
-
-### DP-03 Retry a dropped connection
-
-Why: `http_client.get_text` retries HTTP statuses only. A reset, a
-timeout, or a DNS failure raises on the first attempt (checked on
-16 November 2026). One reset during a backfill chunk marks the job
-`failed`, and `tick` resumes only `running` jobs.
-
-- Treat `urllib.error.URLError`, `TimeoutError`, `ConnectionError`,
-  and `http.client.HTTPException` like a 5xx: the same four attempts
-  and the same backoff.
-- After the last attempt raise `HttpNetworkError` with the exception
-  type name. No header and no query string in the message.
-
-Tests: two resets then a body gives three calls; four timeouts raise;
-the log holds no header value.
-
-### DP-04 Ask for compressed responses
-
-Why: neither client sends `Accept-Encoding`. The SEC developer FAQ
-lists `Accept-Encoding: gzip, deflate` in its sample request headers.
-One company-facts file is 3.9 MB uncompressed
-(`docs/research/data-sources.md`).
-
-- `http_client` adds `Accept-Encoding: gzip` when the caller did not
-  set it, and inflates the body when the response says
-  `Content-Encoding: gzip`.
-- A response with no such header is read as today.
-- Extend `scripts/probe_data_sources.py` to print the bytes received
-  with and without compression for one company-facts file and one
-  bars page. Record both numbers in the data-sources memo. Alpaca's
-  support for it is not confirmed yet.
-
-Tests: a gzip body; a plain body; a body that claims gzip and is not
-raises `ValueError`.
-
-### DP-05 Provider error text on the job run
-
-Why: `str(HttpStatusError)` is `HTTP 403`. The job run stores that and
-drops the provider's reason.
-
-- `HttpStatusError.__str__` becomes `HTTP <status>: <reason>`. The
-  reason is the `message` field of a JSON body, else the body, with
-  line breaks removed and cut to 200 characters.
-- The request headers are never part of it.
-
-Tests: a JSON body with `message`; an HTML body; a long body is cut.
-
-### DP-06 Keep the security identifier on corporate actions
-
-Why: Alpaca returns `cusip` on dividends and forward splits, and
-`old_cusip` and `new_cusip` on reverse splits. `alpaca_data._action`
-drops them. The identifier ties a row to a security when a ticker is
-reused.
-
-- `_action` adds `cusip`, `oldCusip`, and `newCusip`. A missing value
-  is `None`.
-- No join uses them yet. They are stored for audit and for the
-  reused tickers in `reference/symbol-reuse.json`.
-- They are not shown on the dashboard or the public API.
-
-Tests: the dividend and forward-split fixtures carry `cusip`, and a
-new reverse-split fixture carries the other two. Use invented values.
-The current test asserts `cusip` is absent. Change that assertion in
-the same pull request.
-
-### DP-07 Reuse the connection
-
-Why: each request opens a new TLS connection. From the agent machine
-a new connection cost 45 ms and a reused one 3 ms. The gain is small
-for Alpaca, where the rate limit sets the pace, and larger for the
-SEC backfill.
-
-- The default opener keeps one `http.client.HTTPSConnection` per
-  host. A caller-supplied `opener` is used as today.
-- A reused connection that the server closed is retried once on a
-  new connection (`DP-03`).
-- Do this last in stage 1. Skip it if the T11 timing shows requests
-  already wait on the rate limiter.
-
-Tests: two calls to one host use one connection; a closed connection
-is replaced.
-
-## Stage 2: proposals for the M05-T01 memo
-
-These change `contracts/methodology.json`. Add each as a row in
-`docs/research/methodology-provisional.md` with the coverage figure
-from the report, and wait for the owner (O11). Code follows the M05
-rules: tests first, the golden file changes in the same pull request.
-
-### DP-08 Short-term investments in net debt
-
-Three formulas subtract `cash`: `investedCapital` (in `roic`), the
-numerator of `netDebtToEbitda` (and so the `debtCeiling` filter), and
-`enterpriseValue` (in `earningsYield` and `fcfYield`). The proposal
-subtracts `cash + shortTermInvestments` in all three. Today a company
-that holds most of its liquidity in securities looks more indebted
-and more expensive than it is.
-
-Owner question: many companies have no such tag because they hold
-none. The M05 rule is that a missing input gives `None`, never zero.
-Does a missing `shortTermInvestments` count as zero here, as an
-exception written into the register, or does it make the factor
-`None`?
-
-### DP-09 Free cash flow after stock compensation
-
-`freeCashFlow_ttm` after subtracting `shareBasedCompensation_ttm`.
-
-Owner question: replace the current definition in `fcfMargin` and
-`fcfYield`, or keep both and add `fcfYieldAfterStockPay`? The same
-missing-tag question as `DP-08` applies.
-
-### DP-10 Net share issuance
-
-`netShareIssuance12m = shares[t] / shares[t - 4 quarters] - 1`, both
-counts split-adjusted with `DP-01`. Direction `lower`. Group
-`quality`. It needs no new data.
-
-### DP-11 Beta against the benchmark
-
-`beta252 = covariance(stock, SPY) / variance(SPY)` on daily log
-returns of adjusted closes over 252 sessions. Like `volatility252`
-it is defined in the register and is not part of the composite. It
-goes on the committee fact sheet (M08-T05) and is available to
-portfolio construction (M09-T04).
-
-Owner question: is a three-year figure (756 sessions) wanted as
-well?
-
-## Stage 3: later data
-
-### DP-12 Earnings dates from 8-K filings
-
-Lands with M08-T05 and M10-T02.
-
-- The daily index has no item codes. The SEC submissions document
-  has an `items` column for recent filings
-  (`docs/research/data-sources.md`). For each 8-K row we keep, read
-  `items` for that accession and store it on the filing row.
-- Item 2.02 marks a results release. The fact sheet's `E` facts and
-  the daily watch list then say "8-K, results" in place of "8-K".
-- Keep `items` only. Do not store the address, phone, or tax number
-  fields of the submissions document.
-- Limit the lookups to holdings and the shortlist unless the request
-  count is small for the whole universe. Measure first.
-
-### DP-13 Insider trades and short interest
-
-Lands with M08-T05, as fact-sheet context. Not a factor.
-
-1. Spike memo first, as in M04-T01: the free source for each, its
-   terms of use, the format, and the request count. Form 4 is on
-   EDGAR. The short-interest source is not confirmed.
-2. Form 4: keep rows of form `4` for universe issuers from the daily
-   index, then read the ownership XML for the transaction code, the
-   shares, and the price.
-3. Do not store the insider's name or CIK. Store the relationship
-   flags (officer, director, ten percent owner) and the amounts.
-4. Fact sheet: open-market buys and sells in the last 90 days, and
-   the latest short interest with days to cover.
-
-### DP-14 Field selection and filters on the screen route
-
-Lands with M06-T06. The route itself is red there.
-
-- `GET /v1/admin/screens/latest?fields=symbol,composite,roic` returns only
-  those keys.
-- Filters use `field[op]=value` with `eq`, `in`, `gt`, `gte`, `lt`,
-  `lte`. An unknown field or operator is a 400.
-- `format=csv` returns the same rows as CSV.
-- The partner mirror under `/v1/partner` gets the same behaviour through
-  the `research` scope.
+- The owner accepted the composite-input change on 4 December 2026.
+  Reported factors stay out of the score.
 
 ## Done when
 
-- Engine unit tests pass, including every test named above.
-- `python3 -m ruff check backend/lambda scripts .cursor/hooks` is
-  clean, and `python3 scripts/check-contracts.py` passes after the
-  contract change.
-- A fixture company with a 10-for-1 split between its count date and
-  the price date keeps the same market cap before and after the
-  split.
-- The data-sources memo records the compressed and uncompressed byte
-  counts.
-- The M05-T01 memo holds the four stage 2 rows and the owner's
-  answer to each.
-- At T11 the pull request lists the companies on the fallback share
-  count and five real splits checked by hand against `DP-01`.
-
-## Rollback
-
-Each step is its own pull request and reverts alone. Reverting the
-contract change leaves unused fields in stored files, which is
-harmless. Reverting `DP-01` restores the unadjusted market cap, so
-rebuild the universe after it.
+- Engine unit tests pass:
+  `python3 -m unittest discover -s backend/lambda/engine -p 'test_*.py'`.
+- `python3 -m mypy --ignore-missing-imports backend/lambda/engine`,
+  `python3 -m ruff check backend/lambda scripts .cursor/hooks`, and
+  `python3 scripts/check-contracts.py` are clean.
+- Admin `npm run lint`, `npm test`, and `npm run build` pass when a
+  page or the roadmap changed.
+- The split-rule table is in the data-sources memo.
+- A fact sheet shows `Beta (1y)` and an `8-K, results` row.
+- Roadmap steps `DP-T01` to `DP-T05` are done. `DP-T06` was not built.
+- The four-way backtest was not run. The gate's backtest criterion
+  stays not measurable until the job is rerun on the version 8
+  scoring hash.
 
 ## Open questions
 
-- `DP-01` and `DP-02`: which date a split is counted from. The plan
-  assumes a cover-page count is the count on its stated date, and
-  that a balance-sheet count or a weighted average is already
-  restated for a split made before the filing. Check five real
-  splits at T11 and write the answer in the data-sources memo before
-  trusting either rule.
-- `DP-08` and `DP-09`: whether a missing tag counts as zero. For the
-  owner.
-- `DP-11`: one-year beta only, or three-year as well. For the owner.
-- `DP-13`: which free short-interest source, and its terms.
-- `DP-06`: the identifier is licensed data. It stays in the private
-  bucket unless the owner decides otherwise.
+Answered on 4 December 2026: the split rule was checked in this
+environment, beta is one year, and the four factor questions took the
+recommended answers. `DP-13` and `DP-14` stay deferred until after
+the M12 decision.

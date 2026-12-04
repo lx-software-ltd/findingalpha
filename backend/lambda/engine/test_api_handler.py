@@ -45,8 +45,8 @@ class ApiHandlerTest(unittest.TestCase):
         self.assertEqual(len(body["hash"]), 16)
         self.assertEqual(body["counts"]["provisional"], 4)
         self.assertEqual(body["counts"]["cited"], 1)
-        self.assertEqual(body["counts"]["ownerAccepted"], 17)
-        self.assertEqual(body["counts"]["entries"], 22)
+        self.assertEqual(body["counts"]["ownerAccepted"], 20)
+        self.assertEqual(body["counts"]["entries"], 25)
         self.assertIn("roic", {item["id"] for item in body["register"]["factors"]})
 
     def test_unknown_path_is_not_found(self) -> None:

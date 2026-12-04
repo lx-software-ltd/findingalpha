@@ -157,7 +157,7 @@ def rows_for_symbol(
             "marketCap": body.get("marketCap"),
             "historyYears": history_years(pit_rows, end),
         }
-        for field in ("operatingIncome_ttm", "freeCashFlow_ttm", "longTermDebt", "shortTermDebt", "cash"):
+        for field in screen.STATEMENT_FIELDS:
             row[field] = body.get(field)
         row.update(screen.compute_factors(body, register))
         rows.append(row)

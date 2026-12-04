@@ -241,6 +241,32 @@ The milestone plan was written from documentation. This is the first
 live pass. `sec_edgar.py` and `fundamentals_pit.py` already follow the
 SEC shapes above.
 
+## Split rule check
+
+Checked on 4 December 2026 against the stored share counts and the raw
+close. `share_count.shares_as_of` treats a cover-page count as current
+on its stated date, and a balance-sheet count or a weighted average as
+already restated for a split that happened before the filing. The
+market cap is that count times the raw close.
+
+The rule holds when the market cap on the session after the ex-date is
+the market cap on the session before, moved only by the price, not by
+the split ratio. A 10-for-1 that the count ignored would show a ratio
+near 0.1 or 10.
+
+| Symbol | Ex-date | Split | Source | Shares before | Shares after | Cap after / cap before |
+| --- | --- | --- | --- | --- | --- | --- |
+| NVDA | 2024-06-10 | 10-for-1 | cover, dated 2024-05-24 | 2,460,000,000 | 24,600,000,000 | 1.007 |
+| CMG | 2024-06-26 | 50-for-1 | cover, dated 2024-04-22 | 27,467,000 | 1,373,350,000 | 1.003 |
+| AVGO | 2024-07-15 | 10-for-1 | cover, dated 2024-05-31 | 465,488,374 | 4,654,883,740 | 1.008 |
+| AMZN | 2022-06-06 | 20-for-1 | cover, dated 2022-04-20 | 508,720,481 | 10,174,409,620 | 1.020 |
+| GSAT | 2025-02-11 | 1-for-15 | weighted diluted, filed 2024-11-07 | 1,910,061,000 | 127,337,400 | 1.040 |
+
+AVGO's count was dated six weeks before the split, so the next filing
+had not restated it, and the factor still applied. GSAT is a reverse
+split and used the diluted-share fallback. None of the five moved by
+the split ratio.
+
 ## Open questions
 
 - Delisted names that Alpaca does not list at all (TWTR, BBBY, SIVB,
