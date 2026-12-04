@@ -130,6 +130,28 @@ def book_running_cost(month: str, total_usd: Any, records: Any, now: str) -> Non
     )
 
 
+def positions_before(records: Any, day: str) -> dict[str, Decimal]:
+    """Share counts from fills booked strictly before ``day``. That is the previous close."""
+    held: dict[str, Decimal] = {}
+    for entry in _entries(records):
+        if entry["type"] not in {"buy", "sell"}:
+            continue
+        if str(entry.get("ts") or "")[:10] >= day:
+            continue
+        sign = Decimal("1") if entry["type"] == "buy" else Decimal("-1")
+        symbol = str(entry.get("symbol") or "")
+        held[symbol] = held.get(symbol, Decimal("0")) + sign * _decimal(entry.get("quantity"))
+    return {symbol: quantity for symbol, quantity in held.items() if quantity != 0}
+
+
+def activity_since(records: Any) -> str:
+    """The broker ``after`` cursor. Fills already booked are ignored on the next read."""
+    snaps = records.query_pk(PK, "SNAP#")
+    if snaps:
+        return f"{str(snaps[-1].get('date') or '')[:10]}T00:00:00Z"
+    return "1970-01-01T00:00:00Z"
+
+
 def positions(records: Any) -> dict[str, Decimal]:
     held: dict[str, Decimal] = {}
     for entry in _entries(records):

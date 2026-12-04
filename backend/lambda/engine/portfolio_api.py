@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import base64
+import binascii
+import json
 from typing import Any
 
 import tax
@@ -18,7 +21,12 @@ def summary(_event: dict[str, Any]) -> dict[str, Any]:
 
 
 def positions(_event: dict[str, Any]) -> dict[str, Any]:
-    return _json_response(200, {"positions": []})
+    import ledger
+    import store
+
+    held = ledger.positions(store)
+    rows = [{"symbol": symbol, "quantity": str(quantity)} for symbol, quantity in sorted(held.items())]
+    return _json_response(200, {"positions": rows})
 
 
 def history(_event: dict[str, Any]) -> dict[str, Any]:
@@ -40,17 +48,18 @@ def veto_hold(event: dict[str, Any]) -> dict[str, Any]:
     from http_common import _claims
 
     hold_id = _tail(event, "veto")
+    note = str(_body(event).get("note") or "veto from the dashboard")
     try:
-        row = holds.veto(
-            hold_id, str(_claims(event).get("sub") or ""), "veto from the dashboard", store, timeutil.now_iso()
-        )
+        row = holds.veto(hold_id, str(_claims(event).get("sub") or ""), note, store, timeutil.now_iso())
     except holds.HoldError as exc:
         return _json_response(exc.status, {"error": str(exc)})
     return _json_response(200, {"hold": row})
 
 
 def list_briefs(_event: dict[str, Any]) -> dict[str, Any]:
-    return _json_response(200, {"briefs": []})
+    import store
+
+    return _json_response(200, {"briefs": store.query_gsi1("BRIEFS")})
 
 
 def list_breakers(_event: dict[str, Any]) -> dict[str, Any]:
@@ -58,9 +67,10 @@ def list_breakers(_event: dict[str, Any]) -> dict[str, Any]:
     import store
 
     rows = []
+    facts = breakers.observed(store)
     for name in breakers.SCOPES:
         row = store.get(f"BREAKER#{name}", "STATE") or {"name": name, "tripped": False, "scope": breakers.SCOPES[name]}
-        allowed, why = breakers.can_reset(name, {})
+        allowed, why = breakers.can_reset(name, facts)
         rows.append({**row, "canReset": allowed, "resetBlockedReason": why})
     return _json_response(200, {"breakers": rows})
 
@@ -72,11 +82,15 @@ def reset_breaker(event: dict[str, Any]) -> dict[str, Any]:
     from http_common import _claims, error_body
 
     name = _tail(event, "reset")
-    raw_body = event.get("body")
-    body = raw_body if isinstance(raw_body, dict) else {}
+    body = _body(event)
     try:
         row = breakers.reset(
-            name, str(_claims(event).get("sub") or ""), str(body.get("note") or ""), store, {}, timeutil.now_iso()
+            name,
+            str(_claims(event).get("sub") or ""),
+            str(body.get("note") or ""),
+            store,
+            breakers.observed(store),
+            timeutil.now_iso(),
         )
     except breakers.BreakerError as exc:
         return _json_response(400, error_body(400, str(exc)))
@@ -84,17 +98,42 @@ def reset_breaker(event: dict[str, Any]) -> dict[str, Any]:
 
 
 def gate_report(_event: dict[str, Any]) -> dict[str, Any]:
-    import gate
+    from zoneinfo import ZoneInfo
 
-    results = gate.evaluate("today", {})
+    import gate
+    import methodology
+    import store
+    import timeutil
+
+    today = timeutil.utc_now().astimezone(ZoneInfo("America/New_York")).date()
+    evidence, started = gate.observed(store, methodology.load(), today)
+    results = gate.evaluate(today.isoformat(), evidence)
     return _json_response(
         200,
         {
-            "phase": gate.phase(results, paper_started=False),
+            "phase": gate.phase(results, paper_started=started),
             "results": results,
-            "report": gate.report("today", results, "Paper performance is not available yet."),
+            "report": gate.report(today.isoformat(), results, "Paper performance is not available yet."),
         },
     )
+
+
+def _body(event: dict[str, Any]) -> dict[str, Any]:
+    raw = event.get("body")
+    if isinstance(raw, dict):
+        return raw
+    if event.get("isBase64Encoded") and isinstance(raw, str) and raw:
+        try:
+            raw = base64.b64decode(raw, validate=True).decode("utf-8")
+        except (ValueError, UnicodeDecodeError, binascii.Error):
+            return {}
+    if not isinstance(raw, str) or not raw.strip():
+        return {}
+    try:
+        parsed = json.loads(raw)
+    except json.JSONDecodeError:
+        return {}
+    return parsed if isinstance(parsed, dict) else {}
 
 
 def _rows(prefix: str) -> list[dict[str, Any]]:

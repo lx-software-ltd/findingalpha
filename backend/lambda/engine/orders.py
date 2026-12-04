@@ -20,6 +20,7 @@ _LEGAL = {
     ("submitted", "rejected"),
     ("held", "rejected"),
     ("submitted", "expired"),
+    ("held", "expired"),
     ("proposed", "vetoed"),
     ("held", "vetoed"),
     ("proposed", "blocked"),
@@ -154,7 +155,8 @@ def continue_batch(batch_id: str, broker: Any, **kwargs: Any) -> dict[str, Any]:
     records = kwargs["records"]
     orders = _batch(records, batch_id)
     sells = [item for item in orders if item["side"] == "sell"]
-    if any(item["status"] not in {"filled", "canceled", "rejected", "expired", "vetoed", "blocked"} for item in sells):
+    final = {"filled", "partially_filled", "canceled", "rejected", "expired", "vetoed", "blocked"}
+    if any(item["status"] not in final for item in sells):
         return {"submitted": [], "waiting": True}
     return submit_batch(batch_id, broker, sides=frozenset({"buy"}), **kwargs)
 
@@ -192,6 +194,7 @@ def _limit_order(item: dict[str, Any]) -> dict[str, Any]:
         "side": item["side"],
         "quantity": item["quantity"],
         "thesisId": item.get("thesisId") or "",
+        "reason": item.get("reason") or "",
     }
 
 

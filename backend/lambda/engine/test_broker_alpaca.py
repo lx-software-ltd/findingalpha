@@ -127,6 +127,29 @@ class AlpacaBrokerTest(unittest.TestCase):
         )
         self.assertTrue(_broker(http).clock()["is_open"])
 
+    def test_a_symbol_and_the_activity_pages_are_encoded(self) -> None:
+        http = _Http(
+            {
+                ("GET", "/v2/assets/BRK%2FA"): {"class": "us_equity"},
+                ("POST", "/v2/orders"): {"id": "1", "status": "accepted"},
+                ("GET", "/v2/orders:by_client_order_id?client_order_id=order%201"): {"id": "1"},
+                (
+                    "GET",
+                    "/v2/account/activities?after=2026-01-01T00%3A00%3A00Z&page_size=100",
+                ): {"activities": [{"id": "a"}], "next_page_token": "next"},
+                (
+                    "GET",
+                    "/v2/account/activities?after=2026-01-01T00%3A00%3A00Z&page_size=100&page_token=next",
+                ): {"activities": [{"id": "b"}]},
+            }
+        )
+        broker = _broker(http)
+        broker.submit_order({"symbol": "BRK/A", "qty": 1, "side": "buy", "client_order_id": "order 1"})
+        self.assertIn("/v2/assets/BRK%2FA", http.calls[0][1])
+        self.assertEqual(broker.order_by_client_id("order 1")["id"], "1")
+        rows = broker.activities_since("2026-01-01T00:00:00Z")
+        self.assertEqual([row["id"] for row in rows], ["a", "b"])
+
     def test_the_key_is_not_logged_or_shown(self) -> None:
         http = _Http({("GET", "/v2/account"): {"equity": "1"}})
         handler = _Capture()

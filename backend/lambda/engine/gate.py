@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import math
+from datetime import date
 from pathlib import Path
 from typing import Any, Mapping
 
@@ -56,10 +58,12 @@ def _one(criterion: dict[str, Any], evidence: Mapping[str, object]) -> dict[str,
     )
     if current is None:
         return _row(name, "not_measurable", None, required)
-    if "min" in criterion:
-        status = "pass" if _float(current) >= float(criterion["min"]) else "fail"
-    elif ceiling is not None:
-        status = "pass" if _float(current) <= float(ceiling) else "fail"
+    if "min" in criterion or ceiling is not None:
+        number = _number(current)
+        if number is None:
+            return _row(name, "not_measurable", current, required)
+        limit = float(criterion["min"]) if "min" in criterion else float(ceiling)
+        status = "pass" if (number >= limit if "min" in criterion else number <= limit) else "fail"
     elif "equals" in criterion:
         status = "pass" if current == criterion["equals"] else "fail"
     else:
@@ -77,10 +81,109 @@ def _backtest(criterion: dict[str, Any], evidence: Mapping[str, object]) -> dict
     return _row("backtestBeatsNetBenchmark", status, beats, criterion["equals"])
 
 
-def _float(value: object) -> float:
+def _number(value: object) -> float | None:
     if isinstance(value, bool) or not isinstance(value, (int, float, str)):
-        return 0.0
-    return float(value)
+        return None
+    try:
+        number = float(value)
+    except ValueError:
+        return None
+    if not math.isfinite(number):
+        return None
+    return number
+
+
+def observed(records: Any, register: Mapping[str, Any], today: date) -> tuple[dict[str, Any], bool]:
+    """Evidence the books can support. A missing fact stays off the dict."""
+    evidence: dict[str, Any] = {"provisionalRegisterEntries": _provisional(register)}
+    snaps = records.query_pk("PORTFOLIO#paper", "SNAP#")
+    opening = [row for row in records.query_pk("PORTFOLIO#paper", "LEDGER#") if row.get("type") == "opening_balance"]
+    started = bool(opening)
+    first = _first_day(snaps, opening)
+    if first is not None:
+        evidence["paperDays"] = (today - first).days
+    levels = [row for row in snaps if "level" in row]
+    if levels:
+        evidence["leverageRulesActiveDays"] = len(levels)
+    rate = _success_rate(records, today)
+    if rate is not None:
+        evidence["jobSuccessRate"] = rate
+    mismatches = _mismatches(records, today)
+    if mismatches is not None:
+        evidence["unexplainedReconcileDifferences"] = mismatches
+    drill_age = _drill_age(records, today)
+    if drill_age is not None:
+        evidence["drillPassed"] = drill_age
+    return evidence, started
+
+
+def _provisional(register: Mapping[str, Any]) -> int:
+    count = 0
+    for value in register.values():
+        if isinstance(value, dict) and value.get("status") == "provisional":
+            count += 1
+        elif isinstance(value, list):
+            count += sum(isinstance(item, dict) and item.get("status") == "provisional" for item in value)
+    return count
+
+
+def _first_day(snaps: list[dict[str, Any]], opening: list[dict[str, Any]]) -> date | None:
+    raw = ""
+    if snaps:
+        raw = str(snaps[0].get("date") or "")
+    elif opening:
+        raw = str(opening[0].get("ts") or "")
+    try:
+        return date.fromisoformat(raw[:10])
+    except ValueError:
+        return None
+
+
+def _success_rate(records: Any, today: date) -> float | None:
+    considered = 0
+    succeeded = 0
+    for job in ("reconcile", "daily_check", "execute_holds", "ingest_daily"):
+        for run in records.query_pk(f"JOB#{job}", "RUN#"):
+            if not _in_window(run, today, 180):
+                continue
+            status = str(run.get("status") or "")
+            if status in {"skipped_disabled", "partial"}:
+                continue
+            considered += 1
+            if status == "succeeded":
+                succeeded += 1
+    if not considered:
+        return None
+    return succeeded / considered
+
+
+def _mismatches(records: Any, today: date) -> int | None:
+    runs = [run for run in records.query_pk("JOB#reconcile", "RUN#") if _in_window(run, today, 90)]
+    if not runs:
+        return None
+    return sum(str(run.get("errorClass") or "") == "failed_mismatch" for run in runs)
+
+
+def _drill_age(records: Any, today: date) -> int | None:
+    runs = records.query_pk("DRILL#paper", "RUN#")
+    if not runs:
+        return None
+    try:
+        stamp = date.fromisoformat(str(runs[-1].get("sk") or "")[4:14])
+    except ValueError:
+        return None
+    return (today - stamp).days
+
+
+def _in_window(run: dict[str, Any], today: date, days: int) -> bool:
+    raw = str(run.get("sk") or "")
+    if not raw.startswith("RUN#"):
+        return False
+    try:
+        stamp = date.fromisoformat(raw[4:14])
+    except ValueError:
+        return False
+    return (today - stamp).days <= days
 
 
 def _row(name: str, status: str, current: Any, required: Any) -> dict[str, Any]:

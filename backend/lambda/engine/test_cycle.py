@@ -325,6 +325,138 @@ class CycleTest(unittest.TestCase):
         execution._move_price(records, "batch-1", {"BBB": 12.0}, REGISTER)
         self.assertEqual(records.query_pk(orders.PK, "ORDER#")[0]["status"], "blocked")
 
+    def test_a_hold_is_not_due_at_ten_utc(self) -> None:
+        records = MemoryRecords()
+        records.put(
+            {
+                "pk": orders.PK,
+                "sk": "HOLD#early",
+                "holdId": "early",
+                "batchId": "batch-1",
+                "status": "pending",
+                "executeAt": "2026-12-04T09:45:00-05:00",
+            }
+        )
+        self.assertEqual(holds.due("2026-12-04T10:00:00Z", records), {})
+        self.assertIn("batch-1", holds.due("2026-12-04T14:45:00Z", records))
+
+    def test_a_closed_summer_market_keeps_the_daylight_offset(self) -> None:
+        records = MemoryRecords()
+        records.put(
+            {
+                "pk": orders.PK,
+                "sk": "HOLD#summer",
+                "holdId": "summer",
+                "status": "pending",
+                "executeAt": "2026-07-02T09:45:00-04:00",
+            }
+        )
+        execution._defer(records, date(2026, 7, 2), set())
+        summer = records.get(orders.PK, "HOLD#summer")
+        assert summer is not None
+        self.assertEqual(summer["executeAt"], "2026-07-03T09:45:00-04:00")
+
+    def test_an_expired_hold_expires_its_order(self) -> None:
+        records = MemoryRecords()
+        written = orders.propose(
+            [{"symbol": "AAA", "side": "sell", "quantity": 1, "reason": "risk_trim"}],
+            {"AAA": "thesis-1"},
+            "hash",
+            "risk_trim",
+            {"AAA": 10.0},
+            records=records,
+            batch_id="batch-1",
+        )
+        orders.transition(written[0]["orderId"], "proposed", "held", records)
+        records.put(
+            {
+                "pk": orders.PK,
+                "sk": "HOLD#old",
+                "holdId": "old",
+                "orderId": written[0]["orderId"],
+                "status": "pending",
+                "executeAt": "2026-12-01T09:45:00-05:00",
+            }
+        )
+        holds.expire_old(date(2026, 12, 10), records, 5)
+        expired = records.get(orders.PK, f"ORDER#{written[0]['orderId']}")
+        assert expired is not None
+        self.assertEqual(expired["status"], "expired")
+
+    def test_a_veto_loses_when_the_order_was_already_sent(self) -> None:
+        records = MemoryRecords()
+        written = orders.propose(
+            [{"symbol": "AAA", "side": "sell", "quantity": 1, "reason": "risk_trim"}],
+            {"AAA": "thesis-1"},
+            "hash",
+            "risk_trim",
+            {"AAA": 10.0},
+            records=records,
+            batch_id="batch-1",
+        )
+        created = holds.create_for_batch("batch-1", records, today=date(2026, 12, 4))
+        orders.transition(written[0]["orderId"], "held", "submitted", records)
+        with self.assertRaises(holds.HoldError) as raised:
+            holds.veto(created[0]["holdId"], "owner", "too late", records, "2026-12-04T15:00:00Z")
+        self.assertEqual(raised.exception.status, 409)
+        pending = records.get(orders.PK, f"HOLD#{created[0]['holdId']}")
+        assert pending is not None
+        self.assertEqual(pending["status"], "pending")
+
+    def test_an_open_broker_order_stays_submitted(self) -> None:
+        records = MemoryRecords()
+        written = orders.propose(
+            [{"symbol": "AAA", "side": "buy", "quantity": 1}],
+            {"AAA": "thesis-1"},
+            "hash",
+            "rebalance",
+            {"AAA": 10.0},
+            records=records,
+            batch_id="batch-1",
+        )
+        orders.transition(written[0]["orderId"], "proposed", "held", records)
+        orders.transition(written[0]["orderId"], "held", "submitted", records)
+        broker = FakeBroker()
+        broker.orders = [{"client_order_id": written[0]["orderId"], "status": "accepted"}]
+        execution.post_trade(broker, records, "2026-12-04T21:30:00Z")
+        stored = records.get(orders.PK, f"ORDER#{written[0]['orderId']}")
+        assert stored is not None
+        self.assertEqual(stored["status"], "submitted")
+
+    def test_a_partial_sell_releases_the_buy(self) -> None:
+        records = MemoryRecords()
+        orders.propose(
+            [
+                {"symbol": "AAA", "side": "sell", "quantity": 1, "reason": "risk_trim"},
+                {"symbol": "BBB", "side": "buy", "quantity": 1, "reason": "rebalance"},
+            ],
+            {"AAA": "thesis-1", "BBB": "thesis-2"},
+            "hash",
+            "rebalance",
+            {"AAA": 10.0, "BBB": 10.0},
+            records=records,
+            batch_id="batch-1",
+        )
+        for order in records.query_pk(orders.PK, "ORDER#"):
+            orders.transition(order["orderId"], "proposed", "held", records)
+            if order["side"] == "sell":
+                orders.transition(order["orderId"], "held", "submitted", records)
+                orders.transition(order["orderId"], "submitted", "partially_filled", records)
+        broker = FakeBroker()
+        done = orders.continue_batch(
+            "batch-1",
+            broker,
+            records=records,
+            register=REGISTER,
+            prices={"AAA": 10.0, "BBB": 10.0},
+            universe={"AAA", "BBB"},
+            sectors={"AAA": "book", "BBB": "book"},
+            target_level=1.0,
+            trading_enabled=True,
+            blockers=lambda _side: [],
+        )
+        self.assertEqual(len(done["submitted"]), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

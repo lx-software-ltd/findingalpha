@@ -214,6 +214,13 @@ class LimitsTest(unittest.TestCase):
         reasons = _check(orders=[{"symbol": "AAA", "side": "buy", "quantity": 1}])
         self.assertIn("missing_thesis:AAA", reasons)
 
+    def test_a_thesis_exit_can_sell_without_a_thesis_id(self) -> None:
+        reasons = _check(
+            positions={"AAA": 2},
+            orders=[{"symbol": "AAA", "side": "sell", "quantity": 1, "reason": "thesis_exit"}],
+        )
+        self.assertNotIn("missing_thesis:AAA", reasons)
+
     def test_buys_are_blocked_when_halted_and_sells_are_not(self) -> None:
         self.assertIn("buys_halted", _check(orders=[_buy()], buys_halted=True))
         sell = _check(

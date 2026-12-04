@@ -97,6 +97,17 @@ class ReconcileTest(unittest.TestCase):
         fills = [item for item in records.query_pk(ledger.PK, "LEDGER#") if item["type"] == "buy"]
         self.assertEqual(len(fills), 2)
 
+    def test_a_dividend_uses_the_shares_held_before_the_ex_date(self) -> None:
+        broker, records = _ready()
+        dividends = [
+            {"symbol": "AAA", "exDate": "2026-12-04", "cashPerShare": "1"},
+            {"symbol": "AAA", "exDate": "2026-12-06", "cashPerShare": "1"},
+        ]
+        reconcile.run(broker, records, REGISTER, {"AAA": "10"}, dates=["2026-12-04", "2026-12-06"], dividends=dividends)
+        booked = [item for item in records.query_pk(ledger.PK, "LEDGER#") if item["type"] == "dividend"]
+        by_day = {item["ts"]: item["quantity"] for item in booked}
+        self.assertEqual(by_day, {"2026-12-06": "2"})
+
 
 if __name__ == "__main__":
     unittest.main()

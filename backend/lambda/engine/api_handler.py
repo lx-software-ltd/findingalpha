@@ -239,6 +239,9 @@ def _run_params(name: str, event: dict[str, Any]) -> str | tuple[dict[str, Any],
         if set(body) == {"stop"} and body.get("stop") is True:
             return {"stop": True}, None
         return "only confirmDeletion true or stop true is allowed"
+    gated = _gated_params(name, body)
+    if gated is not None:
+        return gated
     if not body:
         if name != "backtest":
             return {}, None
@@ -260,6 +263,13 @@ def _run_params(name: str, event: dict[str, Any]) -> str | tuple[dict[str, Any],
     if size is None:
         return _size_message(register)
     return {"portfolioSize": size}, size
+
+
+def _gated_params(name: str, body: dict[str, Any]) -> str | tuple[dict[str, Any], None] | None:
+    """Params for a confirm-gated job. ``None`` when the job is not one of them."""
+    import trading_jobs
+
+    return trading_jobs.accepted_params(name, body)
 
 
 def _size_message(register: dict[str, Any] | None = None) -> str:

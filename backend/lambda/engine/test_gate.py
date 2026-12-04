@@ -70,6 +70,11 @@ class GateTest(unittest.TestCase):
         self.assertEqual(_rate(["2026-12-04"], {}), 0.0)
         self.assertEqual(_rate(["2026-12-04", "2026-12-05"], {"2026-12-04": "succeeded", "2026-12-05": "partial"}), 1.0)
 
+    def test_a_non_numeric_value_is_not_measurable(self) -> None:
+        rows = gate.evaluate("2026-12-04", {"paperDays": "nope"})
+        found = next(item for item in rows if item["id"] == "paperDays")
+        self.assertEqual(found["status"], "not_measurable")
+
     def test_the_phase_is_never_live(self) -> None:
         results = gate.evaluate("2026-12-04", {})
         self.assertEqual(gate.phase(results, paper_started=False), "build")

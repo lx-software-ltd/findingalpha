@@ -15,8 +15,11 @@ class TradingJobsTest(unittest.TestCase):
         self.assertEqual(skipped["status"], "skipped_disabled")
         self.assertEqual(broker.submitted, [])
         sent = trading_jobs.place_smoke(broker, trading_enabled=True)
+        again = trading_jobs.place_smoke(broker, trading_enabled=True, side="sell")
         self.assertEqual(sent["symbol"], "SPY")
         self.assertEqual(broker.submitted[0]["qty"], "1")
+        self.assertNotEqual(broker.submitted[0]["client_order_id"], broker.submitted[1]["client_order_id"])
+        self.assertEqual(again["side"], "sell")
 
     def test_the_job_refuses_without_confirm(self) -> None:
         result = trading_jobs.broker_smoke({}, None)

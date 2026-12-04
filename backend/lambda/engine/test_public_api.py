@@ -246,7 +246,8 @@ class PublicApiTest(unittest.TestCase):
     def test_a_key_can_start_every_marked_job(self) -> None:
         sent: list[str] = []
 
-        def invoke(name: str, _sub: str) -> None:
+        def invoke(name: str, _sub: str, params: dict[str, Any] | None = None) -> None:
+            del params
             sent.append(name)
 
         with patch.object(api_handler, "_invoke_engine", invoke), patch("audit.write") as audit:
@@ -256,7 +257,7 @@ class PublicApiTest(unittest.TestCase):
             daily = http_call(_event("POST", "/v1/partner/jobs/ingest_daily/run", key=_key()), None)
             facts = http_call(_event("POST", "/v1/partner/jobs/backfill_fundamentals/run", key=_key()), None)
             screen = http_call(_event("POST", "/v1/partner/jobs/screen/run", key=_key()), None)
-            drill = http_call(_event("POST", "/v1/partner/jobs/breaker_drill/run", key=_key()), None)
+            drill = http_call(_event("POST", "/v1/partner/jobs/breaker_drill/run", {"confirm": True}, key=_key()), None)
         self.assertEqual(prices["statusCode"], 202)
         self.assertEqual(weekly["statusCode"], 202)
         self.assertEqual(panel["statusCode"], 202)

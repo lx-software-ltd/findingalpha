@@ -28,12 +28,15 @@ def run(
     ledger.book_fills(activities, records)
     debits = settlement_debits or {}
     for date in dates:
-        ledger.book_dividends(date, _quantities(records), dividends or [], register, records)
+        ledger.book_dividends(
+            date, ledger.positions_before(records, date), _dividends_on(dividends, date, dates), register, records
+        )
         ledger.book_interest(date, debits.get(date, 0), register, records)
     differences = _differences(broker, records, prices)
     body = {
         "equity": str(ledger.equity(prices, records)),
         "cashReal": str(ledger.cash_real(records)),
+        "gross": str(_gross(records, prices)),
         "level": level,
         "benchmarks": benchmarks or {},
     }
@@ -59,15 +62,26 @@ def _differences(broker: Any, records: Any, prices: dict[str, Any]) -> list[str]
     return found
 
 
-def _quantities(records: Any) -> dict[str, Decimal]:
-    return ledger.positions(records)
+def _dividends_on(dividends: list[dict[str, Any]] | None, day: str, dates: list[str]) -> list[dict[str, Any]]:
+    rows = dividends or []
+    dated = [row for row in rows if str(row.get("exDate") or "")[:10] == day]
+    if any(row.get("exDate") for row in rows):
+        return dated
+    return rows if dates and day == dates[-1] else []
 
 
 def _since(records: Any) -> str:
-    snaps = records.query_pk(ledger.PK, "SNAP#")
-    if not snaps:
-        return "1970-01-01T00:00:00Z"
-    return str(snaps[-1].get("date") or "")
+    return ledger.activity_since(records)
+
+
+def _gross(records: Any, prices: dict[str, Any]) -> Decimal:
+    equity = ledger.equity(prices, records)
+    if equity <= 0:
+        return Decimal("0")
+    gross = Decimal("0")
+    for symbol, quantity in ledger.positions(records).items():
+        gross += abs(quantity) * Decimal(str(prices.get(symbol) or "0"))
+    return gross / equity
 
 
 def _trip(differences: list[str], records: Any, now: str) -> None:

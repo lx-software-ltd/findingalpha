@@ -111,6 +111,53 @@ def note_job_result(job: str, records: Any, now: str) -> None:
         trip("job_failures", f"{job} failed three times", {"job": job}, records, now)
 
 
+def observed(records: Any) -> dict[str, Any]:
+    """Facts the reset table reads from the newest stored rows."""
+    return {
+        "reconcile_clean": _latest(records, "reconcile") == "succeeded",
+        "ingest_complete": _latest(records, "ingest_daily") in {"succeeded", "done"},
+        "reasons_read": _reasons_visible(records),
+        "exposure_within_level": _exposure_ok(records),
+        "job_succeeded": _watched_clear(records),
+    }
+
+
+def _latest(records: Any, job: str) -> str:
+    runs = records.query_pk(f"JOB#{job}", "RUN#")
+    if not runs:
+        return ""
+    return str(runs[-1].get("status") or "")
+
+
+def _reasons_visible(records: Any) -> bool:
+    row = _get(records, "order_rejects") or {}
+    return bool(row.get("tripped")) and bool(str(row.get("reason") or "").strip())
+
+
+def _watched_clear(records: Any) -> bool:
+    row = _get(records, "job_failures") or {}
+    raw_details = row.get("details")
+    details = raw_details if isinstance(raw_details, dict) else {}
+    job = str(details.get("job") or "")
+    names = (job,) if job else tuple(_WATCHED_JOBS)
+    return all(_latest(records, name) == "succeeded" for name in names)
+
+
+def _exposure_ok(records: Any) -> bool:
+    snaps = records.query_pk("PORTFOLIO#paper", "SNAP#")
+    if not snaps:
+        return False
+    last = snaps[-1]
+    if "gross" not in last and "exposure" not in last:
+        return False
+    try:
+        gross = float(last.get("gross", last.get("exposure")))
+        level = float(last.get("level") or 1)
+    except (TypeError, ValueError):
+        return False
+    return gross <= level + 0.10
+
+
 def _known(name: str) -> None:
     if name not in SCOPES:
         raise BreakerError(name)

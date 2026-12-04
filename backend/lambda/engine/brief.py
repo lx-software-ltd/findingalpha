@@ -55,4 +55,12 @@ def render_html(brief: dict[str, Any]) -> str:
 
 def store_brief(brief: dict[str, Any], records: Any) -> None:
     kind = "REBALANCE" if brief["kind"] == "rebalance" else "DAILY"
-    records.put({"pk": f"BRIEF#{brief['date']}", "sk": kind, **brief})
+    records.put(
+        {
+            "pk": f"BRIEF#{brief['date']}",
+            "sk": kind,
+            "gsi1pk": "BRIEFS",
+            "gsi1sk": f"{brief['date']}#{kind}",
+            **brief,
+        }
+    )

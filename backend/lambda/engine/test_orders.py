@@ -126,6 +126,35 @@ class OrdersTest(unittest.TestCase):
         self.assertEqual(row["status"], "rejected")
         self.assertIn("venue", row["brokerReason"])
 
+    def test_an_exit_without_a_thesis_is_submitted(self) -> None:
+        records = MemoryRecords()
+        orders.propose(
+            [{"symbol": "AAA", "side": "sell", "quantity": 1, "reason": "thesis_exit"}],
+            {},
+            "hash",
+            "thesis_exit",
+            {"AAA": 10.0},
+            records=records,
+            batch_id="batch-1",
+        )
+        order_id = records.query_pk(orders.PK, "ORDER#")[0]["orderId"]
+        orders.transition(order_id, "proposed", "held", records)
+        broker = FakeBroker()
+        broker.position_rows = [{"symbol": "AAA", "qty": "1", "side": "long"}]
+        result = orders.submit_batch(
+            "batch-1",
+            broker,
+            records=records,
+            register=REGISTER,
+            prices={"AAA": 10.0},
+            universe={"AAA"},
+            sectors={"AAA": "tech"},
+            target_level=1.0,
+            trading_enabled=True,
+            blockers=lambda _side: [],
+        )
+        self.assertEqual(result["submitted"], [order_id])
+
 
 if __name__ == "__main__":
     unittest.main()

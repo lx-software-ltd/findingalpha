@@ -48,7 +48,9 @@ def check_batch(
             sold.add(symbol)
         else:
             has_buy = True
-        if not isinstance(order.get("thesisId"), str) or not str(order.get("thesisId")).strip():
+        thesis = order.get("thesisId")
+        exiting = side == "sell" and order.get("reason") == "thesis_exit"
+        if not exiting and (not isinstance(thesis, str) or not thesis.strip()):
             _add(violations, f"missing_thesis:{symbol}")
         price = _price(prices, symbol)
         if price is None:

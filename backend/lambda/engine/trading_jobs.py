@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import uuid
 from typing import Any
 
 from broker import BrokerError
@@ -13,7 +14,9 @@ def place_smoke(broker: Any, *, trading_enabled: bool, side: str = "buy") -> dic
         return {"ok": True, "status": "skipped_disabled"}
     if side not in {"buy", "sell"}:
         raise BrokerError("side")
-    broker.submit_order({"symbol": "SPY", "qty": 1, "side": side, "client_order_id": f"smoke-{side}"})
+    broker.submit_order(
+        {"symbol": "SPY", "qty": 1, "side": side, "client_order_id": f"smoke-{side}-{uuid.uuid4().hex}"}
+    )
     return {"ok": True, "status": "succeeded", "symbol": "SPY", "side": side}
 
 
@@ -65,6 +68,31 @@ def broker_setup(event: dict[str, Any], _run: Any, _context: Any = None) -> dict
     return {"ok": True, "status": "succeeded"}
 
 
+_CONFIRM = frozenset({"broker_setup", "broker_smoke", "breaker_drill"})
+
+
+def accepted_params(name: str, body: dict[str, Any]) -> str | tuple[dict[str, Any], None] | None:
+    """Params for a confirm-gated job, a refusal, or ``None`` when this job is not gated."""
+    if name in _CONFIRM:
+        if body.get("confirm") is not True:
+            return "confirm true is required"
+        allowed = {"confirm", "side"} if name == "broker_smoke" else {"confirm"}
+        if set(body) - allowed:
+            return "only confirm is allowed"
+        if name == "broker_smoke" and "side" in body and body.get("side") not in {"buy", "sell"}:
+            return "side must be buy or sell"
+        params: dict[str, Any] = {"confirm": True}
+        if body.get("side") in {"buy", "sell"}:
+            params["side"] = body["side"]
+        return params, None
+    if name == "record_drill":
+        memo = body.get("memo")
+        if isinstance(memo, str) and memo.startswith("docs/research/drill-") and set(body) == {"memo"}:
+            return {"memo": memo}, None
+        return "memo path required"
+    return None
+
+
 def portfolio_propose(_event: dict[str, Any], _run: Any, _context: Any = None) -> dict[str, Any]:
     """The rebalance chain calls this once theses exist. An empty book proposes nothing."""
     return {"ok": False, "status": "missing_inputs", "error": "no active theses were passed"}
@@ -76,19 +104,58 @@ def leverage_overlay(_event: dict[str, Any], _run: Any, _context: Any = None) ->
 
 
 def reconcile(_event: dict[str, Any], _run: Any, _context: Any = None) -> dict[str, Any]:
-    return {"ok": False, "status": "missing_inputs", "error": "reconcile inputs are not on this event"}
+    import cycle_load
+    import reconcile as reconcile_mod
+
+    spec = cycle_load.reconcile_call()
+    if "broker" not in spec:
+        return spec
+    return reconcile_mod.run(
+        spec["broker"],
+        spec["records"],
+        spec["register"],
+        spec["prices"],
+        dates=spec["dates"],
+        dividends=spec["dividends"],
+    )
 
 
 def daily_check(_event: dict[str, Any], _run: Any, _context: Any = None) -> dict[str, Any]:
-    return {"ok": False, "status": "missing_inputs", "error": "daily check inputs are not on this event"}
+    import cycle_load
+    import daily_check as daily_mod
+    import holds
+
+    spec = cycle_load.daily_call()
+    if "records" not in spec:
+        return spec
+    day = str(spec["date"])
+    today = spec["today"]
+    records = spec["records"]
+    kwargs = {key: value for key, value in spec.items() if key not in {"date", "today"}}
+    result = daily_mod.run(day, **kwargs)
+    if result.get("intents"):
+        holds.create_for_batch(f"daily-{day}", records, today=today)
+    return result
 
 
 def execute_holds(_event: dict[str, Any], _run: Any, _context: Any = None) -> dict[str, Any]:
-    return {"ok": False, "status": "missing_inputs", "error": "execution inputs are not on this event"}
+    import cycle_load
+    import execution
+
+    spec = cycle_load.execution_call()
+    if "broker" not in spec:
+        return spec
+    return execution.execute_holds(**spec)
 
 
 def post_trade(_event: dict[str, Any], _run: Any, _context: Any = None) -> dict[str, Any]:
-    return {"ok": False, "status": "missing_inputs", "error": "post trade inputs are not on this event"}
+    import cycle_load
+    import execution
+
+    spec = cycle_load.post_trade_call()
+    if "broker" not in spec:
+        return spec
+    return execution.post_trade(spec["broker"], spec["records"], spec["now"])
 
 
 def brief_compile(_event: dict[str, Any], _run: Any, _context: Any = None) -> dict[str, Any]:

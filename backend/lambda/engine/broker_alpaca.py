@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from typing import Any, Callable
+from urllib.parse import quote
 
 import config
 from broker import BrokerError
 from http_client import HttpStatusError
 
 PAPER_HOST = "https://paper-api.alpaca.markets"
+_PAGE_CAP = 50
 # Secrets Manager name, not a password.
 _SECRET_ID = "findingalpha/alpaca-paper"  # nosec B105
 _DUPLICATE = frozenset({409, 422})
@@ -62,7 +64,7 @@ class AlpacaBroker:
         quantity = order["qty"]
         if isinstance(quantity, bool) or not isinstance(quantity, int) or quantity <= 0:
             raise BrokerError("whole shares only")
-        asset = self._send(self._get, f"/v2/assets/{symbol}")
+        asset = self._send(self._get, "/v2/assets/" + quote(symbol, safe=""))
         if not isinstance(asset, dict) or asset.get("class") != "us_equity":
             raise BrokerError("not a us equity")
         body = {
@@ -81,15 +83,29 @@ class AlpacaBroker:
             return self.order_by_client_id(body["client_order_id"])
 
     def order_by_client_id(self, order_id: str) -> dict[str, Any]:
-        return self._send(self._get, f"/v2/orders:by_client_order_id?client_order_id={order_id}")
+        path = "/v2/orders:by_client_order_id?" + _query({"client_order_id": order_id})
+        return self._send(self._get, path)
 
     def orders_since(self, iso: str) -> list[dict[str, Any]]:
-        rows = self._send(self._get, f"/v2/orders?status=all&after={iso}&limit=500")
-        return rows if isinstance(rows, list) else []
+        return self._pages("/v2/orders", {"status": "all", "after": iso, "limit": "500", "direction": "asc"}, 500)
 
     def activities_since(self, iso: str) -> list[dict[str, Any]]:
-        rows = self._send(self._get, f"/v2/account/activities?after={iso}")
-        return rows if isinstance(rows, list) else []
+        return self._pages("/v2/account/activities", {"after": iso, "page_size": "100"}, 100)
+
+    def _pages(self, path: str, params: dict[str, str], page_size: int) -> list[dict[str, Any]]:
+        rows: list[dict[str, Any]] = []
+        seen: set[str] = set()
+        token = ""
+        for _ in range(_PAGE_CAP):
+            query = dict(params)
+            if token:
+                query["page_token"] = token
+            batch, token = _pages_of(self._send(self._get, path + "?" + _query(query)), page_size)
+            rows.extend(batch)
+            if not token or token in seen:
+                return rows
+            seen.add(token)
+        raise BrokerError("page limit")
 
     def configure(self) -> dict[str, Any]:
         body: dict[str, Any] = {"no_shorting": True}
@@ -105,6 +121,24 @@ class AlpacaBroker:
         if body is None:
             return call(url, headers=self._headers())
         return call(url, body, headers=self._headers())
+
+
+def _query(params: dict[str, str]) -> str:
+    return "&".join(f"{key}={quote(value, safe='')}" for key, value in params.items() if value)
+
+
+def _pages_of(payload: Any, page_size: int) -> tuple[list[dict[str, Any]], str]:
+    if isinstance(payload, dict):
+        raw = payload.get("activities", payload.get("orders", []))
+        rows = [row for row in raw if isinstance(row, dict)] if isinstance(raw, list) else []
+        return rows, str(payload.get("next_page_token") or "")
+    if isinstance(payload, list):
+        rows = [row for row in payload if isinstance(row, dict)]
+        token = ""
+        if len(rows) >= page_size and rows[-1].get("id"):
+            token = str(rows[-1]["id"])
+        return rows, token
+    return [], ""
 
 
 def _host() -> str:

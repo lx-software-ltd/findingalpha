@@ -52,7 +52,8 @@ def _tick(_event: dict[str, Any], _run: job_runs.JobRun, _context: Any = None) -
     if failed:
         detail = ", ".join(f"{item['job']} {item['error']}" for item in failed)
         return {"ok": False, "status": "failed", "error": detail}
-    return {"ok": True}
+    continued = _continue_buys()
+    return {"ok": True, "buys": continued}
 
 
 def _daily(event: dict[str, Any], _run: job_runs.JobRun, context: Any = None) -> dict[str, Any]:
@@ -220,6 +221,25 @@ def _resume_committee(event: dict[str, Any], _run: job_runs.JobRun, context: Any
 
 def _run_id(run: job_runs.JobRun) -> str:
     return run.start.replace(":", "-")
+
+
+def _continue_buys() -> dict[str, Any]:
+    """Submit buys whose sells have filled. A broker error does not fail the tick."""
+    import kill_switch
+
+    if not kill_switch.is_enabled("tradingEnabled"):
+        return {"status": "skipped_disabled"}
+    try:
+        import cycle_load
+        import execution
+
+        spec = cycle_load.continue_call()
+        if "broker" not in spec:
+            return spec
+        return execution.continue_open(**spec)
+    except Exception as exc:
+        _log_event("warning", tag="continue_buys", error=type(exc).__name__)
+        return {"status": "failed", "error": type(exc).__name__}
 
 
 def _trading(name: str) -> Handler:

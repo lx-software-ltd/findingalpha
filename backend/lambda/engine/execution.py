@@ -4,9 +4,14 @@ from __future__ import annotations
 
 from datetime import date
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import holds
 import orders
+import timeutil
+
+_NEW_YORK = ZoneInfo("America/New_York")
+_FINAL = frozenset({"filled", "partially_filled", "canceled", "rejected", "expired"})
 
 
 def execute_holds(
@@ -61,21 +66,23 @@ def execute_holds(
 
 
 def post_trade(broker: Any, records: Any, now: str) -> dict[str, Any]:
-    """Book fills and count rejections. An unfilled order is not retried."""
+    """Book fills and count rejections. An order the broker still has open stays submitted."""
     import ledger
 
-    activities = broker.activities_since("1970-01-01T00:00:00Z")
+    activities = broker.activities_since(ledger.activity_since(records))
     ledger.book_fills(activities, records)
     rejected = 0
     for order in records.query_pk(orders.PK, "ORDER#"):
         if order.get("status") != "submitted":
             continue
-        match = broker.order_by_client_id(order["orderId"])
-        status = str((match or {}).get("status") or "canceled")
-        mapped = status if status in {"filled", "partially_filled", "canceled", "rejected", "expired"} else "canceled"
-        if mapped == "rejected":
+        match = broker.order_by_client_id(order["orderId"]) or {}
+        status = str(match.get("status") or "")
+        if status not in _FINAL:
+            continue
+        if status == "rejected":
             rejected += 1
-        orders.transition(order["orderId"], "submitted", mapped, records)
+        orders.transition(order["orderId"], "submitted", status, records)
+        _settle_hold(records, order["orderId"], status)
     if rejected >= 3:
         import breakers
 
@@ -83,11 +90,66 @@ def post_trade(broker: Any, records: Any, now: str) -> dict[str, Any]:
     return {"ok": True, "status": "succeeded", "rejected": rejected}
 
 
+def _past_cutoff(now: str) -> bool:
+    try:
+        moment = timeutil.parse_iso_strict(now).astimezone(_NEW_YORK)
+    except ValueError:
+        return True
+    return (moment.hour, moment.minute) >= (15, 30)
+
+
+def _settle_hold(records: Any, order_id: str, status: str) -> None:
+    settled = "executed" if status in {"filled", "partially_filled"} else "not_filled"
+    for hold in holds._holds(records):
+        if hold.get("orderId") != order_id or hold.get("status") not in {"pending", "executing"}:
+            continue
+        hold["status"] = settled
+        records.put(hold)
+
+
+def continue_open(
+    *,
+    broker: Any,
+    records: Any,
+    register: dict[str, Any],
+    prices: dict[str, float],
+    now: str,
+    trading_enabled: bool,
+    target_level: float = 1.0,
+    blockers: Any = None,
+) -> dict[str, Any]:
+    """Submit buys whose sells are final. Nothing new goes out after 15:30 New York."""
+    if _past_cutoff(now) or not broker.clock().get("is_open") or not trading_enabled:
+        return {"ok": True, "status": "deferred", "submitted": []}
+    submitted: list[str] = []
+    seen: set[str] = set()
+    for order in records.query_pk(orders.PK, "ORDER#"):
+        batch_id = str(order.get("batchId") or "")
+        if not batch_id or batch_id in seen or order.get("side") != "buy" or order.get("status") != "held":
+            continue
+        seen.add(batch_id)
+        result = orders.continue_batch(
+            batch_id,
+            broker,
+            records=records,
+            register=register,
+            prices=prices,
+            universe=set(prices),
+            sectors={symbol: "book" for symbol in prices},
+            target_level=target_level,
+            trading_enabled=True,
+            blockers=blockers,
+        )
+        submitted.extend(result.get("submitted") or [])
+    return {"ok": True, "status": "succeeded", "submitted": submitted}
+
+
 def _defer(records: Any, today: date, holidays: set[date]) -> None:
     session = holds.next_session(today, holidays)
+    execute_at = holds.session_execute_at(session)
     for item in holds._holds(records):
         if item.get("status") == "pending":
-            item["executeAt"] = f"{session.isoformat()}T09:45:00-05:00"
+            item["executeAt"] = execute_at
             records.put(item)
 
 
