@@ -65,6 +65,7 @@ dashboard's Roadmap page shows those ids, so do not renumber them.
 | [`2026-12-01-committee-trend-facts.md`](2026-12-01-committee-trend-facts.md) | Precompute the year-on-year change, cache the day's reads, replay DXC and CF at full size |
 | [`2026-12-01-committee-decline-buy.md`](2026-12-01-committee-decline-buy.md) | Refuse a buy when both year-on-year figures are negative |
 | [`2026-12-01-boto3-pin.md`](2026-12-01-boto3-pin.md) | Accept the engine boto3 and botocore 1.44.9 pin |
+| [`2026-12-04-ses-send.md`](2026-12-04-ses-send.md) | Let EngineFn send the brief from one address when a domain is set |
 
 ## Status values
 
