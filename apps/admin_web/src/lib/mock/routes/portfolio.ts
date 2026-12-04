@@ -1,4 +1,4 @@
-import { json, mockHolds } from "./context";
+import { json, mockHolds, rememberMockHolds } from "./context";
 import type { MockCtx } from "./types";
 
 export function handlePortfolio(ctx: MockCtx): Response | null {
@@ -8,6 +8,7 @@ export function handlePortfolio(ctx: MockCtx): Response | null {
     const row = mockHolds.find((item) => item.holdId === holdId && item.status === "pending");
     if (!row) return json(409, { error: "hold is not pending" });
     row.status = "vetoed";
+    rememberMockHolds();
     return json(200, { hold: row });
   }
   if (ctx.method !== "GET") return null;

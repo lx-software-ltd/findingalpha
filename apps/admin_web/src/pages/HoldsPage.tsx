@@ -36,6 +36,21 @@ export function HoldsPage() {
   );
 }
 
+function formatHongKong(value: string): string {
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return value;
+  const formatted = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Hong_Kong",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(parsed);
+  return `${formatted} HKT`;
+}
+
 function HoldLine({
   row,
   pending,
@@ -52,7 +67,7 @@ function HoldLine({
       <td>{row.side}</td>
       <td>{row.quantity ?? ""}</td>
       <td>{row.status}</td>
-      <td>{row.executeAt}</td>
+      <td>{formatHongKong(row.executeAt)}</td>
       <td>
         {row.status === "pending" ? (
           <form
