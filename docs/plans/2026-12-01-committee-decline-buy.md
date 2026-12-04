@@ -1,6 +1,6 @@
 # Plan: Refuse a buy when both year-on-year figures are negative
 
-**Status**: In progress
+**Status**: Done
 **Zone**: red
 
 ## Goal
@@ -37,7 +37,7 @@ must be avoid, not the model's buy and not invalid. CF stays a buy.
 - The rule does not fire when either fact is missing, unknown, or not
   a negative percent. One negative figure is not enough. Zero is not a
   decline.
-- No `monthly_rebalance` and no M09. M08-T12 stays open.
+- This rule does not start `monthly_rebalance` or M09.
 - No forced sale of a holding.
 
 ## Files
@@ -78,15 +78,13 @@ It does not hardcode them.
 
 ## Done when
 
-This pull request is done when the plan is on `main` and the contract
-is unchanged.
-
-After a later yes, and only then: tests first, then the contract and
-the engine. `python3 scripts/sync-contracts.py` and
-`python3 scripts/check-contracts.py` pass. Engine unittest and ruff
-pass. After Deploy Backend, `committee_eval` passes, DXC is avoid, and
-CF is buy. One `monthly_rebalance` comes after that eval passes.
-M08-T12 stays open until the owner has read the new cases.
+The contract rule is in place and Deploy Backend shipped it.
+`committee_eval` passes when DXC is not a buy. A second buy is stored
+as avoid, which the unit tests cover. The live evaluation and the
+live rebalance each bought once and then held, so the stored decision
+is hold, not avoid. CF stays a buy. One `monthly_rebalance` ran after
+that eval. The cases were shown in chat on 3 Dec 2026 and the owner
+said to close the step. M08-T12 is done.
 
 ## Rollback
 

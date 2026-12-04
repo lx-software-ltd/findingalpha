@@ -206,7 +206,7 @@ class CommitteeRunTests(unittest.TestCase):
 
     def _run(self, chat, **kwargs):
         return committee.run(
-            "run-1",
+            kwargs.get("run_id", "run-1"),
             _Clock(),
             symbols=kwargs.get("symbols", ["AAA"]),
             held=kwargs.get("held", []),
@@ -629,6 +629,97 @@ class CommitteeRunTests(unittest.TestCase):
         kept = self.memory.get("THESIS#CCC", "V#old")
         assert kept is not None
         self.assertEqual(kept["gsi1pk"], "THESIS_ACTIVE")
+
+    def test_a_finished_rebalance_closes_the_parent_job_row(self) -> None:
+        start = "2026-12-02T15:06:05.577Z"
+        self.memory.put(
+            {
+                "pk": "JOB#monthly_rebalance",
+                "sk": f"RUN#{start}",
+                "job": "monthly_rebalance",
+                "status": "partial",
+                "errorMessage": "1 of 2, continues on the next tick",
+            }
+        )
+
+        def chat(_messages, role, _model):
+            return {"analyst": _analyst, "bear": _bear, "chair": _chair}[role]()
+
+        result = self._run(chat, symbols=["AAA"], rebalance=True, run_id="2026-12-02T15-06-05.577Z")
+        self.assertEqual(result["status"], "succeeded")
+        row = self.memory.get("JOB#monthly_rebalance", f"RUN#{start}")
+        assert row is not None
+        self.assertEqual(row["status"], "succeeded")
+        self.assertIn("buy 1", row["errorMessage"])
+        self.assertNotIn("continues", row["errorMessage"])
+
+    def test_a_rate_limit_stops_the_chunk_without_a_transport_failure(self) -> None:
+        seen = {"n": 0}
+
+        def chat(messages, role, _model):
+            if role == "analyst" and "BBB" in messages[-1]["content"]:
+                seen["n"] += 1
+                raise openrouter_client.OpenRouterError("limited", status=429)
+            return {"analyst": _analyst, "bear": _bear, "chair": _chair}[role]()
+
+        with patch("time.sleep") as slept:
+            result = self._run(chat, symbols=["AAA", "BBB"], write_thesis=False)
+        self.assertEqual(result["status"], "running")
+        self.assertEqual(seen["n"], 2)
+        self.assertEqual(slept.call_count, 1)
+        case = self.memory.get("COMMITTEE#run-1", "CASE#BBB")
+        self.assertTrue(case is None or case.get("error") != "transport")
+        done = self.memory.get("COMMITTEE#run-1", "CASE#AAA")
+        assert done is not None
+        self.assertEqual((done.get("analyst") or {}).get("verdict"), "advance")
+
+    def test_a_rate_limit_that_clears_is_not_a_failure(self) -> None:
+        seen = {"n": 0}
+
+        def chat(messages, role, _model):
+            if role == "analyst" and seen["n"] == 0:
+                seen["n"] += 1
+                raise openrouter_client.OpenRouterError("limited", status=429)
+            return {"analyst": _analyst, "bear": _bear, "chair": _chair}[role]()
+
+        with patch("time.sleep") as slept:
+            result = self._run(chat, symbols=["AAA"], write_thesis=False)
+        self.assertEqual(result["status"], "succeeded")
+        self.assertEqual(result["counts"]["failed"], 0)
+        self.assertEqual(result["counts"]["buy"], 1)
+        self.assertEqual(slept.call_count, 1)
+
+    def test_a_rate_limit_with_no_time_to_wait_does_not_sleep(self) -> None:
+        seen = {"n": 0}
+
+        def chat(messages, role, _model):
+            if role == "analyst":
+                seen["n"] += 1
+                raise openrouter_client.OpenRouterError("limited", status=429)
+            return {"analyst": _analyst, "bear": _bear, "chair": _chair}[role]()
+
+        class _Short:
+            def get_remaining_time_in_millis(self) -> int:
+                return committee_runtime.CALL_NEED_MS + 1000
+
+        with patch("time.sleep") as slept:
+            result = committee.run(
+                "run-1",
+                _Short(),
+                symbols=["AAA"],
+                held=[],
+                write_thesis=False,
+                chat=chat,
+                budget=_Cap(20),
+                enabled=lambda: True,
+                sheet_for=lambda symbol: {**SHEET, "symbol": symbol},
+                pack=PACK,
+                models={"analyst": "analyst-model", "chair": "chair-model"},
+            )
+        self.assertEqual(result["status"], "running")
+        self.assertEqual(seen["n"], 1)
+        self.assertEqual(slept.call_count, 0)
+        self.assertIsNone(self.memory.get("COMMITTEE#run-1", "CASE#AAA"))
 
 
 class CommitteeRuntimeTests(unittest.TestCase):

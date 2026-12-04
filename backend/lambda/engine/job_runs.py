@@ -108,6 +108,31 @@ def apply_result(run: JobRun, result: object) -> None:
             run.error_message = status or "failed"
 
 
+def count_message(counts: dict[str, Any]) -> str:
+    """A short tally for a finished committee run."""
+    parts = [f"{key} {counts[key]}" for key in ("buy", "hold", "avoid", "invalid", "failed") if key in counts]
+    return ", ".join(parts)
+
+
+def settle_monthly_rebalance(run_id: str, status: str, counts: dict[str, Any]) -> None:
+    """Close the parent row once a later chunk finishes the rebalance."""
+    if "T" not in run_id:
+        return
+    day, clock = run_id.split("T", 1)
+    start = f"{day}T{clock.replace('-', ':')}"
+    import store
+
+    item = store.get("JOB#monthly_rebalance", f"RUN#{start}")
+    if not isinstance(item, dict):
+        return
+    item["status"] = "succeeded" if status == "succeeded" else "failed"
+    item["finishedAt"] = timeutil.now_iso()
+    item["errorMessage"] = count_message(counts)[:300]
+    if item["status"] == "failed":
+        item["errorClass"] = status or "failed"
+    store.put(item)
+
+
 def _partial_message(result: dict[str, Any]) -> str:
     cursor = _count(result.get("cursor"))
     total = _count(result.get("total"))

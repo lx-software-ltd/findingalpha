@@ -527,12 +527,35 @@
       "title": "Investment committee",
       "plan": "docs/plans/08-investment-committee.md",
       "zone": "yellow",
-      "status": "in_progress",
+      "status": "done",
       "dependsOn": [
         "M06",
         "M07"
       ],
-      "pullRequests": [],
+      "pullRequests": [
+        "https://github.com/lx-software-ltd/findingalpha/pull/134",
+        "https://github.com/lx-software-ltd/findingalpha/pull/138",
+        "https://github.com/lx-software-ltd/findingalpha/pull/139",
+        "https://github.com/lx-software-ltd/findingalpha/pull/140",
+        "https://github.com/lx-software-ltd/findingalpha/pull/141",
+        "https://github.com/lx-software-ltd/findingalpha/pull/142",
+        "https://github.com/lx-software-ltd/findingalpha/pull/143",
+        "https://github.com/lx-software-ltd/findingalpha/pull/144",
+        "https://github.com/lx-software-ltd/findingalpha/pull/145",
+        "https://github.com/lx-software-ltd/findingalpha/pull/146",
+        "https://github.com/lx-software-ltd/findingalpha/pull/147",
+        "https://github.com/lx-software-ltd/findingalpha/pull/148",
+        "https://github.com/lx-software-ltd/findingalpha/pull/149",
+        "https://github.com/lx-software-ltd/findingalpha/pull/150",
+        "https://github.com/lx-software-ltd/findingalpha/pull/151",
+        "https://github.com/lx-software-ltd/findingalpha/pull/152",
+        "https://github.com/lx-software-ltd/findingalpha/pull/153",
+        "https://github.com/lx-software-ltd/findingalpha/pull/154",
+        "https://github.com/lx-software-ltd/findingalpha/pull/155",
+        "https://github.com/lx-software-ltd/findingalpha/pull/156",
+        "https://github.com/lx-software-ltd/findingalpha/pull/161",
+        "https://github.com/lx-software-ltd/findingalpha/pull/168"
+      ],
       "steps": [
         {
           "id": "M08-T01",
@@ -592,7 +615,7 @@
         {
           "id": "M08-T12",
           "title": "First real run",
-          "status": "todo"
+          "status": "done"
         }
       ]
     },

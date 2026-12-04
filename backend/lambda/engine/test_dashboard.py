@@ -165,6 +165,40 @@ class DashboardTest(unittest.TestCase):
         self.assertEqual(len(runs), 1)
         os.environ.pop("INGEST_ENABLED", None)
 
+    def test_a_finished_committee_closes_a_partial_rebalance_on_read(self) -> None:
+        start = "2026-12-02T15:06:05.577Z"
+        self.store.put(
+            {
+                "pk": "JOB#monthly_rebalance",
+                "sk": f"RUN#{start}",
+                "gsi1pk": "JOBRUNS",
+                "gsi1sk": start,
+                "job": "monthly_rebalance",
+                "status": "partial",
+                "errorMessage": "27 of 60, continues on the next tick",
+            }
+        )
+        self.store.put(
+            {
+                "pk": "COMMITTEE#2026-12-02T15-06-05.577Z",
+                "sk": "META",
+                "status": "succeeded",
+                "finishedAt": "2026-12-02T15:57:42.290Z",
+                "counts": {"buy": 24, "hold": 2, "avoid": 0, "invalid": 0, "failed": 15},
+            }
+        )
+        body = json.loads(http_call(_event("GET", "/v1/admin/system/status"), None)["body"])
+        job = next(item for item in body["jobs"] if item["job"] == "monthly_rebalance")
+        self.assertEqual(job["lastRun"]["status"], "succeeded")
+        self.assertEqual(job["lastRun"]["startedAt"], start)
+        self.assertIn("buy 24", job["lastRun"]["message"])
+        self.assertNotIn("continues", job["lastRun"]["message"])
+        self.assertGreater(job["lastRun"]["durationMs"], 0)
+        runs = json.loads(http_call(_event("GET", "/v1/admin/jobs/runs"), None)["body"])["runs"]
+        listed = next(item for item in runs if item["job"] == "monthly_rebalance")
+        self.assertEqual(listed["status"], "succeeded")
+        self.assertIn("hold 2", listed["message"])
+
     def test_viewer_is_forbidden(self) -> None:
         event = _event("GET", "/v1/admin/settings")
         event["requestContext"]["authorizer"]["jwt"]["claims"]["cognito:groups"] = "[viewer]"
