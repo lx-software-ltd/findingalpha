@@ -11,3 +11,4 @@ change code.
 | [`methodology-provisional.md`](methodology-provisional.md) | Provisional methodology |
 | [`backtest-2017-2026.md`](backtest-2017-2026.md) | Screen backtest 2017–2026 |
 | [`committee-models.md`](committee-models.md) | Committee model choice |
+| [`alpaca-paper.md`](alpaca-paper.md) | Alpaca paper trading API |

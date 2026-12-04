@@ -153,6 +153,11 @@ the paper keys:
 5. How a duplicate `client_order_id` is answered.
 6. The current margin rate, for the register.
 
+`docs/research/alpaca-paper.md` records the published answers, read
+on 4 Dec 2026. The two live GETs did not run: this role cannot read
+`findingalpha/alpaca-paper`. T01 stays open until those calls succeed.
+The provisional margin rate in that memo is 0.065.
+
 ### M09-T02 Limits (write this first)
 
 `limits.py` holds the checks that nothing else may weaken.
@@ -463,4 +468,7 @@ old ledger rows are kept, never deleted.
 
 - The owner's confirmation of the provisional portfolio numbers
   (12 to 20 names, 8% and 10% caps, 25% sector, 25% monthly turnover).
-- What Alpaca paper simulates (T01).
+- What Alpaca paper simulates. The published answer is in
+  `docs/research/alpaca-paper.md`. Dividends and regulatory fees are
+  not simulated. A paper activities read is still required before T07
+  treats interest or fees as broker-sourced.
