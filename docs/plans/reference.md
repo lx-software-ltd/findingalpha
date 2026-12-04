@@ -88,7 +88,7 @@ come from the GitHub `production` environment, not from the file.
 | `CommitteeEnabled` | params file | `true` | Kill switch. CDK default stays `false`. The runtime switch must also be on |
 | `TradingEnabled` | params file | `false` | Kill switch |
 | `LeverageEnabled` | params file | `false` | Kill switch |
-| `BriefEmailEnabled` | params file | `false` | Kill switch |
+| `BriefEmailEnabled` | params file | `true` | Kill switch |
 | `BrokerMode` | params file | `paper` | `allowedValues: ["paper"]` until M12 |
 | `PublicApiWritesEnabled` | params file | `true` | Kill switch for writes by API key. CDK default stays `false` |
 | `ApiCustomDomainName` | GitHub var `API_CUSTOM_DOMAIN_NAME` | empty | `api.<domain>`. Empty skips the custom domain |

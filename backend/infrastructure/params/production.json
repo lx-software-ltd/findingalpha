@@ -7,7 +7,7 @@
   "findingalpha:CommitteeChairModel": "mistralai/mistral-large-2512",
   "findingalpha:TradingEnabled": "false",
   "findingalpha:LeverageEnabled": "false",
-  "findingalpha:BriefEmailEnabled": "false",
+  "findingalpha:BriefEmailEnabled": "true",
   "findingalpha:PublicApiWritesEnabled": "true",
   "findingalpha:BrokerMode": "paper",
   "findingalpha:KbMaxRawBytes": "2147483648",
