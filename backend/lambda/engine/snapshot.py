@@ -52,10 +52,14 @@ def build(
     _apply_debt_policy(body, visible)
     body["closes"] = _closes(adjusted_bars, on, sessions)
     if benchmark_bars is not None:
-        body["benchmarkCloses"] = _closes(benchmark_bars, on, sessions)
-    body["shares"] = shares_outstanding
+        stock, bench = _beta_closes(adjusted_bars, benchmark_bars, on, sessions)
+        body["betaCloses"] = stock
+        body["benchmarkCloses"] = bench
     if splits is not None:
+        body["shares"] = _filed_shares(list(pit_rows), splits, on)
         body["sharesYearAgo"] = _shares_year_ago(list(pit_rows), splits, on)
+    else:
+        body["shares"] = shares_outstanding
     body["marketCap"] = _product(raw_close, shares_outstanding)
     body["enterpriseValue"] = _enterprise_value(body)
     return body
@@ -83,20 +87,34 @@ def _enterprise_value(body: dict[str, Any]) -> float | None:
     return value
 
 
-def _shares_year_ago(rows: list[dict[str, Any]], splits: list[Any], on: str) -> float | None:
-    """The share count a year earlier, restated into the units of ``on``."""
+def _filed_shares(rows: list[dict[str, Any]], splits: list[Any], on: str) -> float | None:
+    """The filing share count. A cover page and a cap-over-price fallback are not used."""
     import share_count
 
     try:
         day = date.fromisoformat(on)
     except ValueError:
         return None
-    then = day - timedelta(days=365)
-    visible = fundamentals_pit.as_of(rows, then.isoformat())
-    chosen = share_count.shares_as_of(visible, splits, then)
+    visible = fundamentals_pit.as_of(rows, on)
+    chosen = share_count.shares_as_of(visible, splits, day)
     if chosen is None:
         return None
-    return float(chosen["shares"]) * share_count.split_factor(splits, then, day)
+    return float(chosen["shares"])
+
+
+def _shares_year_ago(rows: list[dict[str, Any]], splits: list[Any], on: str) -> float | None:
+    """The filing share count a year earlier, restated into the units of ``on``."""
+    import share_count
+
+    try:
+        day = date.fromisoformat(on)
+    except ValueError:
+        return None
+    then = (day - timedelta(days=365)).isoformat()
+    earlier = _filed_shares(rows, splits, then)
+    if earlier is None:
+        return None
+    return earlier * share_count.split_factor(splits, date.fromisoformat(then), day)
 
 
 def _statement_ends(rows: list[dict[str, Any]]) -> list[str]:
@@ -148,6 +166,35 @@ def _apply_debt_policy(body: dict[str, Any], rows: list[dict[str, Any]]) -> None
             continue
         on_prior = _debt_on(rows, field, prior)
         body[f"{field}_avg"] = (float(body[field]) + float(0 if on_prior is None else on_prior)) / 2
+
+
+def _beta_closes(
+    stock_bars: list[dict[str, Any]],
+    benchmark_bars: list[dict[str, Any]],
+    on: str,
+    sessions: list[Any] | None,
+) -> tuple[list[float | None], list[float | None]]:
+    """Closes aligned by date. A session with no print stays empty."""
+    stock = _close_map(stock_bars, on)
+    benchmark = _close_map(benchmark_bars, on)
+    if sessions:
+        dates = [day for raw in sessions if (day := _day(raw)) is not None and day <= on]
+    else:
+        dates = sorted(set(stock) | set(benchmark))
+    return [stock.get(day) for day in dates], [benchmark.get(day) for day in dates]
+
+
+def _close_map(bars: list[dict[str, Any]], on: str) -> dict[str, float]:
+    found: dict[str, float] = {}
+    for bar in bars:
+        if not isinstance(bar, dict):
+            continue
+        day = _day(bar.get("date"))
+        close = bar.get("close")
+        if day is None or day > on or isinstance(close, bool) or not isinstance(close, (int, float)):
+            continue
+        found[day] = float(close)
+    return found
 
 
 def _closes(

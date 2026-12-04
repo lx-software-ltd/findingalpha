@@ -12,20 +12,30 @@ _EIGHT_K = frozenset({"8-K", "8-K/A"})
 Submissions = Callable[[str], dict[str, Any]]
 
 
-def attach(rows: list[dict[str, Any]], fetch: Submissions | None) -> list[dict[str, Any]]:
+def attach(
+    rows: list[dict[str, Any]],
+    fetch: Submissions | None,
+    cache: dict[str, dict[str, list[str]] | None] | None = None,
+    context: Any = None,
+) -> list[dict[str, Any]]:
     """Add ``items`` to each 8-K. A failed lookup leaves the row without them.
 
-    One submissions document is read per CIK. A 10-K or 10-Q is not looked up.
+    ``fetch`` of None does no lookup. One submissions document is read per
+    CIK, and ``cache`` keeps that document across days. A 10-K or 10-Q is
+    not looked up. A context with under 20 seconds left skips new lookups.
     """
-    loader = fetch if fetch is not None else _default
-    cache: dict[str, dict[str, list[str]] | None] = {}
+    if fetch is None:
+        return rows
+    store = cache if cache is not None else {}
     for row in rows:
         if str(row.get("form") or "") not in _EIGHT_K:
             continue
         cik = str(row.get("cik") or "")
-        if cik not in cache:
-            cache[cik] = _load(loader, cik)
-        found = cache[cik]
+        if cik not in store:
+            if not _budget(context):
+                continue
+            store[cik] = _load(fetch, cik)
+        found = store[cik]
         if not found:
             continue
         items = found.get(_accession(str(row.get("path") or "")))
@@ -73,7 +83,11 @@ def _accession(path: str) -> str:
     return name.rsplit(".", 1)[0]
 
 
-def _default(cik: str) -> dict[str, Any]:
-    import sec_edgar
-
-    return sec_edgar.submissions(cik)
+def _budget(context: Any) -> bool:
+    remaining = getattr(context, "get_remaining_time_in_millis", None)
+    if remaining is None:
+        return True
+    try:
+        return int(remaining()) >= 20_000
+    except (TypeError, ValueError):
+        return True

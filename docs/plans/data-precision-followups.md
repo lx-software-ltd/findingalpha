@@ -48,8 +48,10 @@ do not take its code or its data.
 - No paid data source and no new dependency. The Lambda stays on the
   standard library.
 - No factor enters the composite without the owner's answer in chat.
-- No change to the composite between the first-Saturday rebalance and
-  the owner's review of the backtest comparison.
+  The owner gave that answer on 4 December 2026. Enterprise value,
+  invested capital, and net debt now subtract short-term investments,
+  so earnings yield and free-cash-flow yield change for a company
+  that reports them.
 - No broker, order, limit, leverage, kill-switch, breaker, or hold
   file changes. Those are red and not needed here.
 - No insider names, no forecast earnings dates, no compression, no
@@ -60,10 +62,13 @@ do not take its code or its data.
 The monthly rebalance runs on the first Saturday at 08:00 Hong Kong
 time (`MonthlyRebalanceSchedule`). The owner asked for the accepted
 formulas on 4 December 2026, so this change includes them. Reported
-factors do not enter the composite. Net debt, invested capital, and
-enterprise value change only for a company that reports short-term
-investments, and only after this change is deployed. The Saturday
-5 December 2026 run keeps the previous scores until then.
+factors do not enter the composite. Earnings yield and free-cash-flow
+yield divide by enterprise value, so both move when a company reports
+short-term investments. That changes value scores and the screen after
+a deploy. The Saturday 5 December 2026 run keeps the previous scores
+until then. The go-live gate compares a scoring hash, so the November
+2026 backtest is not measurable against version 8 until the backtest
+job is rerun. Notes and reported factors do not change that hash.
 
 ## Order of work
 
@@ -78,16 +83,19 @@ request template.
 Add the remaining items to `contracts/roadmap.json` so the dashboard
 shows them. One milestone, `DP`, title `Data precision follow-ups`,
 plan `docs/plans/data-precision-followups.md`, zone `yellow`,
-`dependsOn` `["M06"]`, status `in_progress`. Steps:
+`dependsOn` `["M06"]`, status `done`. The steps that were built:
 
 | Id | Title | Status |
 | --- | --- | --- |
-| `DP-T01` | Confirm the split rule on real splits | todo |
-| `DP-T02` | Beta against SPY on the fact sheet | todo |
-| `DP-T03` | Earnings release flag from 8-K items | todo |
-| `DP-T04` | Factor proposals, backtest, owner decision | todo |
-| `DP-T05` | Land the accepted factor changes | todo |
-| `DP-T06` | Security identifier on corporate actions | todo |
+| `DP-T01` | Confirm the split rule on real splits | done |
+| `DP-T02` | Beta against SPY on the fact sheet | done |
+| `DP-T03` | Earnings release flag from 8-K items | done |
+| `DP-T04` | Factor proposals the owner accepted | done |
+| `DP-T05` | Land the accepted factor changes | done |
+
+`DP-T06`, a security identifier on corporate actions, was not
+recommended and was not built. The sections below are the original
+brief.
 
 Then `python3 scripts/sync-contracts.py`,
 `python3 scripts/check-contracts.py`, and the admin `npm test`
@@ -200,6 +208,11 @@ Evidence: engine tests, and the measured count.
 
 ### Step 4: Factor proposals and backtest (`DP-08`, `DP-09`, `DP-10`)
 
+The owner accepted the recommended formulas on 4 December 2026
+without the four-way backtest. The text below is the comparison that
+was not run. The go-live gate stays not measurable until that job is
+rerun on version 8.
+
 Why: these change which companies rank highest. They are only worth
 it if the backtest says so, and only the owner can accept them.
 
@@ -306,7 +319,8 @@ docs/research/data-precision-backtest.md     (step 4, new)
 - Thresholds live in the register. No threshold literal in a factor.
 - `IngestEnabled` off means no outbound request.
 - A second run of a job writes the same files.
-- The live composite changes only in step 5, after the owner's answer.
+- The owner accepted the composite-input change on 4 December 2026.
+  Reported factors stay out of the score.
 
 ## Done when
 
@@ -319,13 +333,14 @@ docs/research/data-precision-backtest.md     (step 4, new)
   page or the roadmap changed.
 - The split-rule table is in the data-sources memo.
 - A fact sheet shows `Beta (1y)` and an `8-K, results` row.
-- The backtest memo holds the four runs and the owner's decision.
-- Each roadmap step is marked done with its pull request.
+- Roadmap steps `DP-T01` to `DP-T05` are done. `DP-T06` was not built.
+- The four-way backtest was not run. The gate's backtest criterion
+  stays not measurable until the job is rerun on the version 8
+  scoring hash.
 
 ## Open questions
 
-- Step 1: whether the agent can read the data bucket, or the owner
-  runs the script.
-- Step 2: one-year beta only, or three-year as well.
-- Step 4: the four questions in the table.
-- `DP-13` and `DP-14`: revisit after the M12 decision.
+Answered on 4 December 2026: the split rule was checked in this
+environment, beta is one year, and the four factor questions took the
+recommended answers. `DP-13` and `DP-14` stay deferred until after
+the M12 decision.

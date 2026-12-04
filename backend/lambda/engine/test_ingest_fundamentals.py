@@ -172,6 +172,33 @@ class FundamentalsIngestTest(unittest.TestCase):
         self.assertEqual(failed["status"], "done")
         self.assertNotIn("items", again[0])
 
+    def test_a_catch_up_looks_up_each_company_once(self) -> None:
+        bucket = _Bucket()
+        memory = _Memory()
+        calls: list[str] = []
+        sessions = [date(2024, 6, 3), date(2024, 6, 4)]
+
+        def index(day: date) -> list[dict[str, str]]:
+            return [{"cik": CIK, "form": "8-K", "filed": day.isoformat(), "path": day.isoformat()}]
+
+        def submissions(cik: str) -> dict:
+            calls.append(cik)
+            return {"filings": {"recent": {"accessionNumber": [], "items": []}}}
+
+        with _bind(memory)[0], _bind(memory)[1], _bind(memory)[2], _bind(memory)[3]:
+            result = ingest_fundamentals.daily(
+                [CIK],
+                sessions[-1],
+                _Context(),
+                sessions=sessions,
+                fetch_index=index,
+                fetch_submissions=submissions,
+                bucket="data",
+                client=bucket,
+                ingest_enabled=lambda: True,
+            )
+        self.assertEqual((result["status"], calls), ("done", [CIK]))
+
     def test_coverage_counts_only_companies_with_a_value(self) -> None:
         bucket = _Bucket()
         memory = _Memory()

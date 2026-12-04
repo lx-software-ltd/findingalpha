@@ -135,6 +135,22 @@ class SnapshotTest(unittest.TestCase):
         built = snapshot.build("AAA", "1", "2024-09-01", rows, [], 10, 200, None, splits)
         self.assertEqual(built["shares"], 200)
         self.assertEqual(built["sharesYearAgo"], 200)
+        implied = snapshot.build("AAA", "1", "2024-09-01", rows, [], 10, 999, None, splits)
+        self.assertEqual(implied["shares"], 200)
+        self.assertEqual(implied["marketCap"], 9990)
+
+    def test_beta_keeps_a_missing_session_empty(self) -> None:
+        bars = [{"date": "2024-06-03", "close": 10}, {"date": "2024-06-05", "close": 12}]
+        spy = [
+            {"date": "2024-06-03", "close": 100},
+            {"date": "2024-06-04", "close": 110},
+            {"date": "2024-06-05", "close": 120},
+        ]
+        sessions = ["2024-06-03", "2024-06-04", "2024-06-05"]
+        built = snapshot.build("AAA", "1", "2024-06-05", [], bars, None, None, sessions, [], spy)
+        self.assertEqual(built["closes"], [10, 10, 12])
+        self.assertEqual(built["betaCloses"], [10, None, 12])
+        self.assertEqual(built["benchmarkCloses"], [100, 110, 120])
 
 
 if __name__ == "__main__":

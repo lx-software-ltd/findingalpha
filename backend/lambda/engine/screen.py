@@ -21,16 +21,15 @@ _OPS = {
     "<=": lambda left, right: left <= right,
     "==": lambda left, right: left == right,
 }
-_SNAPSHOT_FIELDS = (
+STATEMENT_FIELDS = (
     "operatingIncome_ttm",
     "freeCashFlow_ttm",
     "longTermDebt",
     "shortTermDebt",
     "cash",
     "shortTermInvestments",
-    "marketCap",
-    "enterpriseValue",
 )
+_SNAPSHOT_FIELDS = (*STATEMENT_FIELDS, "marketCap", "enterpriseValue")
 
 
 def failed_filters(row: dict[str, Any], register: dict[str, Any]) -> list[str]:

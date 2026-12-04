@@ -161,7 +161,7 @@ def _holdings(identity: str, month_end: str, size: int, register: dict[str, Any]
     return {
         "month": month_end[:7],
         "monthEnd": month_end,
-        "registerHash": methodology.register_hash(register),
+        "registerHash": methodology.scoring_hash(register),
         "portfolioSize": size,
         "holdings": [
             {"symbol": row["symbol"], "sector": row.get("sector"), "weight": row["weight"], "rank": row.get("rank")}
@@ -184,7 +184,7 @@ def _equity(identity: str, size: int, register: dict[str, Any]) -> dict[str, Any
         portfolio_size=size,
         holdings_by_month=holdings,
     )
-    played["registerHash"] = methodology.register_hash(register)
+    played["registerHash"] = methodology.scoring_hash(register)
     played["portfolioSize"] = size
     return played
 
@@ -192,24 +192,41 @@ def _equity(identity: str, size: int, register: dict[str, Any]) -> dict[str, Any
 def _save_index(identity: str, size: int, register: dict[str, Any], payload: dict[str, Any]) -> None:
     import store
 
-    store.put(
-        _decimals(
-            {
-                "pk": f"BACKTEST#{identity}",
-                "sk": "META",
-                "gsi1pk": "BACKTESTS",
-                "gsi1sk": identity,
-                "runId": identity,
-                "portfolioSize": size,
-                "registerHash": methodology.register_hash(register),
-                "createdAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-                "status": "done",
-                "lastPriceCount": int(payload.get("lastPriceCount") or 0),
-                "unpricedCount": int(payload.get("unpricedCount") or 0),
-                "missingBenchmarkCount": int(payload.get("missingBenchmarkCount") or 0),
-            }
-        )
-    )
+    row: dict[str, Any] = {
+        "pk": f"BACKTEST#{identity}",
+        "sk": "META",
+        "gsi1pk": "BACKTESTS",
+        "gsi1sk": identity,
+        "runId": identity,
+        "portfolioSize": size,
+        "registerHash": methodology.scoring_hash(register),
+        "createdAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "status": "done",
+        "lastPriceCount": int(payload.get("lastPriceCount") or 0),
+        "unpricedCount": int(payload.get("unpricedCount") or 0),
+        "missingBenchmarkCount": int(payload.get("missingBenchmarkCount") or 0),
+    }
+    beats = _beats(payload)
+    if beats is not None:
+        row["beatsNetBenchmark"] = beats
+    store.put(_decimals(row))
+
+
+def _beats(payload: dict[str, Any]) -> bool | None:
+    """True when the full-period strategy CAGR beats SPY net."""
+    raw = payload.get("metrics")
+    metrics = raw if isinstance(raw, dict) else {}
+    strategy = metrics.get("cagr")
+    raw_benchmarks = metrics.get("benchmarks")
+    benchmarks = raw_benchmarks if isinstance(raw_benchmarks, dict) else {}
+    raw_spy = benchmarks.get("spyNet")
+    spy = raw_spy if isinstance(raw_spy, dict) else {}
+    spy_cagr = spy.get("cagr")
+    if isinstance(strategy, bool) or isinstance(spy_cagr, bool):
+        return None
+    if not isinstance(strategy, (int, float)) or not isinstance(spy_cagr, (int, float)):
+        return None
+    return float(strategy) > float(spy_cagr)
 
 
 def _saved_holdings(identity: str) -> dict[str, list[dict[str, Any]]]:

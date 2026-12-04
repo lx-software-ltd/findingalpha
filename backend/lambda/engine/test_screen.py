@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import io
 import unittest
+from unittest.mock import patch
 
+import market_files
 import methodology
 import s3io
 import screen
+import share_count
 from botocore.exceptions import ClientError
 
 
@@ -246,6 +249,19 @@ class _Bucket:
         start = int(ContinuationToken or "0")
         page = keys[start : start + 1000]
         return {"Contents": [{"Key": key} for key in page], "IsTruncated": False}
+
+
+class SplitLookbackTest(unittest.TestCase):
+    def test_the_window_reaches_a_split_before_the_year_ago_filing(self) -> None:
+        self.assertGreaterEqual(market_files.SPLIT_LOOKBACK_DAYS, 365 + share_count.MAX_AGE_DAYS)
+        old = "2022-06-01"
+        key = f"corporate-actions/date={old}/actions.jsonl.gz"
+        row = {"symbol": "AAA", "exDate": old, "splitFrom": 1, "splitTo": 2}
+        with patch("s3io.list_keys", return_value=[key]), patch("s3io.get_jsonl_gz", return_value=[row]):
+            found = market_files.splits_until("data", "2024-09-01")
+            short = market_files.splits_until("data", "2024-09-01", lookback_days=500)
+        self.assertEqual(found["AAA"], [(old, 2.0)])
+        self.assertEqual(short, {})
 
 
 if __name__ == "__main__":

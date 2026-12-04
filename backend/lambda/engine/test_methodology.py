@@ -34,6 +34,23 @@ class MethodologyTest(unittest.TestCase):
         changed["screen"]["shortlistSize"] = 61
         self.assertNotEqual(methodology.register_hash(doc), methodology.register_hash(changed))
         self.assertEqual(len(methodology.register_hash(doc)), 16)
+        noted = json.loads(json.dumps(doc))
+        noted["factors"].append(
+            {
+                "id": "extraReported",
+                "group": "reported",
+                "direction": "higher",
+                "formula": "1",
+                "implementation": "factors_trend.beta_252",
+                "acceptedNote": "ignored by the scoring hash",
+            }
+        )
+        self.assertEqual(methodology.scoring_hash(doc), methodology.scoring_hash(noted))
+        moved = json.loads(json.dumps(doc))
+        for item in moved["factors"]:
+            if item["id"] == "fcfYield":
+                item["formula"] = item["formula"] + " plus one"
+        self.assertNotEqual(methodology.scoring_hash(doc), methodology.scoring_hash(moved))
         self.assertEqual(doc["version"], 8)
         self.assertEqual(doc["composite"]["winsoriseStdDevs"], 3)
         entries = [

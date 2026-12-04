@@ -43,6 +43,19 @@ class FilingItemTests(unittest.TestCase):
         plain = {"form": "8-K"}
         self.assertFalse(filing_items.results_release(plain))
 
+    def test_a_tight_budget_skips_a_new_lookup_and_none_does_not_call(self) -> None:
+        def fetch(_cik: str) -> dict:
+            raise AssertionError("lookup")
+
+        class Tight:
+            def get_remaining_time_in_millis(self) -> int:
+                return 1000
+
+        rows = [{"cik": CIK, "form": "8-K", "path": PATH}]
+        filing_items.attach(rows, fetch, context=Tight())
+        filing_items.attach(rows, None)
+        self.assertNotIn("items", rows[0])
+
 
 if __name__ == "__main__":
     unittest.main()

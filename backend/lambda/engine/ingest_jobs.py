@@ -457,9 +457,9 @@ def _actions(start: date, end: date, sessions: list[date]) -> Any:
 
 
 def _filings(ciks: list[str], day: date, context: Any, *, sessions: list[date]) -> Any:
-    import ingest_fundamentals
+    import ingest_fundamentals as filings
 
-    return ingest_fundamentals.daily(ciks, day, context, sessions=sessions)
+    return filings.daily(ciks, day, context, sessions=sessions, fetch_submissions=filings.submissions)
 
 
 def _news(symbols: list[str], day: date) -> Any:

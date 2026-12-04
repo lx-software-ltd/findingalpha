@@ -71,8 +71,13 @@ def raw_closes(bucket: str, day: str, sessions_on: list[str], client: Any = None
     return closes
 
 
+# A year, plus the 450-day share-count age, plus a month. The count used
+# a year ago can itself be 450 days old, and a split in between still applies.
+SPLIT_LOOKBACK_DAYS = 365 + 450 + 30
+
+
 def splits_until(
-    bucket: str, day: str, client: Any = None, *, lookback_days: int = 500
+    bucket: str, day: str, client: Any = None, *, lookback_days: int = SPLIT_LOOKBACK_DAYS
 ) -> dict[str, list[tuple[str, float]]]:
     """Split ratios with an ex-date in the ``lookback_days`` before ``day``."""
     start = (date.fromisoformat(day) - timedelta(days=lookback_days)).isoformat()
