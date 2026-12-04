@@ -1315,7 +1315,8 @@ export const roadmap = {
         "M08"
       ],
       "pullRequests": [
-        "https://github.com/lx-software-ltd/findingalpha/pull/170"
+        "https://github.com/lx-software-ltd/findingalpha/pull/170",
+        "https://github.com/lx-software-ltd/findingalpha/pull/172"
       ],
       "steps": [
         {
