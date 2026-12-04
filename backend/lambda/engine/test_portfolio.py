@@ -142,7 +142,7 @@ class PortfolioTest(unittest.TestCase):
 
     def test_ranks_keep_a_held_name_and_a_cited_avoid_removes_one(self) -> None:
         rows = [{"symbol": f"S{index}", "rank": index + 1, "sector": "a" if index < 3 else "b"} for index in range(8)]
-        sectors = {row["symbol"]: str(row["sector"]) for row in rows}
+        sectors: dict[str, str] = {str(row["symbol"]): str(row["sector"]) for row in rows}
         rules = {**REGISTER, "portfolio": {**REGISTER["portfolio"], "maxPositions": 4, "sellWhenRankAbove": 6}}
         vetoed = portfolio.build_target(
             [{"symbol": "S0", "decision": "avoid", "status": "active", "citations": ["F1"]}],
