@@ -466,7 +466,7 @@ describe("findingalpha stack", () => {
     synthesized.resourceCountIs("AWS::Scheduler::Schedule", 12);
     synthesized.hasResourceProperties("AWS::Scheduler::Schedule", {
       Name: "findingalpha-monthly-rebalance",
-      ScheduleExpression: "cron(0 8 ? * SAT#1 *)",
+      ScheduleExpression: "cron(0 18 ? * SAT#1 *)",
       ScheduleExpressionTimezone: "Asia/Hong_Kong",
       Target: Match.objectLike({
         Input: Match.stringLikeRegexp("monthly_rebalance"),

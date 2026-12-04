@@ -31,8 +31,8 @@ export function defineSchedules(scope: cdk.Stack, engineFn: lambda.IFunction) {
     scheduleName: "findingalpha-weekly-refresh",
     schedule: scheduler.ScheduleExpression.cron({
       minute: "0",
-      hour: "8",
-      weekDay: "SUN",
+      hour: "13",
+      weekDay: "SAT",
       timeZone: hongKong,
     }),
     target: new targets.LambdaInvoke(engineFn, {
@@ -57,7 +57,7 @@ export function defineSchedules(scope: cdk.Stack, engineFn: lambda.IFunction) {
     scheduleName: "findingalpha-monthly-rebalance",
     schedule: scheduler.ScheduleExpression.cron({
       minute: "0",
-      hour: "8",
+      hour: "18",
       weekDay: "SAT#1",
       timeZone: hongKong,
     }),
