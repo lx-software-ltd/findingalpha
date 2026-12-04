@@ -478,9 +478,9 @@ def _stop(meta: dict[str, Any], status: str) -> dict[str, Any]:
     meta["finishedAt"] = timeutil.now_iso()
     store.put(meta)
     if meta.get("rebalance"):
-        import job_runs
+        import rebalance_chain
 
-        job_runs.settle_monthly_rebalance(str(meta.get("runId") or ""), status, counts)
+        rebalance_chain.after_committee(str(meta.get("runId") or ""), status, counts)
     logger.info("committee run finished run=%s status=%s counts=%s", meta["runId"], status, counts)
     return {"ok": status != "stopped_budget", "status": status, "counts": counts, "runId": meta["runId"]}
 

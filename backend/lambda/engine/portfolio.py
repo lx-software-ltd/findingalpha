@@ -24,6 +24,7 @@ def build_target(
         for thesis in theses
         if thesis.get("decision") in {"buy", "hold"}
         and thesis.get("status", "active") == "active"
+        and thesis.get("positionEffect") != "pass"
         and int(thesis.get("conviction") or 0) >= minimum
     ]
     candidates.sort(

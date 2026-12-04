@@ -136,6 +136,22 @@ def expire_old(now: date, records: Any, sessions: int, holidays: set[date] | Non
     return expired
 
 
+def supersede(batch_id: str, symbols: set[str], records: Any) -> list[str]:
+    """A newer batch replaces pending holds on the same names. The older ones expire as superseded."""
+    replaced: list[str] = []
+    for item in _holds(records):
+        if item.get("status") != "pending" or item.get("batchId") == batch_id:
+            continue
+        if str(item.get("symbol") or "") not in symbols:
+            continue
+        item["status"] = "expired"
+        item["note"] = "superseded"
+        records.put(item)
+        _expire_order(item, records)
+        replaced.append(str(item["holdId"]))
+    return replaced
+
+
 def _veto_order(item: dict[str, Any], records: Any) -> None:
     order_id = str(item.get("orderId") or "")
     if not order_id:
