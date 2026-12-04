@@ -86,7 +86,7 @@ come from the GitHub `production` environment, not from the file.
 | `SecContactEmail` | GitHub secret `SEC_CONTACT_EMAIL` | empty | Goes in the SEC `User-Agent`. Environment `production` |
 | `IngestEnabled` | params file | `true` | Kill switch. CDK default stays `false`. The runtime switch must also be on |
 | `CommitteeEnabled` | params file | `true` | Kill switch. CDK default stays `false`. The runtime switch must also be on |
-| `TradingEnabled` | params file | `false` | Kill switch |
+| `TradingEnabled` | params file | `true` | Kill switch |
 | `LeverageEnabled` | params file | `false` | Kill switch |
 | `BriefEmailEnabled` | params file | `true` | Kill switch |
 | `BrokerMode` | params file | `paper` | `allowedValues: ["paper"]` until M12 |

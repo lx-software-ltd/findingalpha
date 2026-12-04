@@ -81,6 +81,33 @@ describe("SystemPage", () => {
     expect(fetchJson).toHaveBeenCalledWith("/v1/admin/jobs/ingest_daily/run", { method: "POST" });
   });
 
+  it("sends confirm when opening the paper book", async () => {
+    fetchJson.mockImplementation((path: string, init?: { method?: string }) => {
+      if (path === "/v1/admin/system/status") {
+        return Promise.resolve({
+          switches: [],
+          brokerMode: "paper",
+          jobs: [{ job: "broker_setup", schedule: "", manualRun: true, lastRun: null }],
+        });
+      }
+      if (String(path).startsWith("/v1/admin/jobs/runs")) return Promise.resolve({ runs: [] });
+      if (path === "/v1/admin/api-keys") return Promise.resolve({ keys: [], writesEnabled: false });
+      if (path === "/v1/admin/universe/latest") return Promise.resolve({ asOf: null, members: 0, counts: {} });
+      if (init?.method === "POST") return Promise.resolve({ accepted: true });
+      return Promise.resolve({});
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole("button", { name: "Run now" }));
+    expect(screen.getByText("Run broker_setup now? This opens the Alpaca paper book.")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Run" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Accepted broker_setup.");
+    expect(fetchJson).toHaveBeenCalledWith("/v1/admin/jobs/broker_setup/run", {
+      method: "POST",
+      body: JSON.stringify({ confirm: true }),
+    });
+  });
+
   it("asks for a backtest size and sends an integer", async () => {
     fetchJson.mockImplementation((path: string, init?: { method?: string; body?: string }) => {
       if (path === "/v1/admin/system/status") {
