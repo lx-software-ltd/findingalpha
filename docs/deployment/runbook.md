@@ -12,8 +12,22 @@ The schedules are in `backend/infrastructure/lib/schedules.ts`. While the tradin
 
 `broker_setup` and `broker_smoke` also refuse unless the job params set `confirm` to true. Do not set that until the owner is watching. The smoke job buys or sells one share of SPY. It is not part of this build's run.
 
+## The monthly rebalance
+
+`monthly_rebalance` runs on the first Saturday at 08:00 Hong Kong. It screens, then the committee reviews the shortlist and the held names. The committee can take several `tick` runs to finish. When it ends, the engine sets the leverage level, builds the target book, and writes one order and one pending hold per trade. The holds execute at 09:45 New York on the next session, normally Monday. A `rebalance` brief lists the names entering and leaving.
+
+Nothing is proposed while `tradingEnabled` is off or before `broker_setup` has opened the book. The brief then says so. After turning trading on, run `portfolio_propose` to propose the newest finished rebalance once. A held name with no active thesis is sold in full. `maxMonthlyTurnover` (0.25) caps new money per rebalance, so a book that starts in cash fills over about four months.
+
+## The morning brief
+
+`brief_compile` (13:15 Hong Kong, Tuesday to Saturday) builds the brief for the previous New York session from records. `brief_send` (13:30) sends it once, if `briefEmailEnabled` is on and the stack has a sending domain and a recipient. The brief shows weights and percentages, never dollar amounts. Sections: planned holds, the last session's orders, portfolio returns, the watch list, and the system (failed jobs, breakers, switches that are off, days of paper trading, model spend).
+
+## How to veto
+
+`GET /v1/admin/holds` lists the holds. `POST /v1/admin/holds/{holdId}/veto` with an optional `note` vetoes a pending hold. A veto cannot be undone, and a hold whose order was already sent returns 409. The dashboard has no Holds page yet (M10-T07).
+
 ## When something looks wrong
 
 A tripped breaker is on the Gate page. Reset needs a note of at least 10 characters, and the cause has to have cleared. `drawdown_halt` is the exception: the owner chooses, and the note says why. Sales still run when only a buy breaker is tripped. A ledger mismatch blocks sales too.
 
-The email identity is still owner task O16. The engine may send only from `brief@<domain>`, and only when `MailSendingDomain` is set. No brief is sent until the identity is verified and `BriefEmailEnabled` is on.
+The email identity is still owner task O16. The engine may send only from `brief@<domain>`, and only when `MailSendingDomain` is set, once the SES permission change is deployed. No brief is sent until the identity is verified and `BriefEmailEnabled` is on. A brief whose send failed records `sendError` and is not sent again.

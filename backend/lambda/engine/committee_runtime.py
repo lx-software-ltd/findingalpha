@@ -35,15 +35,11 @@ def shortlist() -> list[str]:
 
 
 def held() -> list[str]:
+    """Names the paper ledger holds, so the committee reviews them first."""
+    import ledger
     import store
 
-    found = []
-    for item in store.query_pk("POSITION#paper"):
-        symbol = item.get("symbol")
-        qty = item.get("qty") or item.get("quantity") or 0
-        if symbol and qty:
-            found.append(str(symbol))
-    return found
+    return sorted(symbol for symbol, quantity in ledger.positions(store).items() if quantity)
 
 
 def register_hash(sheet_for: Any, symbols: list[str]) -> str:

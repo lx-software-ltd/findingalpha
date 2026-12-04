@@ -94,8 +94,18 @@ def accepted_params(name: str, body: dict[str, Any]) -> str | tuple[dict[str, An
 
 
 def portfolio_propose(_event: dict[str, Any], _run: Any, _context: Any = None) -> dict[str, Any]:
-    """The rebalance chain calls this once theses exist. An empty book proposes nothing."""
-    return {"ok": False, "status": "missing_inputs", "error": "no active theses were passed"}
+    """Run the rebalance stages again for the newest finished rebalance committee run."""
+    import rebalance_chain
+    import store
+
+    for meta in store.query_gsi1_latest("COMMITTEE_RUNS", 10):
+        if meta.get("rebalance") and meta.get("status") in {"succeeded", "stopped_budget"}:
+            return rebalance_chain.propose(
+                str(meta["runId"]),
+                counts=dict(meta.get("counts") or {}),
+                budget_stopped=meta.get("status") == "stopped_budget",
+            )
+    return {"ok": False, "status": "missing_inputs", "error": "no finished rebalance committee run"}
 
 
 def leverage_overlay(_event: dict[str, Any], _run: Any, _context: Any = None) -> dict[str, Any]:
@@ -159,11 +169,38 @@ def post_trade(_event: dict[str, Any], _run: Any, _context: Any = None) -> dict[
 
 
 def brief_compile(_event: dict[str, Any], _run: Any, _context: Any = None) -> dict[str, Any]:
-    return {"ok": True, "status": "skipped_no_session"}
+    """Build and store the brief for the last New York session."""
+    import brief
+    import brief_view
+    import store
+
+    session = brief_view.last_session()
+    if session is None:
+        return {"ok": True, "status": "skipped_no_session"}
+    document = brief.compile(session, "daily", brief_view.build(store, session))
+    brief.store_brief(document, store)
+    return {"ok": True, "status": "succeeded", "date": session, "planned": len(document["planned"])}
 
 
 def brief_send(_event: dict[str, Any], _run: Any, _context: Any = None) -> dict[str, Any]:
-    return {"ok": True, "status": "skipped_disabled"}
+    """Send the stored brief once. A missing brief fails, so a missed morning is visible."""
+    import brief_email
+    import brief_view
+    import store
+    import timeutil
+
+    session = brief_view.last_session()
+    if session is None:
+        return {"ok": True, "status": "skipped_no_session"}
+    document = store.get(f"BRIEF#{session}", "DAILY")
+    if not document:
+        return {"ok": False, "status": "failed", "error": "brief missing"}
+    sent = brief_email.deliver(document, store, timeutil.now_iso())
+    if sent.get("sent") or sent.get("reason") == "already":
+        return {"ok": True, "status": "succeeded", "sent": bool(sent.get("sent"))}
+    if sent.get("reason") == "disabled":
+        return {"ok": True, "status": "skipped_disabled"}
+    return {"ok": False, "status": "failed", "error": str(sent.get("error") or sent.get("reason"))}
 
 
 def breaker_drill(event: dict[str, Any], _run: Any, _context: Any = None) -> dict[str, Any]:
