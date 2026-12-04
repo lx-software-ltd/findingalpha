@@ -11,6 +11,7 @@
     { "id": "drillPassed", "maxAgeDays": 60 },
     { "id": "provisionalRegisterEntries", "max": 0 },
     { "id": "kbEvaluationPassed", "equals": true },
-    { "id": "ownerTasksDone", "through": "O17" }
+    { "id": "ownerTasksDone", "through": "O17" },
+    { "id": "screenShadowRecorded", "equals": true }
   ]
 }
