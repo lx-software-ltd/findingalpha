@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
 HARD_LEVERAGE_CAP = 1.5
 _ROUNDING = 0.005
+_DUST = 1e-9
 
 
 def check_batch(
@@ -20,60 +22,114 @@ def check_batch(
     sectors: dict[str, str],
     buys_halted: bool,
 ) -> list[str]:
-    """Violations of the portfolio as it would be after every order fills.
+    """Violations after every order fills. Share counts in, prices in dollars.
 
-    ``positions`` and order quantities are share counts. Sells-only batches
-    are not blocked for still being above the cap.
+    Checks on gross exposure, position weight, and sector weight run only
+    when the batch contains a buy. A sale is not blocked for exposure that
+    is already high. The half-percent allowance applies to gross exposure
+    only.
     """
-    violations: list[str] = []
-    if equity <= 0:
+    if not math.isfinite(equity) or equity <= 0:
         return ["equity_not_positive"]
-    resulting = dict(positions)
-    for order in orders:
-        symbol = str(order["symbol"])
-        quantity = float(order["quantity"])
-        signed = quantity if order["side"] == "buy" else -quantity
-        resulting[symbol] = resulting.get(symbol, 0) + signed
-        if not order.get("thesisId"):
-            violations.append(f"missing_thesis:{symbol}")
-        price = prices.get(symbol)
-        if price is None:
-            violations.append(f"missing_price:{symbol}")
+    violations: list[str] = []
+    resulting = {symbol: float(quantity) for symbol, quantity in positions.items()}
+    sold: set[str] = set()
+    has_buy = False
+    for index, order in enumerate(orders):
+        symbol = str(order.get("symbol") or "")
+        side = order.get("side")
+        shares = _shares(order.get("quantity"))
+        if shares is None or side not in ("buy", "sell") or not symbol:
+            _add(violations, f"bad_order:{index}:{symbol or '?'}")
             continue
-        if quantity * price / equity > float(register["execution"]["maxOrderWeight"]):
-            violations.append(f"order_too_large:{symbol}")
-        if order["side"] == "buy" and symbol not in universe:
-            violations.append(f"outside_universe:{symbol}")
-    if any(quantity < -1e-9 for quantity in resulting.values()):
-        violations.append("negative_quantity")
+        signed = shares if side == "buy" else -shares
+        resulting[symbol] = resulting.get(symbol, 0.0) + signed
+        if side == "sell":
+            sold.add(symbol)
+        else:
+            has_buy = True
+        if not isinstance(order.get("thesisId"), str) or not str(order.get("thesisId")).strip():
+            _add(violations, f"missing_thesis:{symbol}")
+        price = _price(prices, symbol)
+        if price is None:
+            _add(violations, f"missing_price:{symbol}")
+        elif shares * price / equity > float(register["execution"]["maxOrderWeight"]):
+            _add(violations, f"order_too_large:{symbol}")
+        if side == "buy" and symbol not in universe:
+            _add(violations, f"outside_universe:{symbol}")
+    for symbol, quantity in resulting.items():
+        if quantity < -_DUST:
+            _add(violations, f"negative_quantity:{symbol}")
+        if quantity > _DUST and symbol not in universe and symbol not in sold:
+            _add(violations, f"outside_universe:{symbol}")
     if len(orders) > int(register["execution"]["maxOrdersPerDay"]):
-        violations.append("too_many_orders")
-    has_buy = any(order["side"] == "buy" for order in orders)
+        _add(violations, "too_many_orders")
     if has_buy and buys_halted:
-        violations.append("buys_halted")
+        _add(violations, "buys_halted")
     if not has_buy:
         return violations
-    cap = min(float(target_level), float(register["leverage"]["hardCap"]), HARD_LEVERAGE_CAP)
+    for code in _weights(equity, resulting, prices, sectors, register, float(target_level)):
+        _add(violations, code)
+    return violations
+
+
+def _shares(quantity: object) -> float | None:
+    if isinstance(quantity, bool) or not isinstance(quantity, (int, float)):
+        return None
+    shares = float(quantity)
+    if not math.isfinite(shares) or shares <= 0:
+        return None
+    return shares
+
+
+def _price(prices: dict[str, float], symbol: str) -> float | None:
+    value = prices.get(symbol)
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    price = float(value)
+    if not math.isfinite(price) or price <= 0:
+        return None
+    return price
+
+
+def _weights(
+    equity: float,
+    resulting: dict[str, float],
+    prices: dict[str, float],
+    sectors: dict[str, str],
+    register: dict[str, Any],
+    target_level: float,
+) -> list[str]:
+    violations: list[str] = []
+    cap = min(target_level, float(register["leverage"]["hardCap"]), HARD_LEVERAGE_CAP)
     gross = 0.0
     by_sector: dict[str, float] = {}
+    hard = float(register["portfolio"]["maxPositionWeightHard"])
     for symbol, quantity in resulting.items():
-        if quantity <= 0:
+        if quantity <= _DUST:
             continue
-        price = prices.get(symbol)
+        price = _price(prices, symbol)
         if price is None:
+            _add(violations, f"missing_price:{symbol}")
             continue
         value = quantity * price
         gross += value
-        by_sector[sectors.get(symbol, "")] = by_sector.get(sectors.get(symbol, ""), 0.0) + value
+        if value / equity > hard + _DUST:
+            _add(violations, f"position:{symbol}")
+        sector = sectors.get(symbol)
+        if not sector:
+            _add(violations, f"missing_sector:{symbol}")
+            continue
+        by_sector[sector] = by_sector.get(sector, 0.0) + value
     if gross / equity > cap + _ROUNDING:
-        violations.append("exposure")
-    hard = float(register["portfolio"]["maxPositionWeightHard"])
-    for symbol, quantity in resulting.items():
-        price = prices.get(symbol)
-        if quantity > 0 and price is not None and quantity * price / equity > hard + _ROUNDING:
-            violations.append(f"position:{symbol}")
-    sector_cap = float(register["portfolio"]["maxSectorWeight"]) * float(target_level)
+        _add(violations, "exposure")
+    sector_cap = float(register["portfolio"]["maxSectorWeight"]) * target_level
     for sector, value in by_sector.items():
-        if value / equity > sector_cap + _ROUNDING:
-            violations.append(f"sector:{sector}")
+        if value / equity > sector_cap + _DUST:
+            _add(violations, f"sector:{sector}")
     return violations
+
+
+def _add(violations: list[str], code: str) -> None:
+    if code not in violations:
+        violations.append(code)

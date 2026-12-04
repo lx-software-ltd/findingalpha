@@ -153,13 +153,14 @@ the paper keys:
 5. How a duplicate `client_order_id` is answered.
 6. The current margin rate, for the register.
 
-`docs/research/alpaca-paper.md` records the published answers, read
-on 4 Dec 2026. The two live GETs did not run. This role cannot read
-`findingalpha/alpaca-paper` in `ap-southeast-1`. T01 stays open until
-those calls succeed, either after `GetSecretValue` is granted or by
-running them from the engine Lambda. The provisional margin rate in
-that memo is 0.065. Interest is charged on the settlement-date debit
-for every calendar day. `GET /v2/clock` is the legacy clock.
+`docs/research/alpaca-paper.md` records the published answers and the
+live flags. The owner ran `GET /v2/account` and `GET /v2/clock` on
+4 Dec 2026. Status `ACTIVE`, currency `USD`, multiplier `"4"`,
+`shorting_enabled` true, `pattern_day_trader` null, not blocked,
+`crypto_status` `ACTIVE`. The US session was closed. `GET /v2/clock`
+answered. Do not PATCH until `broker_setup`. The provisional margin
+rate is 0.065. Interest is charged on the settlement-date debit for
+every calendar day.
 
 ### M09-T02 Limits (write this first)
 

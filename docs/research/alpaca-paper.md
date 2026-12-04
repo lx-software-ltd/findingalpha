@@ -1,15 +1,41 @@
 # Research: Alpaca paper account
 
-**Status**: Draft on 4 Dec 2026. The documentation is read. The two live calls are not.
+**Status**: Live flags recorded 4 Dec 2026. The documentation is read. The two live calls succeeded.
 **Zone**: green
 
 ## Decision
 
 Use `https://paper-api.alpaca.markets` only. The Trading API documents a live host at `https://api.alpaca.markets`. This system does not call it.
 
-Authentication is two headers, `APCA-API-KEY-ID` and `APCA-API-SECRET-KEY`. The key id and secret live in the secret `findingalpha/alpaca-paper` as `key_id` and `secret_key`. In `ap-southeast-1`, the region the engine uses, this role received `AccessDeniedException` from Secrets Manager on `GetSecretValue`. No request was sent to Alpaca. No balance, account id, or account number is in this memo.
+Authentication is two headers, `APCA-API-KEY-ID` and `APCA-API-SECRET-KEY`. The key id and secret live in the secret `findingalpha/alpaca-paper` as `key_id` and `secret_key`. This role still cannot read that secret. The owner ran `GET /v2/account` and `GET /v2/clock` against the paper host on 4 Dec 2026 and sent only the flags below. No balance, account id, or account number is in this memo.
 
-`GET /v2/account` and `GET /v2/clock` still have to be run. Either grant this role `secretsmanager:GetSecretValue` on that secret and repeat the two GETs, or run them from the engine Lambda, which already reads the secret. Record only non-financial flags: `status`, `currency`, `multiplier`, `shorting_enabled`, `trading_blocked`, `crypto_status`, and the clock fields. Leave out the account id, the account number, and every dollar amount. Until those responses are seen, the field lists below are the published schemas, not a capture of this account.
+## Live paper flags
+
+Captured 4 Dec 2026, 4:32 PM Hong Kong (16:32 HKT). The clock timestamp is 4 Dec 2026, 4:30:56 PM Hong Kong.
+
+Account, paper host:
+
+| Field | Value |
+| --- | --- |
+| `status` | `ACTIVE` |
+| `currency` | `USD` |
+| `multiplier` | `"4"` |
+| `shorting_enabled` | `true` |
+| `pattern_day_trader` | null |
+| `trading_blocked` | `false` |
+| `account_blocked` | `false` |
+| `crypto_status` | `ACTIVE` |
+
+Clock, `GET /v2/clock` (legacy path, it answered):
+
+| Field | Value | Hong Kong |
+| --- | --- | --- |
+| `is_open` | `false` | US cash session closed. 3:30 AM Eastern is before the open. |
+| `timestamp` | `2026-12-04T03:30:56.599376837-05:00` | 4 Dec 2026, 4:30:56 PM Hong Kong |
+| `next_open` | `2026-12-04T09:30:00-05:00` | 4 Dec 2026, 10:30 PM Hong Kong |
+| `next_close` | `2026-12-04T16:00:00-05:00` | 5 Dec 2026, 5:00 AM Hong Kong |
+
+`status` is `ACTIVE`, not `PAPER_ONLY`. Trading is not blocked. `multiplier` `"4"` is 4x intraday buying power until `broker_setup` sets it to `"1"` when `LeverageEnabled` is off. `shorting_enabled` is true until that job sets `no_shorting` true. `pattern_day_trader` is null, which matches the Intraday Margin Rule page: the PDT designation is gone. `crypto_status` `ACTIVE` does not change the plan: this system does not send crypto orders. Do not PATCH the account until `broker_setup`.
 
 ## Account
 
@@ -143,7 +169,7 @@ Sources: [Alpaca Securities Brokerage Fee Schedule](https://files.alpaca.markets
 
 ## Market data for these keys
 
-A paper-only account is entitled to IEX data only. The data client in `backend/lambda/engine/alpaca_data.py` requests the SIP feed (`feed=sip` on `https://data.alpaca.markets`) with the same paper secret. If this key is paper-only, a SIP request can be refused, and the prices used for sizing and the SPY benchmark fail with it. The account response is what says whether the key is paper-only. This memo does not change the feed.
+A paper-only account is entitled to IEX data only. This account's `status` is `ACTIVE`, not `PAPER_ONLY`, so it is not that restricted class. The data client in `backend/lambda/engine/alpaca_data.py` still requests the SIP feed (`feed=sip` on `https://data.alpaca.markets`) with the same paper secret. Whether this key is allowed SIP is still unknown: no bars call was made. This memo does not change the feed.
 
 Source: [Paper Trading](https://docs.alpaca.markets/us/docs/paper-trading), read 4 Dec 2026.
 
@@ -155,4 +181,4 @@ Source: [Paper Trading](https://docs.alpaca.markets/us/docs/paper-trading), sect
 
 ## What this does not decide
 
-The two live reads are still outstanding until the secret can be read, as the Decision section says. O10 is the owner's paper account and the secret. This memo does not mark M09-T01 done. It does not set `no_shorting`, change the data feed, place an order, or write `limits.py`.
+The live reads are done. O10 is the owner's paper account and the secret. This memo does not set `no_shorting`, change the multiplier, change the data feed, place an order, or write `limits.py`. Those wait for `broker_setup` and a separate yes for the red files.
