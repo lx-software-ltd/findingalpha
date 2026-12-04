@@ -18,6 +18,11 @@ that lacks the JSON fields the engine expects counts as not configured.
 
 `AdminApiFn` cannot read either secret. `EngineFn` can read both.
 
+`EngineFn` may call `ses:SendEmail` only when `MailSendingDomain` is set.
+The statement allows that one action, and only from
+`BriefFromLocalPart` at that domain. `AdminApiFn` has no SES permission.
+An empty domain leaves the statement out of the stack.
+
 ## Sign-in
 
 The user pool does not allow self sign-up and does not enrol an

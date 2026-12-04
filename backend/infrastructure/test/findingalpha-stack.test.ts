@@ -433,6 +433,34 @@ describe("findingalpha stack", () => {
     expect(engine).toContain("EngineFn");
   });
 
+  test("EngineFn may send mail only as the brief address, and only when a domain is set", () => {
+    const template = synthesized.toJSON() as {
+      Conditions: Record<string, unknown>;
+    };
+    expect(template.Conditions.MailSendingDomainSet).toEqual({
+      "Fn::Not": [{ "Fn::Equals": [{ Ref: "MailSendingDomain" }, ""] }],
+    });
+    const engineRole = roleIdForHandler("jobs_handler.lambda_handler");
+    const adminRole = roleIdForHandler("api_handler.lambda_handler");
+    const sesPolicies = Object.values(resources("AWS::IAM::Policy")).filter((policy) =>
+      JSON.stringify(policy.Properties.PolicyDocument).includes("ses:SendEmail"),
+    );
+    expect(sesPolicies).toHaveLength(1);
+    const policy = sesPolicies[0];
+    expect(policy.Condition).toBe("MailSendingDomainSet");
+    const roles = policy.Properties.Roles as { Ref?: string }[];
+    expect(roles.map((role) => role.Ref)).toEqual([engineRole]);
+    expect(roles.map((role) => role.Ref)).not.toContain(adminRole);
+    const document = JSON.stringify(policy.Properties.PolicyDocument);
+    expect(document).toContain("ses:FromAddress");
+    expect(document).toContain("BriefFromLocalPart");
+    expect(document).toContain("MailSendingDomain");
+    expect(document).not.toContain("ses:SendRawEmail");
+    expect(document).not.toContain("ses:SendBulkEmail");
+    const admin = policyTextForRole(adminRole);
+    expect(admin).not.toContain("ses:");
+  });
+
   test("the only schedule is EventBridge Scheduler and a failed engine invoke does not retry", () => {
     synthesized.resourceCountIs("AWS::Events::Rule", 0);
     synthesized.resourceCountIs("AWS::Scheduler::Schedule", 12);

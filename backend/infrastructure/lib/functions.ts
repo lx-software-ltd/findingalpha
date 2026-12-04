@@ -9,6 +9,7 @@ import type * as secretsmanager from "aws-cdk-lib/aws-secretsmanager";
 import type * as sqs from "aws-cdk-lib/aws-sqs";
 import { createPythonLambda } from "./constructs/python-lambda";
 import type { Parameters } from "./parameters";
+import { sesSendFromAddressStatement } from "./ses-send";
 
 const ENGINE_DIR = path.join(__dirname, "..", "..", "lambda", "engine");
 
@@ -95,6 +96,7 @@ export function defineFunctions(
       ],
     });
   }
+  grantEngineMail(scope, engineFn, parameters);
   adminFn.addEnvironment("ENGINE_FUNCTION_NAME", engineFn.functionName);
   new lambda.EventInvokeConfig(scope, "EngineFnInvokeConfig", {
     function: engineFn,
@@ -102,6 +104,27 @@ export function defineFunctions(
     maxEventAge: cdk.Duration.minutes(10),
   });
   return { adminFn, engineFn };
+}
+
+/** The statement exists only when a sending domain is set. An empty domain sends nothing. */
+function grantEngineMail(scope: cdk.Stack, engineFn: lambda.Function, parameters: Parameters) {
+  const role = engineFn.role;
+  if (!role) {
+    return;
+  }
+  const domainSet = new cdk.CfnCondition(scope, "MailSendingDomainSet", {
+    expression: cdk.Fn.conditionNot(cdk.Fn.conditionEquals(parameters.mailSendingDomain.valueAsString, "")),
+  });
+  const policy = new iam.Policy(scope, "EngineSesSend", {
+    roles: [role],
+    statements: [
+      sesSendFromAddressStatement(
+        parameters.briefFromLocalPart.valueAsString,
+        parameters.mailSendingDomain.valueAsString,
+      ),
+    ],
+  });
+  (policy.node.defaultChild as cdk.CfnResource).cfnOptions.condition = domainSet;
 }
 
 export function grantEngineSecrets(

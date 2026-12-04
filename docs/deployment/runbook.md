@@ -16,4 +16,4 @@ The schedules are in `backend/infrastructure/lib/schedules.ts`. While the tradin
 
 A tripped breaker is on the Gate page. Reset needs a note of at least 10 characters, and the cause has to have cleared. `drawdown_halt` is the exception: the owner chooses, and the note says why. Sales still run when only a buy breaker is tripped. A ledger mismatch blocks sales too.
 
-The email identity is still owner task O16. No brief is sent until that exists and `BriefEmailEnabled` is on.
+The email identity is still owner task O16. The engine may send only from `brief@<domain>`, and only when `MailSendingDomain` is set. No brief is sent until the identity is verified and `BriefEmailEnabled` is on.
