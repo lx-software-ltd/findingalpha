@@ -60,6 +60,7 @@ def create_for_batch(
             "batchId": batch_id,
             "symbol": order["symbol"],
             "side": order["side"],
+            "quantity": order.get("quantity", ""),
             "weightChange": order.get("weightChange", ""),
             "reason": order["reason"],
             "thesisId": order.get("thesisId", ""),

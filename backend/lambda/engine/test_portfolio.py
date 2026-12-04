@@ -26,6 +26,10 @@ def _thesis(symbol: str, conviction: int, decision: str = "buy") -> dict[str, ob
     return {"symbol": symbol, "decision": decision, "conviction": conviction, "status": "active"}
 
 
+def _cited_thesis(symbol: str) -> dict[str, object]:
+    return {**_thesis(symbol, 4), "citations": ["F1"], "positionEffect": "open"}
+
+
 class PortfolioTest(unittest.TestCase):
     def test_the_same_input_builds_the_same_weights(self) -> None:
         theses = [_thesis("BBB", 5), _thesis("AAA", 4), _thesis("CCC", 3, "hold")]
@@ -117,7 +121,7 @@ class PortfolioTest(unittest.TestCase):
             REGISTER,
             {"AAA": {"status": "active"}},
         )
-        self.assertEqual(buys[0]["quantity"], 2)
+        self.assertEqual(buys[0]["quantity"], 5)
         funded = portfolio.diff(
             {"BBB": 0.5},
             {"AAA": 5},
@@ -127,6 +131,96 @@ class PortfolioTest(unittest.TestCase):
             {"BBB": {"status": "active"}},
         )
         self.assertEqual(funded[-1]["quantity"], 5)
+
+    def test_an_invested_book_still_caps_turnover(self) -> None:
+        intents = portfolio.diff(
+            {"AAA": 0.4, "BBB": 0.5},
+            {"AAA": 4},
+            100,
+            {"AAA": 10, "BBB": 10},
+            REGISTER,
+            {"AAA": {"status": "active"}, "BBB": {"status": "active"}},
+        )
+        bought = next(item for item in intents if item["symbol"] == "BBB")
+        self.assertEqual(bought["quantity"], 2)
+
+    def test_ranks_keep_a_held_name_and_a_cited_avoid_removes_one(self) -> None:
+        rows = [{"symbol": f"S{index}", "rank": index + 1, "sector": "a" if index < 3 else "b"} for index in range(8)]
+        sectors: dict[str, str] = {str(row["symbol"]): str(row["sector"]) for row in rows}
+        rules = {**REGISTER, "portfolio": {**REGISTER["portfolio"], "maxPositions": 4, "sellWhenRankAbove": 6}}
+        cited = [_cited_thesis(f"S{index}") for index in range(8) if index != 0] + [
+            {"symbol": "S0", "decision": "avoid", "status": "active", "citations": ["F1"]}
+        ]
+        vetoed = portfolio.build_target(cited, rows, sectors, 1.0, rules, {"S5": 1})
+        self.assertNotIn("S0", vetoed)
+        self.assertIn("S5", vetoed)
+        self.assertEqual(len(vetoed), 4)
+        self.assertTrue(all(weight <= 0.08 + 1e-9 for weight in vetoed.values()))
+        kept = portfolio.build_target(
+            [_cited_thesis("S0"), {"symbol": "S0", "decision": "avoid", "status": "active", "citations": []}],
+            rows,
+            sectors,
+            1.0,
+            rules,
+            {"S5": 1},
+        )
+        self.assertIn("S0", kept)
+
+    def test_a_ranked_name_without_a_cited_thesis_is_not_bought(self) -> None:
+        rows = [
+            {"symbol": "AAA", "rank": 1, "sector": "a"},
+            {"symbol": "BBB", "rank": 2, "sector": "b"},
+            {"symbol": "CCC", "rank": 3, "sector": "c"},
+            {"symbol": "DDD", "rank": 4, "sector": "d"},
+        ]
+        sectors: dict[str, str] = {str(row["symbol"]): str(row["sector"]) for row in rows}
+        weights = portfolio.build_target(
+            [
+                _cited_thesis("BBB"),
+                {
+                    "symbol": "CCC",
+                    "decision": "hold",
+                    "status": "active",
+                    "positionEffect": "pass",
+                    "citations": ["F1"],
+                },
+                {"symbol": "AAA", "decision": "buy", "status": "active", "citations": []},
+            ],
+            rows,
+            sectors,
+            1.0,
+            REGISTER,
+            {"AAA": 1},
+        )
+        self.assertEqual(set(weights), {"AAA", "BBB"})
+        omitted = portfolio.build_target([_cited_thesis("BBB")], rows, sectors, 1.0, REGISTER, {"AAA": 1})
+        self.assertNotIn("AAA", omitted)
+        intents = portfolio.diff(
+            omitted, {"AAA": 1}, 1000, {"AAA": 10, "BBB": 10}, REGISTER, {}, require_citations=True
+        )
+        self.assertEqual(intents[0]["symbol"], "AAA")
+        self.assertEqual(intents[0]["side"], "sell")
+        self.assertEqual(intents[0]["quantity"], 1)
+
+    def test_a_full_book_fits_five_names_in_one_sector(self) -> None:
+        rows = [{"symbol": f"S{index}", "rank": index + 1, "sector": "a" if index < 8 else "b"} for index in range(16)]
+        sectors: dict[str, str] = {str(row["symbol"]): str(row["sector"]) for row in rows}
+        theses = [_cited_thesis(str(row["symbol"])) for row in rows]
+        weights = portfolio.build_target(theses, rows, sectors, 1.0, REGISTER)
+        self.assertEqual(sum(1 for symbol in weights if sectors[symbol] == "a"), 5)
+        self.assertEqual(sum(1 for symbol in weights if sectors[symbol] == "b"), 5)
+
+    def test_an_uncited_ranked_buy_is_not_added(self) -> None:
+        intents = portfolio.diff(
+            {"AAA": 0.5},
+            {},
+            1000,
+            {"AAA": 10},
+            REGISTER,
+            {"AAA": {"status": "active", "decision": "buy"}},
+            require_citations=True,
+        )
+        self.assertEqual(intents, [])
 
     def test_a_small_weight_change_is_left_alone(self) -> None:
         # 5 shares on 1,000 dollars is a 0.5 percent change, under the 1 percent minimum.

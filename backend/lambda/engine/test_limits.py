@@ -187,7 +187,8 @@ class LimitsTest(unittest.TestCase):
             positions={"AAA": 20},
             orders=[{"symbol": "AAA", "side": "sell", "quantity": 13, "thesisId": "t1"}],
         )
-        self.assertIn("order_too_large:AAA", sell)
+        self.assertNotIn("order_too_large:AAA", sell)
+        self.assertEqual(sell, [])
 
     def test_too_many_orders_is_blocked(self) -> None:
         symbols = [f"S{i:02d}" for i in range(41)]
@@ -223,12 +224,40 @@ class LimitsTest(unittest.TestCase):
 
     def test_buys_are_blocked_when_halted_and_sells_are_not(self) -> None:
         self.assertIn("buys_halted", _check(orders=[_buy()], buys_halted=True))
+        funded = _check(
+            equity=1000,
+            positions={"AAA": 10},
+            orders=[{"symbol": "AAA", "side": "sell", "quantity": 5, "thesisId": "t1"}, _buy(quantity=4)],
+            buys_halted=True,
+        )
+        self.assertNotIn("buys_halted", funded)
         sell = _check(
             positions={"AAA": 2},
             orders=[{"symbol": "AAA", "side": "sell", "quantity": 1, "thesisId": "t1"}],
             buys_halted=True,
         )
         self.assertEqual(sell, [])
+
+    def test_a_held_name_without_a_sector_does_not_block_another_buy(self) -> None:
+        reasons = _check(
+            equity=1000,
+            positions={"BBB": 1},
+            orders=[_buy()],
+            prices={"AAA": 10.0, "BBB": 10.0},
+            universe={"AAA", "BBB"},
+            sectors={"AAA": "tech"},
+            target_level=1.5,
+        )
+        self.assertNotIn("missing_sector:BBB", reasons)
+        bought = _check(
+            equity=1000,
+            orders=[_buy(symbol="BBB")],
+            prices={"BBB": 10.0},
+            universe={"BBB"},
+            sectors={},
+            target_level=1.5,
+        )
+        self.assertIn("missing_sector:BBB", bought)
 
     def test_a_missing_price_on_a_held_name_blocks_a_buy(self) -> None:
         reasons = _check(

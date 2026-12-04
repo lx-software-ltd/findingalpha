@@ -35,6 +35,18 @@ describe("paper pages", () => {
     expect(screen.getByText("No orders have been sent. The book opens when the owner runs setup.")).toBeTruthy();
   });
 
+  it("lists a position when the book holds one", async () => {
+    fetchJson.mockImplementation(async (path: string) => {
+      if (path.endsWith("/summary")) return { estateLabel: "Contingent exposure, not a cost" };
+      if (path.endsWith("/positions")) return { positions: [{ symbol: "AAA", quantity: "4" }] };
+      return { history: [] };
+    });
+    renderPage("portfolio");
+    expect(await screen.findByText("AAA")).toBeTruthy();
+    expect(screen.getByText("4")).toBeTruthy();
+    expect(screen.queryByText("No orders have been sent. The book opens when the owner runs setup.")).toBeNull();
+  });
+
   it("shows the gate without a live phase", async () => {
     fetchJson.mockResolvedValue({
       phase: "build",

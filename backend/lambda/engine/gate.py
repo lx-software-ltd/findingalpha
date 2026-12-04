@@ -113,12 +113,23 @@ def observed(records: Any, register: Mapping[str, Any], today: date) -> tuple[di
     snaps = records.query_pk("PORTFOLIO#paper", "SNAP#")
     opening = [row for row in records.query_pk("PORTFOLIO#paper", "LEDGER#") if row.get("type") == "opening_balance"]
     started = bool(opening)
-    first = _first_day(snaps, opening)
+    invested = [row for row in snaps if _positive(row.get("gross"))]
+    first = _first_day(invested, [])
     if first is not None:
         evidence["paperDays"] = (today - first).days
-    levels = [row for row in snaps if "level" in row]
-    if levels:
-        evidence["leverageRulesActiveDays"] = len(levels)
+    applied = [row for row in snaps if row.get("rulesApplied") is True]
+    if applied:
+        evidence["leverageRulesActiveDays"] = len(applied)
+    cited = _cited_orders(records)
+    if cited is not None:
+        evidence["ordersWithThesisAndCitation"] = cited
+    cost = _monthly_cost(records)
+    if cost is not None:
+        evidence["monthlyCostWithinBudget"] = cost
+    if _kb_passed(records):
+        evidence["kbEvaluationPassed"] = True
+    if records.query_pk("SHADOW#paper", "BOOK#"):
+        evidence["screenShadowRecorded"] = True
     rate = _success_rate(records, today)
     if rate is not None:
         evidence["jobSuccessRate"] = rate
@@ -163,6 +174,59 @@ def _provisional(register: Mapping[str, Any]) -> int:
         elif isinstance(value, list):
             count += sum(isinstance(item, dict) and item.get("status") == "provisional" for item in value)
     return count
+
+
+def _positive(value: object) -> bool:
+    number = _number(value)
+    return number is not None and number > 0
+
+
+def _cited_orders(records: Any) -> float | None:
+    """Share of buy orders whose thesis id points at a thesis with a citation."""
+    buys = [row for row in records.query_pk("PORTFOLIO#paper", "ORDER#") if row.get("side") == "buy"]
+    if not buys:
+        return None
+    getter = getattr(records, "get", None)
+    cited = 0
+    for order in buys:
+        thesis_id = str(order.get("thesisId") or "")
+        digest = str(order.get("registerHash") or "")
+        symbol, _sep, version = thesis_id.partition("/")
+        if not symbol or not version or thesis_id == "thesis" or digest in {"", "hash"} or getter is None:
+            continue
+        thesis = getter(f"THESIS#{symbol}", version) or {}
+        citations = thesis.get("citations") if isinstance(thesis, dict) else None
+        if isinstance(citations, list) and citations:
+            cited += 1
+    return cited / len(buys)
+
+
+def _monthly_cost(records: Any) -> float | None:
+    """The largest of the last three recorded months. Fewer than three stays unmeasured."""
+    amounts: list[tuple[str, float]] = []
+    for row in records.query_pk("PORTFOLIO#paper", "LEDGER#"):
+        if row.get("type") != "running_cost":
+            continue
+        number = _number(row.get("amountUsd"))
+        if number is None:
+            continue
+        amounts.append((str(row.get("ts") or row.get("sk") or ""), abs(number)))
+    last = sorted(amounts)[-3:]
+    if len(last) < 3:
+        return None
+    return max(amount for _stamp, amount in last)
+
+
+def _kb_passed(records: Any) -> bool:
+    getter = getattr(records, "get", None)
+    if getter is None:
+        return False
+    row = getter("KB#eval", "LATEST") or {}
+    if not isinstance(row, dict):
+        return False
+    hit_at_8 = _number(row.get("hitAt8"))
+    hit_at_3 = _number(row.get("hitAt3"))
+    return hit_at_8 is not None and hit_at_3 is not None and hit_at_8 >= 16 and hit_at_3 >= 12
 
 
 def _first_day(snaps: list[dict[str, Any]], opening: list[dict[str, Any]]) -> date | None:

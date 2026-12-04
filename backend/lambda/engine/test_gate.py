@@ -36,6 +36,7 @@ class GateTest(unittest.TestCase):
             "provisionalRegisterEntries": 0,
             "kbEvaluationPassed": True,
             "ownerTasksDone": "O17",
+            "screenShadowRecorded": True,
             "backtestHash": "abc",
             "registerHash": "abc",
             "backtestBeatsNetBenchmark": True,
@@ -51,6 +52,7 @@ class GateTest(unittest.TestCase):
             "provisionalRegisterEntries": 4,
             "kbEvaluationPassed": False,
             "ownerTasksDone": "O15",
+            "screenShadowRecorded": False,
             "backtestHash": "abc",
             "registerHash": "abc",
             "backtestBeatsNetBenchmark": False,
@@ -130,6 +132,34 @@ class GateTest(unittest.TestCase):
         rows = gate.evaluate("2026-12-04", evidence)
         found = next(item for item in rows if item["id"] == "backtestBeatsNetBenchmark")
         self.assertEqual(found["status"], "not_measurable")
+
+    def test_only_an_invested_day_and_an_applied_rule_count(self) -> None:
+        class Store:
+            def query_pk(self, pk: str, prefix: str = "") -> list:
+                del pk
+                if prefix == "SNAP#":
+                    return [
+                        {"date": "2026-12-01", "gross": 0, "level": 1},
+                        {"date": "2026-12-02", "gross": 1, "rulesApplied": True},
+                        {"date": "2026-12-03", "gross": 1, "rulesApplied": False, "level": 1},
+                    ]
+                if prefix == "BOOK#":
+                    return [{"sk": "BOOK#2026-12-02"}]
+                return []
+
+            def query_gsi1(self, pk: str, prefix: str = "") -> list:
+                del pk, prefix
+                return []
+
+            def get(self, pk: str, sk: str) -> None:
+                del pk, sk
+                return None
+
+        evidence, started = gate.observed(Store(), {"factors": []}, date(2026, 12, 4))
+        self.assertFalse(started)
+        self.assertEqual(evidence["paperDays"], 2)
+        self.assertEqual(evidence["leverageRulesActiveDays"], 1)
+        self.assertIs(evidence["screenShadowRecorded"], True)
 
 
 if __name__ == "__main__":

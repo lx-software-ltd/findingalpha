@@ -57,7 +57,14 @@ def _tick(_event: dict[str, Any], _run: job_runs.JobRun, _context: Any = None) -
 
 
 def _daily(event: dict[str, Any], _run: job_runs.JobRun, context: Any = None) -> dict[str, Any]:
-    return ingest_jobs.ingest_daily(event, context)
+    try:
+        import cycle_data
+
+        names = cycle_data.news_symbols()
+    except Exception as exc:
+        _log_event("warning", tag="news_symbols", error=type(exc).__name__)
+        names = []
+    return ingest_jobs.ingest_daily(event, context, news_symbols=names)
 
 
 def _weekly(event: dict[str, Any], _run: job_runs.JobRun, context: Any = None) -> dict[str, Any]:

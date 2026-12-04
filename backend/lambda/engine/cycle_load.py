@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import logging
 from datetime import date, timedelta
 from decimal import Decimal
-from typing import Any
+from typing import Any, Callable
 from zoneinfo import ZoneInfo
 
+logger = logging.getLogger(__name__)
 _NEW_YORK = ZoneInfo("America/New_York")
 
 
@@ -37,6 +39,9 @@ def reconcile_call(
         "prices": prices,
         "dates": dates,
         "dividends": dividends if dividends is not None else _dividends(dates),
+        "level": _stored_level(records)[0],
+        "rules_applied": _stored_level(records)[1],
+        "settlement_debits": _borrowed(records, dates),
     }
 
 
@@ -65,21 +70,23 @@ def daily_call(
             return {"ok": False, "status": "failed", "error": "prices missing"}
     priced = {symbol: Decimal(str(value)) for symbol, value in prices.items()}
     switches = _switches(leverage_enabled, committee_enabled)
+    held = set(ledger.positions(records))
+    facts = _daily_facts(records, held, day.isoformat(), leverage_enabled=switches[0])
     return {
         "date": day.isoformat(),
         "today": day,
         "records": records,
         "register": _register(register),
         "theses": theses if theses is not None else _theses(),
-        "snapshots": {},
+        "snapshots": facts["snapshots"],
         "positions": ledger.positions(records),
         "prices": priced,
         "equity": ledger.equity(priced, records),
-        "costs": {},
-        "filings": {},
-        "news": {},
+        "costs": facts["costs"],
+        "filings": facts["filings"],
+        "news": facts["news"],
         "universe": set(priced),
-        "market": market,
+        "market": market if market is not None else facts["market"],
         "equity_series": _series(records),
         "current_level": _level(records),
         "leverage_enabled": switches[0],
@@ -218,9 +225,25 @@ def _level(records: Any) -> float:
 
 
 def _theses() -> list[dict[str, Any]]:
+    """Active theses, plus the newest exit for a symbol that has no active row.
+
+    A cited avoid is an exit. The ranked book has to see it or it buys the name.
+    """
     import store
 
-    return [dict(row) for row in store.query_gsi1("THESIS_ACTIVE")]
+    active = [dict(row) for row in store.query_gsi1("THESIS_ACTIVE") if isinstance(row, dict)]
+    covered = {str(row.get("symbol") or "") for row in active}
+    latest: dict[str, dict[str, Any]] = {}
+    for row in store.query_gsi1("THESIS_EXIT"):
+        if not isinstance(row, dict):
+            continue
+        symbol = str(row.get("symbol") or "")
+        if not symbol or symbol in covered:
+            continue
+        current = latest.get(symbol)
+        if current is None or str(row.get("sk") or "") > str(current.get("sk") or ""):
+            latest[symbol] = dict(row)
+    return active + list(latest.values())
 
 
 def _switches(leverage: bool | None, committee: bool | None) -> tuple[bool, bool]:
@@ -283,11 +306,80 @@ def _closes() -> tuple[dict[str, float] | None, str, str]:
         sessions = market_files.sessions(bucket)
         if not sessions:
             return None, "", ""
-        newest = sessions[-1]
-        previous = sessions[-2] if len(sessions) > 1 else newest
-        return market_files.raw_closes(bucket, newest, sessions), newest, previous
+        newest, expected = market_files.priced_session(bucket, sessions, _today().isoformat())
+        if not newest:
+            return None, "", expected
+        return market_files.raw_closes(bucket, newest, sessions), newest, expected
     except Exception:
         return None, "", ""
+
+
+def remember_level(records: Any, level: float, rules_applied: bool) -> None:
+    """Keep the leverage decision for the next reconcile and the newest snapshot."""
+    import ledger
+
+    records.put({"pk": ledger.PK, "sk": "LEVEL", "level": float(level), "rulesApplied": bool(rules_applied)})
+    snaps = records.query_pk(ledger.PK, "SNAP#")
+    if not snaps:
+        return
+    last = snaps[-1]
+    last["level"] = float(level)
+    last["rulesApplied"] = bool(rules_applied)
+    records.put(last)
+
+
+def _stored_level(records: Any) -> tuple[float, bool]:
+    import ledger
+
+    row = records.get(ledger.PK, "LEVEL") or {}
+    try:
+        level = float(row.get("level") or 1)
+    except (TypeError, ValueError):
+        level = 1.0
+    return level, bool(row.get("rulesApplied"))
+
+
+def _borrowed(records: Any, dates: list[str]) -> dict[str, float]:
+    """The cash debit at the end of each date. A later fill is not charged backward."""
+    import ledger
+
+    entries = [entry for entry in records.query_pk(ledger.PK, "LEDGER#") if not entry.get("synthetic")]
+    found: dict[str, float] = {}
+    for day in dates:
+        total = Decimal("0")
+        for entry in entries:
+            if str(entry.get("ts") or "")[:10] <= day:
+                total += _money(entry.get("amountUsd"))
+        found[day] = float(max(Decimal("0"), -total))
+    return found
+
+
+def _money(value: object) -> Decimal:
+    try:
+        return Decimal(str(value or "0"))
+    except Exception:
+        return Decimal("0")
+
+
+def _daily_facts(records: Any, symbols: set[str], day: str, *, leverage_enabled: bool = False) -> dict[str, Any]:
+    """Each fact stands alone. The full price history is loaded only while leverage is on."""
+    import cycle_data
+
+    facts: dict[str, Any] = {"snapshots": {}, "costs": {}, "filings": {}, "news": {}, "market": None}
+    _one_fact(facts, "snapshots", lambda: cycle_data.factor_snapshots(symbols))
+    _one_fact(facts, "filings", lambda: cycle_data.filing_counts(symbols))
+    _one_fact(facts, "news", lambda: cycle_data.news_counts(symbols, day))
+    _one_fact(facts, "costs", lambda: cycle_data.average_costs(records))
+    if leverage_enabled:
+        _one_fact(facts, "market", lambda: cycle_data.market(day))
+    return facts
+
+
+def _one_fact(facts: dict[str, Any], name: str, load: Callable[[], Any]) -> None:
+    try:
+        facts[name] = load()
+    except Exception as exc:
+        logger.warning("daily fact %s unavailable error=%s", name, type(exc).__name__)
 
 
 def _dividends(dates: list[str]) -> list[dict[str, Any]]:

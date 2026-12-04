@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { mockAdminFetch } from "./mockAdminApi";
+import { resetAdminMockState, restoreMockHolds } from "./routes/context";
 import { resetSystemMock } from "./routes/system";
 
 describe("mock admin api", () => {
@@ -67,5 +68,18 @@ describe("mock admin api", () => {
     await mockAdminFetch("/v1/admin/owner-tasks/O04", { method: "PUT", body: JSON.stringify({ done: true }) });
     const tasks = await (await mockAdminFetch("/v1/admin/owner-tasks")).json();
     expect(tasks.done.O04).toBeDefined();
+  });
+
+  it("keeps a veto after a reload", async () => {
+    resetAdminMockState();
+    const vetoed = await mockAdminFetch("/v1/admin/holds/hold-aaa/veto", {
+      method: "POST",
+      body: JSON.stringify({ note: "not this one" }),
+    });
+    expect(vetoed.status).toBe(200);
+    restoreMockHolds();
+    const holds = await (await mockAdminFetch("/v1/admin/holds")).json();
+    expect(holds.holds[0].status).toBe("vetoed");
+    resetAdminMockState();
   });
 });

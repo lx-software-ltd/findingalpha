@@ -17,6 +17,17 @@ class BreakersTest(unittest.TestCase):
     def test_a_read_error_blocks(self) -> None:
         self.assertEqual(breakers.blocking("sell", _Broken()), ["unreadable"])
 
+    def test_a_second_trip_does_not_alert_again(self) -> None:
+        records = MemoryRecords()
+        sent: list[str] = []
+
+        def _alert(_subject: str, lines: list[str]) -> None:
+            sent.append(lines[0])
+
+        breakers.trip("drawdown_halt", "drawdown", {}, records, "2026-12-04", alert=_alert)
+        breakers.trip("drawdown_halt", "still down", {}, records, "2026-12-05", alert=_alert)
+        self.assertEqual(sent, ["drawdown"])
+
     def test_tripping_twice_keeps_the_first_reason(self) -> None:
         records = MemoryRecords()
         breakers.trip("data_stale", "first", {}, records, "2026-12-04")

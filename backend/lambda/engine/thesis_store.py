@@ -5,12 +5,15 @@
 - ``open``: a buy of a name we do not hold. M09 may open a position.
 - ``keep``: a buy or a hold of a name we already hold. M09 leaves it.
 - ``pass``: a hold of a name we do not hold. M09 does not open a position.
-- ``exit``: an avoid of a name we hold. M09 sells. ``reason`` is the chair's
-  rationale. ``invalid`` is true when the model output failed validation.
+- ``exit``: an avoid that cites a source. The ranked book will not buy the
+  name, and a holding is sold. ``reason`` is the chair's rationale.
+  ``invalid`` is true when the model output failed validation.
 
-Avoid on a name we do not hold writes nothing. The new version is written
-before the previous active row is superseded, so a crash cannot leave the
-symbol with no thesis.
+An avoid without a citation writes nothing. A cited avoid is stored even
+when the name is not held, so the ranked book can refuse it. A buy that the
+decline rule turned into an avoid, and an invalid avoid, still write nothing
+for a name we do not hold. The new version is written before the previous
+active row is superseded, so a crash cannot leave the symbol with no thesis.
 """
 
 from __future__ import annotations
@@ -30,7 +33,9 @@ def apply(case: dict[str, Any], *, now: str | None = None) -> dict[str, Any] | N
     if decision not in {"buy", "hold", "avoid"} or not symbol:
         return None
     held = bool(case.get("held"))
-    if decision == "avoid" and not held:
+    citations = case.get("citations") or chair.get("citations") or []
+    refused = bool(chair.get("buyRefused") or chair.get("invalid"))
+    if decision == "avoid" and (not _cited(citations) or (not held and refused)):
         return None
     stamp = now or timeutil.now_iso()
     effect = _effect(str(decision), held)
@@ -85,6 +90,10 @@ def retire_unconfirmed(kept: set[str], held: set[str]) -> list[str]:
         seen.add(symbol)
         retired.append(symbol)
     return retired
+
+
+def _cited(citations: object) -> bool:
+    return isinstance(citations, list) and any(str(item).strip() for item in citations)
 
 
 def _effect(decision: str, held: bool) -> str:

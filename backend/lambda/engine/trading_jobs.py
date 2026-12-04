@@ -127,6 +127,9 @@ def reconcile(_event: dict[str, Any], _run: Any, _context: Any = None) -> dict[s
         spec["prices"],
         dates=spec["dates"],
         dividends=spec["dividends"],
+        settlement_debits=spec.get("settlement_debits"),
+        level=float(spec.get("level") or 1.0),
+        rules_applied=bool(spec.get("rules_applied")),
     )
 
 

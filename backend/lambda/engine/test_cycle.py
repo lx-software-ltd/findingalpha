@@ -7,6 +7,7 @@ import unittest
 from datetime import date
 from decimal import Decimal
 from typing import Any
+from unittest.mock import patch
 
 import brief
 import brief_email
@@ -309,6 +310,37 @@ class CycleTest(unittest.TestCase):
             blockers=lambda _side: [],
         )
         self.assertEqual(len(done["submitted"]), 1)
+
+    def test_a_buy_waits_until_the_hold_time(self) -> None:
+        records = MemoryRecords()
+        orders.propose(
+            [{"symbol": "BBB", "side": "buy", "quantity": 1, "reason": "rebalance"}],
+            {"BBB": "thesis-2"},
+            "hash",
+            "rebalance",
+            {"BBB": 10.0},
+            records=records,
+            batch_id="batch-1",
+        )
+        holds.create_for_batch("batch-1", records, today=date(2026, 12, 4))
+        broker = FakeBroker()
+        broker.account_row = {"equity": "1000", "cash": "1000"}
+        broker.clock_row = {"is_open": True}
+        kwargs: dict[str, Any] = dict(
+            broker=broker,
+            records=records,
+            register=REGISTER,
+            prices={"BBB": 10.0},
+            trading_enabled=True,
+            blockers=lambda _side: [],
+        )
+        with patch("cycle_data.sectors", return_value={"BBB": "tech"}):
+            early = execution.continue_open(**kwargs, now="2026-12-07T14:31:00+00:00")
+            self.assertEqual(early["submitted"], [])
+            self.assertEqual(broker.submitted, [])
+            later = execution.continue_open(**kwargs, now="2026-12-07T14:46:00+00:00")
+        self.assertEqual(len(later["submitted"]), 1)
+        self.assertEqual(len(broker.submitted), 1)
 
     def test_a_buy_that_moved_too_far_is_blocked(self) -> None:
         records = MemoryRecords()

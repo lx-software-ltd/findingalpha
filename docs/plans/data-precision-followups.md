@@ -59,7 +59,7 @@ do not take its code or its data.
 
 ## Timing
 
-The monthly rebalance runs on the first Saturday at 08:00 Hong Kong
+The monthly rebalance runs on the first Saturday at 18:00 Hong Kong
 time (`MonthlyRebalanceSchedule`). The owner asked for the accepted
 formulas on 4 December 2026, so this change includes them. Reported
 factors do not enter the composite. Earnings yield and free-cash-flow

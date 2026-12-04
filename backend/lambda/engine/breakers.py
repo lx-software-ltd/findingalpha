@@ -45,6 +45,10 @@ def trip(name: str, reason: str, details: dict[str, Any], records: Any, now: str
     records.put(item)
     if alert is not None:
         alert(f"breaker {name}", [reason])
+    else:
+        import cycle_alert
+
+        cycle_alert.notify(f"breaker-{name}", f"findingalpha breaker {name}", [reason], records)
     return item
 
 

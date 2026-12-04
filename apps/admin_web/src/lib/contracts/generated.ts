@@ -164,6 +164,10 @@ export const gate = {
     {
       "id": "ownerTasksDone",
       "through": "O17"
+    },
+    {
+      "id": "screenShadowRecorded",
+      "equals": true
     }
   ]
 } as const;
@@ -744,7 +748,9 @@ export const methodology = {
     "maxSectorWeight": 0.25,
     "cashBufferWeight": 0.02,
     "minTradeWeight": 0.01,
-    "maxMonthlyTurnover": 0.25
+    "maxMonthlyTurnover": 0.25,
+    "sellWhenRankAbove": 40,
+    "selection": "screen_rank"
   },
   "leverage": {
     "status": "provisional",
@@ -770,6 +776,7 @@ export const methodology = {
     },
     "trimWhenAboveLevelBy": 0.05,
     "haltBuysAtPortfolioDrawdown": 0.2,
+    "haltBuysFundsRotation": true,
     "marginRateAnnual": 0.065
   },
   "execution": {

@@ -79,6 +79,31 @@ class PortfolioApiTest(unittest.TestCase):
         self.assertEqual(held, [{"symbol": "AAA", "quantity": "2"}])
         self.assertEqual(briefs[0]["headline"], "No action today")
 
+    def test_a_hold_shows_the_order_quantity(self) -> None:
+        records = MemoryRecords()
+        records.put(
+            {
+                "pk": "PORTFOLIO#paper",
+                "sk": "ORDER#1",
+                "orderId": "1",
+                "symbol": "AAA",
+                "quantity": 4,
+            }
+        )
+        records.put(
+            {
+                "pk": "PORTFOLIO#paper",
+                "sk": "HOLD#1",
+                "holdId": "1",
+                "orderId": "1",
+                "symbol": "AAA",
+                "executeAt": "2026-12-07T09:45:00-05:00",
+            }
+        )
+        with patch("store.query_pk", records.query_pk):
+            holds = json.loads(portfolio_api.list_holds({})["body"])["holds"]
+        self.assertEqual(holds[0]["quantity"], 4)
+
 
 if __name__ == "__main__":
     unittest.main()

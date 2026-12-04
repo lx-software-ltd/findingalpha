@@ -111,8 +111,11 @@ def _stages(
     if leverage_on and market is None:
         market = _market()
     level = leverage.target_level(cycle_load._level(records), market, drawdown, register, leverage_on, True)
-    target = portfolio.build_target(list(by_symbol.values()), rows, sectors, level, register)
+    cycle_load.remember_level(records, level, leverage_on)
+    arguments = (list(by_symbol.values()), rows, sectors, level, register, held)
+    target = portfolio.build_target(*arguments)
     priced = closes if closes is not None else (cycle_load._closes()[0] or {})
+    _store_shadow(records, day, stamp, arguments, rows, priced)
     missing_held = sorted(symbol for symbol in held if symbol not in priced)
     if missing_held:
         return {"ok": False, "status": "failed", "error": "prices missing", "symbols": missing_held}
@@ -123,11 +126,20 @@ def _stages(
         notes.append(f"{len(target)} names qualify, fewer than the minimum. The rest stays in cash.")
     prices = {symbol: float(priced[symbol]) for symbol in set(target) | set(held)}
     equity = float(ledger.equity(prices, records))
-    intents = portfolio.diff(target, held, equity, prices, register, by_symbol)
-    if leverage.buys_halted(drawdown, register) or breakers.blocking("buy", records):
+    ranked = any(isinstance(row.get("rank"), int) for row in rows)
+    intents = portfolio.diff(target, held, equity, prices, register, by_symbol, require_citations=ranked)
+    blocked = breakers.blocking("buy", records)
+    drawdown_halt = leverage.buys_halted(drawdown, register) or "drawdown_halt" in blocked
+    other_blocks = [name for name in blocked if name != "drawdown_halt"]
+    rotation = register.get("leverage", {}).get("haltBuysFundsRotation", True) is not False
+    if other_blocks or (drawdown_halt and not rotation):
         if any(item["side"] == "buy" for item in intents):
             notes.append("Buys are halted. Only sales were proposed.")
         intents = [item for item in intents if item["side"] == "sell"]
+    elif drawdown_halt:
+        if any(item["side"] == "buy" for item in intents):
+            notes.append("Buys are limited to sale proceeds.")
+        intents = portfolio.limit_buys_to_sell_proceeds(intents, prices)
     base = {"level": level, "target": target, "notes": notes, "equity": equity}
     if not intents:
         return {"ok": True, "status": "no_orders", "orders": [], **base}
@@ -241,38 +253,54 @@ def _thesis_id(thesis: dict[str, Any]) -> str:
 
 
 def _screen_rows(symbols: set[str]) -> list[dict[str, Any]]:
-    """Composite and sector for the named symbols from the newest screen."""
-    import config
-    import s3io
-    import store
+    """The newest screen, including ranks. A failure leaves the book unranked."""
+    try:
+        import cycle_data
 
-    latest = store.query_gsi1_latest("SCREENS", 1)
-    if not latest:
+        return cycle_data.screen_rows(symbols)
+    except Exception:
+        logger.warning("screen rows unavailable")
         return []
-    key = f"screens/date={latest[0].get('asOf')}/scores.jsonl.gz"
-    bucket = config.data_bucket_name()
-    if not s3io.exists(bucket, key):
-        return []
-    return [
-        {"symbol": str(row["symbol"]), "composite": row.get("composite"), "sector": row.get("sector") or ""}
-        for row in s3io.get_jsonl_gz(bucket, key)
-        if isinstance(row, dict) and str(row.get("symbol") or "") in symbols
-    ]
+
+
+def _store_shadow(
+    records: Any,
+    day: date,
+    stamp: str,
+    arguments: tuple[Any, ...],
+    rows: list[dict[str, Any]],
+    priced: dict[str, float],
+) -> None:
+    """The screen book before committee vetoes, kept beside the paper book.
+
+    A name with no price is left out, matching the book that can actually trade.
+    """
+    if not any(isinstance(row.get("rank"), int) for row in rows):
+        return
+    shadow = portfolio.build_target(*arguments, apply_vetoes=False, require_thesis=False)
+    for symbol in [symbol for symbol in shadow if symbol not in priced]:
+        shadow.pop(symbol)
+    records.put(
+        {
+            "pk": "SHADOW#paper",
+            "sk": f"BOOK#{day.isoformat()}",
+            "date": day.isoformat(),
+            "symbols": sorted(shadow),
+            "weights": {symbol: round(weight, 4) for symbol, weight in shadow.items()},
+            "at": stamp,
+        }
+    )
 
 
 def _market() -> dict[str, float] | None:
     """SPY trend and volatility for the leverage decision. Missing data steps down."""
     try:
-        import config
-        import market_files
+        import cycle_data
+        import cycle_load
 
-        bucket = config.data_bucket_name()
-        calendar = market_files.sessions(bucket)
-        if not calendar:
-            return None
-        _used, bars = market_files.closes_for_screen(bucket, calendar[-1], calendar)
-        return leverage.market_state([float(bar["close"]) for bar in bars.get("SPY") or []])
-    except Exception:
+        return cycle_data.market(cycle_load._today().isoformat())
+    except Exception as exc:
+        logger.warning("market state unavailable error=%s", type(exc).__name__)
         return None
 
 

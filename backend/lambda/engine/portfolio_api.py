@@ -38,7 +38,16 @@ def ledger_entries(_event: dict[str, Any]) -> dict[str, Any]:
 
 
 def list_holds(_event: dict[str, Any]) -> dict[str, Any]:
-    return _json_response(200, {"holds": _rows("HOLD#")})
+    """Holds, with the order quantity filled in when the hold row does not store one."""
+    holds = _rows("HOLD#")
+    orders = {str(row.get("orderId") or ""): row for row in _rows("ORDER#")}
+    for hold in holds:
+        if hold.get("quantity") not in (None, ""):
+            continue
+        order = orders.get(str(hold.get("orderId") or ""))
+        if order and order.get("quantity") not in (None, ""):
+            hold["quantity"] = order["quantity"]
+    return _json_response(200, {"holds": holds})
 
 
 def veto_hold(event: dict[str, Any]) -> dict[str, Any]:
