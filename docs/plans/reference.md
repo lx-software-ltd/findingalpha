@@ -329,12 +329,12 @@ Scheduler schedules (not `events.Rule`) with an IAM-role target.
 | `brief_send` | `findingalpha-brief-send` | `30 13 ? * TUE-SAT *` | Asia/Hong_Kong | `BriefEmailEnabled` |
 | `execute_holds` | `findingalpha-execute-holds` | `45 9 ? * MON-FRI *` | America/New_York | `TradingEnabled` |
 | `post_trade` | `findingalpha-post-trade` | `30 16 ? * MON-FRI *` | America/New_York | `TradingEnabled` |
-| `weekly_refresh` | `findingalpha-weekly-refresh` | `0 8 ? * SUN *` | Asia/Hong_Kong | `IngestEnabled` |
-| `monthly_rebalance` | `findingalpha-monthly-rebalance` | `0 8 ? * 7#1 *` | Asia/Hong_Kong | `CommitteeEnabled` |
+| `weekly_refresh` | `findingalpha-weekly-refresh` | `0 13 ? * SAT *` | Asia/Hong_Kong | `IngestEnabled` |
+| `monthly_rebalance` | `findingalpha-monthly-rebalance` | `0 18 ? * SAT#1 *` | Asia/Hong_Kong | `CommitteeEnabled` |
 | `monthly_review` | `findingalpha-monthly-review` | `0 10 ? * 1#1 *` | Asia/Hong_Kong | `CommitteeEnabled` |
 | `tick` | `findingalpha-tick` | `rate(15 minutes)` | | none |
 
-`7#1` is the first Saturday and `1#1` the first Sunday in EventBridge
+`SAT#1` is the first Saturday and `1#1` the first Sunday in EventBridge
 cron syntax. Check both in the Scheduler console after the first deploy.
 
 A job that is switched off still writes a job run with status
