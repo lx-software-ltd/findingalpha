@@ -251,8 +251,8 @@ Stored as `BRIEF#<date>` / `DAILY` or `REBALANCE` and at
 
 `brief_email.py`:
 
-- `subject(brief)`: `findingalpha 2026-11-17: no action` or
-  `findingalpha 2026-11-17: 3 orders planned`.
+- `subject(brief)`: `[FA] 2026-11-17 Daily Brief: no action` or
+  `[FA] 2026-11-17 Daily Brief: 3 orders planned`.
 - `render_text(brief)` and `render_html(brief)`: a single-column
   layout with inline styles, no images, no scripts. Every value goes
   through `html.escape`. Links point only at `ADMIN_WEB_ORIGIN`.

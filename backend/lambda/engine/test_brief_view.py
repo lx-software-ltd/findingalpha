@@ -147,7 +147,7 @@ class BriefJobsTest(unittest.TestCase):
         self.assertEqual(compiled["planned"], 1)
         self.assertTrue(first["sent"])
         self.assertFalse(second["sent"])
-        self.assertEqual(sent, ["findingalpha 2026-12-03: 1 order planned"])
+        self.assertEqual(sent, ["[FA] 2026-12-03 Daily Brief: 1 order planned"])
 
     def test_send_fails_when_the_brief_was_not_compiled(self) -> None:
         with patch("store.get", return_value=None), patch("brief_view.last_session", return_value="2026-12-03"):

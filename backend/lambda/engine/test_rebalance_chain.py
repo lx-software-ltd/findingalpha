@@ -219,7 +219,7 @@ class RebalanceChainTest(unittest.TestCase):
             second = _propose(records, send=_send)
         self.assertTrue(first["brief"]["sent"])
         self.assertEqual(second["status"], "unchanged")
-        self.assertEqual(sent, ["findingalpha rebalance 2026-12-04: 3 orders planned"])
+        self.assertEqual(sent, ["[FA] 2026-12-04 Rebalance Brief: 3 orders planned"])
 
     def test_a_failed_proposal_fails_the_parent_job_row(self) -> None:
         with (
