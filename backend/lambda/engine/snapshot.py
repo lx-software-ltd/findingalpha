@@ -45,7 +45,7 @@ def build(
     maps = fundamentals_pit.load_tag_maps()
     body: dict[str, Any] = {"symbol": symbol, "cik": cik, "asOf": on}
     for field in maps.get("flows") or {}:
-        body[f"{field}_ttm"] = fundamentals_pit.ttm(visible, field)
+        body[f"{field}_ttm"] = fundamentals_pit.ttm(visible, field, as_of=on)
     for field in maps.get("stocks") or {}:
         body[field] = fundamentals_pit.latest_stock(visible, field)
         body[f"{field}_avg"] = fundamentals_pit.average_stock(visible, field)

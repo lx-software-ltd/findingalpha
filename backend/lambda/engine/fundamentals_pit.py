@@ -299,6 +299,13 @@ def _combine_shares(group: list[dict[str, Any]]) -> dict[str, Any] | None:
     return base
 
 
+def _stale(end: date, as_of: str | None) -> bool:
+    day = _as_date(as_of)
+    if day is None:
+        return False
+    return (day - end).days > _TTM_MAX_AGE_DAYS
+
+
 def _class_of(row: dict[str, Any]) -> str | None:
     return period_class(_as_date(row["start"]) or date.min, _as_date(row["end"]) or date.min)
 
@@ -311,8 +318,15 @@ def _year_to_date(row: dict[str, Any], fy_end: date) -> bool:
     return abs((start - (fy_end + timedelta(days=1))).days) <= 10
 
 
-def ttm(rows_as_of: list[dict[str, Any]], field: str) -> float | None:
-    """Trailing twelve months: FY + YTD - YTD_prev, or FY when no later year-to-date exists."""
+# The same age as a share count. An older flow is not this period's trailing figure.
+_TTM_MAX_AGE_DAYS = 450
+
+
+def ttm(rows_as_of: list[dict[str, Any]], field: str, as_of: str | None = None) -> float | None:
+    """Trailing twelve months: FY + YTD - YTD_prev, or FY when no later year-to-date exists.
+
+    With ``as_of``, a figure whose period ended more than 450 days earlier is missing.
+    """
     flows = [row for row in rows_as_of if row["field"] == field and row["kind"] == "flow"]
     annual = [row for row in flows if _class_of(row) == "year"]
     if not annual:
@@ -321,11 +335,18 @@ def ttm(rows_as_of: list[dict[str, Any]], field: str) -> float | None:
     fy_end = _as_date(fy["end"])
     assert fy_end is not None  # nosec B101
     later = [row for row in flows if row["end"] > fy["end"] and _year_to_date(row, fy_end)]
-    if not later:
+    covered = fy_end
+    ytd: dict[str, Any] | None = None
+    if later:
+        ytd = max(later, key=lambda row: row["end"])
+        ytd_end = _as_date(ytd["end"])
+        assert ytd_end is not None  # nosec B101
+        covered = ytd_end
+    if _stale(covered, as_of):
+        return None
+    if ytd is None:
         return float(fy["value"])
-    ytd = max(later, key=lambda row: row["end"])
-    ytd_end = _as_date(ytd["end"])
-    assert ytd_end is not None  # nosec B101
+    ytd_end = covered
     target = ytd_end - timedelta(days=365)
     same = [row for row in flows if _class_of(row) == _class_of(ytd)]
     previous = [

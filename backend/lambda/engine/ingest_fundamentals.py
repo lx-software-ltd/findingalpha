@@ -312,7 +312,7 @@ def coverage_report(
             continue
         visible = fundamentals_pit.as_of(list(s3io.get_jsonl_gz(name, key, client=client)), day.isoformat())
         for field in flow_fields:
-            if fundamentals_pit.ttm(visible, field) is not None:
+            if fundamentals_pit.ttm(visible, field, as_of=day.isoformat()) is not None:
                 counts[field] += 1
         for field in stock_fields:
             if _fresh_stock(visible, field, day):

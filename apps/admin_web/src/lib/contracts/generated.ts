@@ -249,7 +249,7 @@ export const jobs = {
     {
       "name": "weekly_refresh",
       "scheduleName": "findingalpha-weekly-refresh",
-      "cron": "0 8 ? * SUN *",
+      "cron": "0 13 ? * SAT *",
       "timeZone": "Asia/Hong_Kong",
       "killSwitch": "IngestEnabled",
       "manualRun": true,
@@ -276,7 +276,7 @@ export const jobs = {
     {
       "name": "monthly_rebalance",
       "scheduleName": "findingalpha-monthly-rebalance",
-      "cron": "0 8 ? * 7#1 *",
+      "cron": "0 18 ? * SAT#1 *",
       "timeZone": "Asia/Hong_Kong",
       "killSwitch": "CommitteeEnabled",
       "manualRun": true,
