@@ -44,11 +44,11 @@ def compile(date: str, kind: str, view: dict[str, Any]) -> dict[str, Any]:
 def subject(brief: dict[str, Any]) -> str:
     """The subject line. It names the date and whether anything is planned."""
     planned = brief.get("planned") or []
-    prefix = "findingalpha rebalance" if brief.get("kind") == "rebalance" else "findingalpha"
+    label = "Rebalance Brief" if brief.get("kind") == "rebalance" else "Daily Brief"
     if planned:
         word = "order" if len(planned) == 1 else "orders"
-        return f"{prefix} {brief['date']}: {len(planned)} {word} planned"
-    return f"{prefix} {brief['date']}: no action"
+        return f"[FA] {brief['date']} {label}: {len(planned)} {word} planned"
+    return f"[FA] {brief['date']} {label}: no action"
 
 
 def sections(brief: dict[str, Any]) -> list[tuple[str, list[str]]]:
