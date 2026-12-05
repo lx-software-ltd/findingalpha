@@ -114,6 +114,13 @@ class PointInTimeTest(unittest.TestCase):
         ]
         self.assertIsNone(ttm(as_of(rows, "2024-05-02"), "revenue"))
 
+    def test_a_figure_older_than_450_days_is_not_trailing(self) -> None:
+        rows = [_flow("revenue", "2023-01-01", "2023-12-31", 400, "2024-02-20", "10-K")]
+        visible = as_of(rows, "2025-03-26")
+        self.assertEqual(ttm(visible, "revenue"), 400)
+        self.assertEqual(ttm(visible, "revenue", as_of="2025-03-25"), 400)
+        self.assertIsNone(ttm(visible, "revenue", as_of="2025-03-26"))
+
     def test_average_stock_needs_both_points(self) -> None:
         rows = [
             _stock("totalAssets", "2023-12-31", 80, "2024-02-20"),

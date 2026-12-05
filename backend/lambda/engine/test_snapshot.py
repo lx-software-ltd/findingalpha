@@ -65,6 +65,11 @@ class SnapshotTest(unittest.TestCase):
         self.assertEqual(built["enterpriseValue"], 40)
         self.assertEqual(built["asOf"], "2024-06-01")
 
+    def test_a_flow_that_ended_more_than_450_days_ago_is_not_trailing(self) -> None:
+        rows = [_flow("capex", "2020-01-01", "2020-12-31", 100, "2021-02-20")]
+        built = snapshot.build("AAA", "1", "2026-12-04", rows, [], None, None)
+        self.assertIsNone(built["capex_ttm"])
+
     def test_a_non_positive_enterprise_value_is_none(self) -> None:
         rows = [
             _stock("longTermDebt", "2023-12-31", 0, "2024-02-01"),
