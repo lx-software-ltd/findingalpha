@@ -102,7 +102,14 @@ updates:
         update-types:
           - "minor"
           - "patch"
+    # minimatch 11.0.10 fixes GHSA-3924-r96c-gp9w. The override in
+    # backend/infrastructure/package.json pins every copy npm can
+    # replace. aws-cdk-lib 2.278.0 still bundles 11.0.9, and the only
+    # updater path downgrades aws-cdk-lib to 2.277.0, which fails the
+    # security update job. Remove this ignore when a published
+    # aws-cdk-lib bundles minimatch >= 11.0.10.
     ignore:
+      - dependency-name: "minimatch"
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
 
