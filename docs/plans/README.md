@@ -68,6 +68,7 @@ dashboard's Roadmap page shows those ids, so do not renumber them.
 | [`2026-12-04-ses-send.md`](2026-12-04-ses-send.md) | Let EngineFn send the brief from one address when a domain is set |
 | [`2026-12-04-brief-email-on.md`](2026-12-04-brief-email-on.md) | Turn the BriefEmailEnabled stack parameter on |
 | [`2026-12-04-paper-trading-on.md`](2026-12-04-paper-trading-on.md) | Turn paper TradingEnabled on and confirm broker_setup from System |
+| [`2026-12-07-boto3-pin.md`](2026-12-07-boto3-pin.md) | Accept the engine boto3 and botocore 1.44.15 pin |
 
 ## Status values
 
