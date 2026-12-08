@@ -43,6 +43,10 @@ updates:
 
   - package-ecosystem: "pre-commit"
     directory: "/"
+    cooldown:
+      default-days: 7
+      exclude:
+        - "*lx-software-ltd/actions*"
     patterns:
       - "*lx-software-ltd/actions*"
     multi-ecosystem-group: "actions-pin"
