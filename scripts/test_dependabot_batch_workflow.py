@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PIN = "1f23ee1a61e8e3856dd9950784f93e11dafcd269"
+PIN = "eee59d71805b13dc7d7c23397c8cfe22035d065c"
 
 
 class DependabotBatchWorkflowTest(unittest.TestCase):
