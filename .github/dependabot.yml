@@ -3,6 +3,19 @@
 
 version: 2
 
+# Workflow uses: lines and the actions pre-commit rev are one commit.
+# This group updates both copies together.
+multi-ecosystem-groups:
+  actions-pin:
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    labels:
+      - "dependencies"
+      - "ci"
+    commit-message:
+      prefix: "ci"
+
 updates:
   - package-ecosystem: "github-actions"
     directory: "/"
@@ -24,9 +37,15 @@ updates:
           - "*"
         exclude-patterns:
           - "lx-software-ltd/actions/*"
-      actions-pin:
-        patterns:
-          - "lx-software-ltd/actions/*"
+    patterns:
+      - "lx-software-ltd/actions/*"
+    multi-ecosystem-group: "actions-pin"
+
+  - package-ecosystem: "pre-commit"
+    directory: "/"
+    patterns:
+      - "*lx-software-ltd/actions*"
+    multi-ecosystem-group: "actions-pin"
 
   - package-ecosystem: "npm"
     directory: "/apps/admin_web"

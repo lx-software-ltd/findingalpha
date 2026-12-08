@@ -29,6 +29,13 @@ repos:
 
   - repo: local
     hooks:
+      - id: sync-actions-pin
+        name: Actions pin matches pre-commit
+        entry: python3 scripts/sync-actions-pin.py --check
+        language: system
+        pass_filenames: false
+        files: ^(\.github/workflows/.*\.yml|\.pre-commit-config\.yaml|scripts/sync-actions-pin\.py)$
+
       - id: ruff
         name: Ruff
         entry: python3 -m ruff check backend/lambda scripts .cursor/hooks
