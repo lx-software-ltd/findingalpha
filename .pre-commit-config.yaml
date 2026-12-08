@@ -34,7 +34,7 @@ repos:
         entry: python3 scripts/sync-actions-pin.py --check
         language: system
         pass_filenames: false
-        files: ^(\.github/workflows/.*\.yml|\.pre-commit-config\.yaml|scripts/sync-actions-pin\.py)$
+        files: ^(\.github/workflows/.*\.ya?ml|\.pre-commit-config\.yaml|scripts/sync-actions-pin\.py|scripts/actions_pin\.py)$
 
       - id: ruff
         name: Ruff
