@@ -95,6 +95,11 @@ class SyncActionsPinTest(unittest.TestCase):
     def test_dependabot_updates_the_workflow_pin_and_the_pre_commit_rev_together(self) -> None:
         text = (ROOT / ".github" / "dependabot.yml").read_text(encoding="utf-8")
         self.assertIn("multi-ecosystem-groups:\n  actions-pin:\n", text)
+        group = text.split("multi-ecosystem-groups:\n", 1)[1].split("updates:", 1)[0]
+        self.assertIn("commit-message:\n", group)
+        self.assertIn('prefix: "ci"\n', group)
+        actions = text.split('package-ecosystem: "github-actions"\n', 1)[1].split("package-ecosystem:", 1)[0]
+        self.assertNotIn("commit-message:", actions)
         pre_commit = text.split('package-ecosystem: "pre-commit"\n', 1)[1].split("package-ecosystem:", 1)[0]
         self.assertIn("cooldown:\n", pre_commit)
         self.assertIn("default-days: 7\n", pre_commit)
