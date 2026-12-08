@@ -83,7 +83,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Python
-        uses: lx-software-ltd/actions/setup-python@eee59d71805b13dc7d7c23397c8cfe22035d065c # main 2026-12-02
+        uses: lx-software-ltd/actions/setup-python@eee59d71805b13dc7d7c23397c8cfe22035d065c # main 2026-12-07
 
       - name: Validate inputs
         env:
@@ -96,7 +96,7 @@ jobs:
 
       - name: Configure AWS credentials
         id: aws
-        uses: lx-software-ltd/actions/aws-oidc@eee59d71805b13dc7d7c23397c8cfe22035d065c # main 2026-12-02
+        uses: lx-software-ltd/actions/aws-oidc@eee59d71805b13dc7d7c23397c8cfe22035d065c # main 2026-12-07
         with:
           account-id: ${{ secrets.AWS_ACCOUNT_ID }}
           region: ${{ vars.AWS_REGION }}

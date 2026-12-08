@@ -50,13 +50,13 @@ jobs:
 
 
       - name: Set up Node.js
-        uses: lx-software-ltd/actions/setup-node@eee59d71805b13dc7d7c23397c8cfe22035d065c # main 2026-12-02
+        uses: lx-software-ltd/actions/setup-node@eee59d71805b13dc7d7c23397c8cfe22035d065c # main 2026-12-07
         with:
           cache: npm
           working-directory: backend/infrastructure
 
       - name: Set up Python
-        uses: lx-software-ltd/actions/setup-python@eee59d71805b13dc7d7c23397c8cfe22035d065c # main 2026-12-02
+        uses: lx-software-ltd/actions/setup-python@eee59d71805b13dc7d7c23397c8cfe22035d065c # main 2026-12-07
 
       - name: Determine deployment region
         id: region
@@ -67,7 +67,7 @@ jobs:
 
       - name: Configure AWS credentials
         id: aws
-        uses: lx-software-ltd/actions/aws-oidc@eee59d71805b13dc7d7c23397c8cfe22035d065c # main 2026-12-02
+        uses: lx-software-ltd/actions/aws-oidc@eee59d71805b13dc7d7c23397c8cfe22035d065c # main 2026-12-07
         with:
           account-id: ${{ secrets.AWS_ACCOUNT_ID }}
           region: ${{ steps.region.outputs.region }}
@@ -79,7 +79,7 @@ jobs:
 
 
       - name: Check CDK bootstrap
-        uses: lx-software-ltd/actions/cdk-bootstrap-check@eee59d71805b13dc7d7c23397c8cfe22035d065c # main 2026-12-02
+        uses: lx-software-ltd/actions/cdk-bootstrap-check@eee59d71805b13dc7d7c23397c8cfe22035d065c # main 2026-12-07
         with:
           qualifier: ${{ vars.CDK_BOOTSTRAP_QUALIFIER }}
           region: ${{ steps.region.outputs.region }}
@@ -120,7 +120,7 @@ jobs:
 
 
       - name: Deploy stacks
-        uses: lx-software-ltd/actions/cdk-deploy@eee59d71805b13dc7d7c23397c8cfe22035d065c # main 2026-12-02
+        uses: lx-software-ltd/actions/cdk-deploy@eee59d71805b13dc7d7c23397c8cfe22035d065c # main 2026-12-07
         with:
           working-directory: backend/infrastructure
           plan-file: backend/infrastructure/cdk-plan.json
