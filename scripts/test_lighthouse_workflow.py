@@ -3,12 +3,21 @@
 
 from __future__ import annotations
 
+import importlib.util
 import re
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PIN = "eee59d71805b13dc7d7c23397c8cfe22035d065c"
+
+
+def _actions_rev() -> str:
+    path = Path(__file__).resolve().parent / "sync-actions-pin.py"
+    spec = importlib.util.spec_from_file_location("sync_actions_pin", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.actions_rev(ROOT)
 
 
 class LighthouseWorkflowTest(unittest.TestCase):
@@ -20,11 +29,11 @@ class LighthouseWorkflowTest(unittest.TestCase):
         self.assertIn('cron: "15 6 * * 1"', text)
         self.assertRegex(
             text,
-            rf"uses: lx-software-ltd/actions/lighthouse-ci@{PIN} # main \d{{4}}-\d{{2}}-\d{{2}}",
+            rf"uses: lx-software-ltd/actions/lighthouse-ci@{_actions_rev()} # main \d{{4}}-\d{{2}}-\d{{2}}",
         )
         self.assertRegex(
             text,
-            rf"uses: lx-software-ltd/actions/setup-node@{PIN} # main \d{{4}}-\d{{2}}-\d{{2}}",
+            rf"uses: lx-software-ltd/actions/setup-node@{_actions_rev()} # main \d{{4}}-\d{{2}}-\d{{2}}",
         )
         self.assertIn("working-directory: apps/public_www", text)
         self.assertIn("default-paths: /", text)
