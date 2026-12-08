@@ -24,7 +24,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Check pinned manifests
-        uses: lx-software-ltd/actions/dependency-submission@eee59d71805b13dc7d7c23397c8cfe22035d065c # main 2026-12-07
+        uses: lx-software-ltd/actions/dependency-submission@36da2f8a7578d0604fa94a8da30769433f35e9a0 # main 2026-12-08
         with:
           submit: "false"
 
@@ -39,7 +39,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Submit pinned manifests
-        uses: lx-software-ltd/actions/dependency-submission@eee59d71805b13dc7d7c23397c8cfe22035d065c # main 2026-12-07
+        uses: lx-software-ltd/actions/dependency-submission@36da2f8a7578d0604fa94a8da30769433f35e9a0 # main 2026-12-08
         with:
           submit: "true"
           token: ${{ github.token }}
