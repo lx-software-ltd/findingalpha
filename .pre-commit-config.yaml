@@ -20,7 +20,7 @@ repos:
       - id: detect-private-key
 
   - repo: https://github.com/lx-software-ltd/actions
-    rev: 1f23ee1a61e8e3856dd9950784f93e11dafcd269
+    rev: eee59d71805b13dc7d7c23397c8cfe22035d065c
     hooks:
       - id: check-pii
       - id: validate-agent-rules
@@ -34,7 +34,7 @@ repos:
         entry: python3 scripts/sync-actions-pin.py --check
         language: system
         pass_filenames: false
-        files: ^(\.github/workflows/.*\.yml|\.pre-commit-config\.yaml|scripts/sync-actions-pin\.py)$
+        files: ^(\.github/workflows/.*\.ya?ml|\.pre-commit-config\.yaml|scripts/sync-actions-pin\.py|scripts/actions_pin\.py)$
 
       - id: ruff
         name: Ruff

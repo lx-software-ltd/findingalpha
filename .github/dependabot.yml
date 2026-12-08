@@ -3,8 +3,9 @@
 
 version: 2
 
-# Workflow uses: lines and the actions pre-commit rev are one commit.
-# This group updates both copies together.
+# The actions workflow lines say "# main <date>", so Dependabot tracks
+# default-branch HEAD. The pre-commit rev is a bare SHA, which tracks
+# that same HEAD. A "# frozen:" comment would track a release tag instead.
 multi-ecosystem-groups:
   actions-pin:
     schedule:
@@ -24,8 +25,8 @@ updates:
       day: "monday"
     cooldown:
       default-days: 7
-      exclude:
-        - "lx-software-ltd/actions/*"
+    commit-message:
+      prefix: "ci"
     labels:
       - "dependencies"
       - "ci"
@@ -35,6 +36,15 @@ updates:
           - "*"
         exclude-patterns:
           - "lx-software-ltd/actions/*"
+    ignore:
+      - dependency-name: "lx-software-ltd/actions/*"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    cooldown:
+      default-days: 7
+      exclude:
+        - "lx-software-ltd/actions/*"
     patterns:
       - "lx-software-ltd/actions/*"
     multi-ecosystem-group: "actions-pin"

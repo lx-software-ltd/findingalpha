@@ -3,20 +3,12 @@
 
 from __future__ import annotations
 
-import importlib.util
 import unittest
 from pathlib import Path
 
+import actions_pin
+
 ROOT = Path(__file__).resolve().parents[1]
-
-
-def _actions_rev() -> str:
-    path = Path(__file__).resolve().parent / "sync-actions-pin.py"
-    spec = importlib.util.spec_from_file_location("sync_actions_pin", path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module.actions_rev(ROOT)
 
 
 class DependabotBatchWorkflowTest(unittest.TestCase):
@@ -33,7 +25,7 @@ class DependabotBatchWorkflowTest(unittest.TestCase):
         self.assertIn("checks: read\n", text)
         self.assertIn("contents: write\n", text)
         self.assertIn("pull-requests: write\n", text)
-        pin = _actions_rev()
+        pin = actions_pin.actions_rev(ROOT)
         self.assertRegex(
             text,
             rf"uses: lx-software-ltd/actions/dependabot-batch@{pin} # main \d{{4}}-\d{{2}}-\d{{2}}\n",

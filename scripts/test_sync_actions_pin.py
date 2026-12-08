@@ -3,27 +3,17 @@
 
 from __future__ import annotations
 
-import importlib.util
 import tempfile
 import unittest
 from pathlib import Path
+
+import actions_pin
 
 ROOT = Path(__file__).resolve().parents[1]
 OLD = "a" * 40
 NEW = "b" * 40
 OTHER = "c" * 40
-
-
-def _load():
-    path = Path(__file__).resolve().parent / "sync-actions-pin.py"
-    spec = importlib.util.spec_from_file_location("sync_actions_pin", path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-sync = _load()
+sync = actions_pin.sync()
 
 
 def _tree(root: Path, pin: str, rev: str) -> None:
@@ -92,18 +82,46 @@ class SyncActionsPinTest(unittest.TestCase):
                 sync.workflow_pin(root)
             self.assertEqual(sync.sync(root, check=True), 1)
 
+    def test_a_yaml_workflow_is_part_of_the_pin(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _tree(root, NEW, NEW)
+            extra = root / ".github" / "workflows" / "extra.yaml"
+            extra.write_text(
+                f"jobs:\n  job:\n    steps:\n      - uses: lx-software-ltd/actions/setup-python@{OLD}\n",
+                encoding="utf-8",
+            )
+            with self.assertRaises(ValueError):
+                sync.workflow_pin(root)
+
+    def test_a_frozen_comment_is_read_and_then_removed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _tree(root, NEW, f"{NEW}  # frozen: v0.5.0")
+            self.assertEqual(sync.actions_rev(root), NEW)
+            self.assertEqual(sync.sync(root, check=True), 1)
+            self.assertEqual(sync.sync(root, check=False), 0)
+            text = (root / ".pre-commit-config.yaml").read_text(encoding="utf-8")
+            self.assertIn(f"rev: {NEW}\n", text)
+            self.assertNotIn("frozen:", text)
+            self.assertEqual(sync.sync(root, check=True), 0)
+
     def test_dependabot_updates_the_workflow_pin_and_the_pre_commit_rev_together(self) -> None:
         text = (ROOT / ".github" / "dependabot.yml").read_text(encoding="utf-8")
-        self.assertIn("multi-ecosystem-groups:\n  actions-pin:\n", text)
-        group = text.split("multi-ecosystem-groups:\n", 1)[1].split("updates:", 1)[0]
-        self.assertIn("commit-message:\n", group)
-        self.assertIn('prefix: "ci"\n', group)
-        actions = text.split('package-ecosystem: "github-actions"\n', 1)[1].split("package-ecosystem:", 1)[0]
-        self.assertNotIn("commit-message:", actions)
+        blocks = text.split("\n  - package-ecosystem: ")
+        github_actions = [block for block in blocks if block.startswith('"github-actions"')]
+        self.assertEqual(len(github_actions), 2)
+        third_party, actions_pin = github_actions
+        self.assertIn('prefix: "ci"\n', third_party)
+        self.assertIn("groups:\n", third_party)
+        self.assertNotIn("multi-ecosystem-group:", third_party)
+        self.assertIn('dependency-name: "lx-software-ltd/actions/*"\n', third_party)
+        self.assertIn('multi-ecosystem-group: "actions-pin"\n', actions_pin)
+        self.assertNotIn("commit-message:", actions_pin)
+        self.assertIn('patterns:\n      - "lx-software-ltd/actions/*"\n', actions_pin)
         pre_commit = text.split('package-ecosystem: "pre-commit"\n', 1)[1].split("package-ecosystem:", 1)[0]
-        self.assertIn("cooldown:\n", pre_commit)
         self.assertIn("default-days: 7\n", pre_commit)
         self.assertIn('exclude:\n        - "*lx-software-ltd/actions*"\n', pre_commit)
-        self.assertIn('patterns:\n      - "*lx-software-ltd/actions*"\n', pre_commit)
-        self.assertEqual(text.count('multi-ecosystem-group: "actions-pin"\n'), 2)
-        self.assertIn('exclude-patterns:\n          - "lx-software-ltd/actions/*"\n', text)
+        self.assertNotIn("frozen:", pre_commit)
+        hook = (ROOT / ".pre-commit-config.yaml").read_text(encoding="utf-8")
+        self.assertIn(r".github/workflows/.*\.ya?ml", hook)
