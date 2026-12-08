@@ -48,7 +48,7 @@ def _repo_span(lines: list[str]) -> tuple[int, int] | None:
     return None
 
 
-def _actions_rev_line(lines: list[str]) -> re.Match[str] | None:
+def _actions_rev_line(lines: list[str]) -> re.Match[str]:
     span = _repo_span(lines)
     if span is None:
         raise ValueError(".pre-commit-config.yaml has no lx-software-ltd/actions repo")
@@ -63,10 +63,7 @@ def _actions_rev_line(lines: list[str]) -> re.Match[str] | None:
 def actions_rev(root: Path) -> str:
     """Return the actions ``rev`` in ``.pre-commit-config.yaml``."""
     lines = (root / ".pre-commit-config.yaml").read_text(encoding="utf-8").splitlines()
-    match = _actions_rev_line(lines)
-    if match is None:
-        raise ValueError(".pre-commit-config.yaml actions repo has no rev")
-    return match.group(2)
+    return _actions_rev_line(lines).group(2)
 
 
 def aligned_text(text: str, pin: str) -> str:
