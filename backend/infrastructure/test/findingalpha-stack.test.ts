@@ -295,21 +295,22 @@ describe("findingalpha stack", () => {
   });
 
   test("AdminApiFn reports a partner-key use to the shared forwarder", () => {
-    const parameters = synthesized.toJSON().Parameters as Record<string, { Type?: string; Default?: string }>;
-    const notify = Object.entries(parameters).find(
-      ([, parameter]) => parameter.Default === "/lxsoftware/partner-key-notify-function-arn",
+    const functionName = "lxsoftware-partner-key-notify";
+    const parameters = synthesized.toJSON().Parameters as Record<string, { Default?: string }>;
+    const stale = Object.values(parameters).find(
+      (parameter) => parameter.Default === "/lxsoftware/partner-key-notify-function-arn",
     );
-    expect(notify?.[1].Type).toBe("AWS::SSM::Parameter::Value<String>");
-    const logicalId = notify?.[0] ?? "";
+    expect(stale).toBeUndefined();
     const admin = Object.values(resources("AWS::Lambda::Function")).find(
       (fn) => fn.Properties.Handler === "api_handler.lambda_handler",
     );
     const variables = (admin?.Properties.Environment as { Variables: Record<string, unknown> }).Variables;
-    expect(variables.PARTNER_KEY_NOTIFY_FUNCTION).toEqual({ Ref: logicalId });
+    expect(variables.PARTNER_KEY_NOTIFY_FUNCTION).toBe(functionName);
     const policy = policyTextForRole(roleIdForHandler("api_handler.lambda_handler"));
-    expect(policy).toContain(logicalId);
+    expect(policy).toContain(functionName);
+    expect(policy).toContain("lambda:InvokeFunction");
     const engine = policyTextForRole(roleIdForHandler("jobs_handler.lambda_handler"));
-    expect(engine).not.toContain(logicalId);
+    expect(engine).not.toContain(functionName);
   });
 
   test("API Gateway invokes AdminApiFn once and the key authorizer once", () => {

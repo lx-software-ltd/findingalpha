@@ -13,6 +13,11 @@ from test_public_api import _event, _key
 
 
 class PartnerKeyNotifyTests(unittest.TestCase):
+    def setUp(self) -> None:
+        from partner_key_notify import _reported_at
+
+        _reported_at.clear()
+
     def _calls(self, event: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
         calls: list[dict[str, Any]] = []
 
@@ -50,3 +55,20 @@ class PartnerKeyNotifyTests(unittest.TestCase):
         self.assertEqual(missing["statusCode"], 401)
         self.assertEqual(allowed["statusCode"], 200)
         self.assertEqual(calls, [])
+
+    def test_same_kind_waits_a_minute_and_another_kind_does_not(self) -> None:
+        from partner_key_notify import report_partner_key_use
+
+        calls: list[dict[str, Any]] = []
+        use = {"keyId": "abc123", "kind": "allowed", "product": "findingalpha"}
+        with patch.dict(os.environ, {"PARTNER_KEY_NOTIFY_FUNCTION": "notify-fn"}):
+            report_partner_key_use({}, use, invoke=lambda _name, payload: calls.append(payload), now=0)
+            report_partner_key_use({}, use, invoke=lambda _name, payload: calls.append(payload), now=30)
+            report_partner_key_use(
+                {},
+                {**use, "kind": "write"},
+                invoke=lambda _name, payload: calls.append(payload),
+                now=30,
+            )
+            report_partner_key_use({}, use, invoke=lambda _name, payload: calls.append(payload), now=61)
+        self.assertEqual([item["kind"] for item in calls], ["allowed", "write", "allowed"])

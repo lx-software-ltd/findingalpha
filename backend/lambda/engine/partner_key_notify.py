@@ -4,12 +4,17 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from collections.abc import Callable, Mapping
 from typing import Any
 
 from http_common import _log_event
 
 Invoke = Callable[[str, dict[str, Any]], None]
+_KINDS = frozenset({"allowed", "write", "denied"})
+_SKIP_SECONDS = 60.0
+_reported_at: dict[tuple[str, str], float] = {}
+_client: Any = None
 
 
 def _fields(event: Mapping[str, Any]) -> dict[str, str]:
@@ -28,14 +33,39 @@ def _fields(event: Mapping[str, Any]) -> dict[str, str]:
     }
 
 
-def _invoke(function_name: str, payload: dict[str, Any]) -> None:
-    import boto3
-    from botocore.config import Config
+def _already_reported(key_id: str, kind: str, now: float | None) -> bool:
+    clock = time.monotonic() if now is None else now
+    stamp = _reported_at.get((key_id, kind))
+    if stamp is not None and clock - stamp < _SKIP_SECONDS:
+        return True
+    _reported_at[(key_id, kind)] = clock
+    if len(_reported_at) > 256:
+        cutoff = clock - _SKIP_SECONDS
+        for item in [key for key, seen in _reported_at.items() if seen < cutoff]:
+            del _reported_at[item]
+    return False
 
-    boto3.client(
-        "lambda",
-        config=Config(connect_timeout=2, read_timeout=2, retries={"max_attempts": 1}),
-    ).invoke(
+
+def _lambda_client() -> Any:
+    global _client
+    if _client is None:
+        import boto3
+        from botocore.config import Config
+
+        # standard mode counts the first call, so max_attempts 1 does not retry.
+        _client = boto3.client(
+            "lambda",
+            config=Config(
+                connect_timeout=2,
+                read_timeout=2,
+                retries={"max_attempts": 1, "mode": "standard"},
+            ),
+        )
+    return _client
+
+
+def _invoke(function_name: str, payload: dict[str, Any]) -> None:
+    _lambda_client().invoke(
         FunctionName=function_name,
         InvocationType="Event",
         Payload=json.dumps(payload).encode("utf-8"),
@@ -47,11 +77,17 @@ def report_partner_key_use(
     use: Mapping[str, Any],
     *,
     invoke: Invoke | None = None,
+    now: float | None = None,
 ) -> None:
-    """Queue one use report. The mailer decides whether a mail is due."""
+    """Queue one use report. The same key and kind wait a minute in this container."""
     function_name = os.environ.get("PARTNER_KEY_NOTIFY_FUNCTION", "").strip()
     key_id = "".join(str(use.get("keyId") or "").split())
     if not function_name or not key_id:
+        return
+    kind = str(use.get("kind") or "allowed")
+    if kind not in _KINDS:
+        kind = "allowed"
+    if _already_reported(key_id, kind, now):
         return
     fields = _fields(event)
     payload = {
@@ -63,7 +99,7 @@ def report_partner_key_use(
         "path": str(use.get("path") or fields["path"])[:300],
         "pathClass": "partner",
         "method": str(use.get("method") or fields["method"])[:16],
-        "kind": str(use.get("kind") or "allowed"),
+        "kind": kind,
         "product": str(use.get("product") or "findingalpha"),
         "userAgent": fields["userAgent"][:200],
         "requestId": fields["requestId"][:80],
