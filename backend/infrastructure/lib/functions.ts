@@ -75,6 +75,27 @@ export function defineFunctions(
       SEC_CONTACT_EMAIL: parameters.secContactEmail.valueAsString,
     },
   });
+  const partnerKeyNotifyFunction = "lxsoftware-partner-key-notify";
+  adminFn.addEnvironment("PARTNER_KEY_NOTIFY_FUNCTION", partnerKeyNotifyFunction);
+  const adminRole = adminFn.role;
+  if (adminRole) {
+    new iam.Policy(scope, "AdminPartnerKeyNotifyInvoke", {
+      roles: [adminRole],
+      statements: [
+        new iam.PolicyStatement({
+          actions: ["lambda:InvokeFunction"],
+          resources: [
+            cdk.Stack.of(scope).formatArn({
+              service: "lambda",
+              resource: "function",
+              resourceName: partnerKeyNotifyFunction,
+              arnFormat: cdk.ArnFormat.COLON_RESOURCE_NAME,
+            }),
+          ],
+        }),
+      ],
+    });
+  }
   input.recordsTable.grantReadWriteData(adminFn);
   input.recordsTable.grantReadWriteData(engineFn);
   input.auditLogTable.grantWriteData(adminFn);

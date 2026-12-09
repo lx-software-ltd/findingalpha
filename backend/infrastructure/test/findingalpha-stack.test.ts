@@ -294,6 +294,25 @@ describe("findingalpha stack", () => {
     expect(variables.PUBLIC_API_WRITES_ENABLED).toBeUndefined();
   });
 
+  test("AdminApiFn reports a partner-key use to the shared forwarder", () => {
+    const functionName = "lxsoftware-partner-key-notify";
+    const parameters = synthesized.toJSON().Parameters as Record<string, { Default?: string }>;
+    const stale = Object.values(parameters).find(
+      (parameter) => parameter.Default === "/lxsoftware/partner-key-notify-function-arn",
+    );
+    expect(stale).toBeUndefined();
+    const admin = Object.values(resources("AWS::Lambda::Function")).find(
+      (fn) => fn.Properties.Handler === "api_handler.lambda_handler",
+    );
+    const variables = (admin?.Properties.Environment as { Variables: Record<string, unknown> }).Variables;
+    expect(variables.PARTNER_KEY_NOTIFY_FUNCTION).toBe(functionName);
+    const policy = policyTextForRole(roleIdForHandler("api_handler.lambda_handler"));
+    expect(policy).toContain(functionName);
+    expect(policy).toContain("lambda:InvokeFunction");
+    const engine = policyTextForRole(roleIdForHandler("jobs_handler.lambda_handler"));
+    expect(engine).not.toContain(functionName);
+  });
+
   test("API Gateway invokes AdminApiFn once and the key authorizer once", () => {
     const permissions = Object.values(resources("AWS::Lambda::Permission"));
     const apiGateway = permissions.filter(
