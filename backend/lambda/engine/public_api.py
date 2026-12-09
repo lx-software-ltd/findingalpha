@@ -10,6 +10,7 @@ from __future__ import annotations
 from typing import Any
 
 from http_common import _json_response, _parse_json_body, _route, error_body, not_found
+from partner_key_notify import report_partner_key_use
 from router import Route, route_matches
 
 _WRITE_METHODS = {"PUT", "POST", "DELETE"}
@@ -167,16 +168,37 @@ def handle(event: dict[str, Any]) -> dict[str, Any]:
     if path != _PUBLIC and not path.startswith(f"{_PUBLIC}/"):
         return not_found()
     key_ctx = key_context(event)
-    if not str(key_ctx.get("keyId") or "").strip():
+    key_id = str(key_ctx.get("keyId") or "").strip()
+    if not key_id:
         return _json_response(401, error_body(401, "Unauthorized"))
-    if method == "GET" and path == _PUBLIC:
-        return _json_response(200, {"routes": route_index(key_ctx)})
-    route = resolve(method, path)
-    body = _parse_json_body(event) if method in _WRITE_METHODS else {}
-    reason = deny_reason(method, route, key_ctx, body)
-    if reason is not None or route is None:
+    outcome = {"kind": "allowed", "reason": ""}
+    try:
+        if method == "GET" and path == _PUBLIC:
+            return _json_response(200, {"routes": route_index(key_ctx)})
+        route = resolve(method, path)
+        body = _parse_json_body(event) if method in _WRITE_METHODS else {}
+        denied = deny_reason(method, route, key_ctx, body)
+        if denied is not None or route is None:
+            outcome["kind"] = "denied"
+            outcome["reason"] = denied or "not_mirrored"
+            if method in _WRITE_METHODS:
+                return _json_response(403, error_body(403, "Forbidden", reason=denied or "not_mirrored"))
+            return not_found()
         if method in _WRITE_METHODS:
-            return _json_response(403, error_body(403, "Forbidden", reason=reason or "not_mirrored"))
-        return not_found()
-    inner = path[len(_PUBLIC) :]
-    return route.handler(_forward(event, method, inner, key_ctx))
+            outcome["kind"] = "write"
+        inner = path[len(_PUBLIC) :]
+        return route.handler(_forward(event, method, inner, key_ctx))
+    finally:
+        report_partner_key_use(
+            event,
+            {
+                "keyId": key_id,
+                "label": key_ctx.get("label") or "",
+                "scopes": sorted(scopes_from_key_context(key_ctx)),
+                "method": method,
+                "path": path,
+                "kind": outcome["kind"],
+                "reason": outcome["reason"],
+                "product": "findingalpha",
+            },
+        )

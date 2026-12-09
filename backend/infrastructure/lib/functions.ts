@@ -2,6 +2,7 @@ import * as path from "node:path";
 import * as cdk from "aws-cdk-lib";
 import * as iam from "aws-cdk-lib/aws-iam";
 import * as lambda from "aws-cdk-lib/aws-lambda";
+import * as ssm from "aws-cdk-lib/aws-ssm";
 import type * as dynamodb from "aws-cdk-lib/aws-dynamodb";
 import type * as kms from "aws-cdk-lib/aws-kms";
 import type * as s3 from "aws-cdk-lib/aws-s3";
@@ -75,6 +76,23 @@ export function defineFunctions(
       SEC_CONTACT_EMAIL: parameters.secContactEmail.valueAsString,
     },
   });
+  const notifyArn = ssm.StringParameter.valueForStringParameter(
+    scope,
+    "/lxsoftware/partner-key-notify-function-arn",
+  );
+  adminFn.addEnvironment("PARTNER_KEY_NOTIFY_FUNCTION", notifyArn);
+  const adminRole = adminFn.role;
+  if (adminRole) {
+    new iam.Policy(scope, "AdminPartnerKeyNotifyInvoke", {
+      roles: [adminRole],
+      statements: [
+        new iam.PolicyStatement({
+          actions: ["lambda:InvokeFunction"],
+          resources: [notifyArn],
+        }),
+      ],
+    });
+  }
   input.recordsTable.grantReadWriteData(adminFn);
   input.recordsTable.grantReadWriteData(engineFn);
   input.auditLogTable.grantWriteData(adminFn);
