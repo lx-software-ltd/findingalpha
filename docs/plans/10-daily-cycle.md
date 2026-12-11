@@ -251,17 +251,19 @@ Stored as `BRIEF#<date>` / `DAILY` or `REBALANCE` and at
 
 `brief_email.py`:
 
-- `subject(brief)`: `[FA] 2026-11-17 Daily Brief: no action` or
-  `[FA] 2026-11-17 Daily Brief: 3 orders planned`.
-- `render_text(brief)` and `render_html(brief)`: a single-column
-  layout with inline styles, no images, no scripts. Every value goes
-  through `html.escape`. Links point only at `ADMIN_WEB_ORIGIN`.
+- `subject(brief)`: `[Finding Alpha] Daily brief 2026-11-17: no action` or
+  `[Finding Alpha] Daily brief 2026-11-17: 3 orders planned`.
+- `render_text(brief)` and `render_html(brief)` stay for breaker mail
+  and unit tests. The brief that is sent is a kit digest: the same
+  sections, an action labelled "Open the dashboard" when
+  `ADMIN_WEB_ORIGIN` is set, and the kit footer.
 - `send(brief)`: first a conditional update that sets `sendStartedAt`
-  if it is absent, then `sesv2.send_email` from
-  `<BRIEF_FROM_LOCAL_PART>@<MAIL_SENDING_DOMAIN>` to
+  if it is absent, then the kit sends raw MIME through `sesv2.send_email`
+  from `<BRIEF_FROM_LOCAL_PART>@<MAIL_SENDING_DOMAIN>` to
   `BRIEF_RECIPIENT_EMAIL`, then `sentAt` and the SES message id.
   Skipped with a recorded reason when the domain or recipient setting
-  is empty or `BriefEmailEnabled` is off.
+  is empty or `BriefEmailEnabled` is off. `MAIL_ENVIRONMENT=staging`
+  prefixes `[staging]` and keeps the recipient. Production does not.
 
 Tests: a quiet day; a day with orders; escaping of a company name with
 `<` and `&`; a thesis text containing a script tag appears as text;

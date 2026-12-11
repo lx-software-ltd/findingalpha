@@ -10,16 +10,18 @@ import * as iam from "aws-cdk-lib/aws-iam";
  * unit tests pass. AWS's documented scope is `Resource: *` plus the
  * `ses:FromAddress` condition.
  *
- * Findingalpha calls `sesv2.send_email` from one local part, so the
- * condition is that address and the same address with a display name.
+ * Findingalpha calls `sesv2.send_email` with raw MIME from one local
+ * part. SES authorizes that call as `ses:SendRawEmail`. The condition
+ * is the bare address, or a display name around that same address.
  */
 export function sesSendFromAddressStatement(localPart: string, domain: string): iam.PolicyStatement {
+  const address = `${localPart}@${domain}`;
   return new iam.PolicyStatement({
-    actions: ["ses:SendEmail"],
+    actions: ["ses:SendEmail", "ses:SendRawEmail"],
     resources: ["*"],
     conditions: {
       StringLike: {
-        "ses:FromAddress": [`${localPart}@${domain}`, `${localPart}@${domain}>`],
+        "ses:FromAddress": [address, `*<${address}>`],
       },
     },
   });

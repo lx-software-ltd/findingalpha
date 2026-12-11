@@ -185,15 +185,10 @@ def _safe_write(run: JobRun) -> None:
     if run.status != "failed":
         return
     try:
-        import cycle_alert
+        import job_mail
         import store
 
-        cycle_alert.notify(
-            f"job-{run.job}",
-            f"findingalpha job {run.job} failed",
-            [run.error_class or run.status],
-            store,
-        )
+        job_mail.notify_failed(run.job, run.error_class or run.status, store)
     except Exception as exc:
         _log_event("warning", tag="job_alert_failed", job=run.job, error=type(exc).__name__)
 

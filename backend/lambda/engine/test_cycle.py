@@ -211,7 +211,7 @@ class CycleTest(unittest.TestCase):
 
     def test_a_quiet_brief_says_there_is_no_action(self) -> None:
         document = brief.compile("2026-12-04", "daily", {})
-        self.assertEqual(brief.subject(document), "[FA] 2026-12-04 Daily Brief: no action")
+        self.assertEqual(brief.subject(document), "[Finding Alpha] Daily brief 2026-12-04: no action")
 
     def test_execution_defers_on_a_holiday_and_blocks_when_the_switch_is_off(self) -> None:
         records = MemoryRecords()

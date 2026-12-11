@@ -70,6 +70,7 @@ export function defineFunctions(
       COMMITTEE_ANALYST_MODEL: parameters.committeeAnalystModel.valueAsString,
       COMMITTEE_CHAIR_MODEL: parameters.committeeChairModel.valueAsString,
       MAIL_SENDING_DOMAIN: parameters.mailSendingDomain.valueAsString,
+      MAIL_ENVIRONMENT: mailEnvironment(scope),
       BRIEF_FROM_LOCAL_PART: parameters.briefFromLocalPart.valueAsString,
       BRIEF_RECIPIENT_EMAIL: parameters.briefRecipientEmail.valueAsString,
       SEC_CONTACT_EMAIL: parameters.secContactEmail.valueAsString,
@@ -125,6 +126,11 @@ export function defineFunctions(
     maxEventAge: cdk.Duration.minutes(10),
   });
   return { adminFn, engineFn };
+}
+
+/** Production unless the synth context is exactly `mailEnvironment=staging`. */
+function mailEnvironment(scope: cdk.Stack): string {
+  return scope.node.tryGetContext("mailEnvironment") === "staging" ? "staging" : "production";
 }
 
 /** The statement exists only when a sending domain is set. An empty domain sends nothing. */

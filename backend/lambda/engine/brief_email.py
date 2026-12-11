@@ -7,6 +7,8 @@ import os
 from typing import Any
 
 import brief
+from mail_kit.build import build_mail
+from mail_kit.model import Action, Delivery, Headline, Message, Section, Template
 
 logger = logging.getLogger(__name__)
 
@@ -14,7 +16,7 @@ logger = logging.getLogger(__name__)
 def send(
     document: dict[str, Any],
     records: Any,
-    sender: Any,
+    sender: Any | None,
     *,
     enabled: bool,
     recipient: str,
@@ -31,17 +33,18 @@ def send(
     row.update({"pk": f"BRIEF#{document['date']}", "sk": kind, "sendStartedAt": now})
     records.put(row)
     try:
-        message_id = sender(
-            subject=brief.subject(document), text=brief.render_text(document), html=brief.render_html(document)
-        )
+        message_id, error = _transmit(document, recipient, from_address, sender)
     except Exception as exc:
         row["sendError"] = type(exc).__name__
         records.put(row)
         raise
+    if error:
+        row["sendError"] = error
+        records.put(row)
+        return {"sent": False, "reason": "send_failed", "error": error}
     row["sentAt"] = now
     row["messageId"] = message_id
     records.put(row)
-    logger.info("brief sent date=%s", document["date"])
     return {"sent": True, "messageId": message_id}
 
 
@@ -54,7 +57,7 @@ def deliver(document: dict[str, Any], records: Any, now: str, *, sender: Any = N
         return send(
             document,
             records,
-            sender or ses_sender(from_address, recipient),
+            sender,
             enabled=kill_switch.is_enabled("briefEmailEnabled"),
             recipient=recipient,
             from_address=from_address,
@@ -111,3 +114,43 @@ def send_alert(
     sender(subject=subject, text="\n".join(lines), html="")
     logger.info("alert sent cause=%s", cause)
     return {"sent": True}
+
+
+def _transmit(document: dict[str, Any], recipient: str, from_address: str, sender: Any | None) -> tuple[str, str]:
+    message, delivery = _digest(document, recipient, from_address)
+    if sender is not None:
+        built = build_mail(message, delivery)
+        return str(sender(subject=built.subject, text=built.text, html=built.html or "") or ""), ""
+    import mail_outbound
+
+    result = mail_outbound.deliver(message, delivery)
+    if result.ok:
+        return result.ses_message_id, ""
+    return "", result.error or result.skipped or "send_failed"
+
+
+def _digest(document: dict[str, Any], recipient: str, from_address: str) -> tuple[Message, Delivery]:
+    import mail_outbound
+
+    blocks: list[Headline | Section | Action] = [Headline(str(document.get("headline") or "No action today"))]
+    for title, lines in brief.sections(document):
+        blocks.append(Section(title, tuple(str(line) for line in lines)))
+    link = brief.dashboard_link()
+    if link:
+        blocks.append(Action("Open the dashboard", link))
+    kind = str(document.get("kind") or "daily")
+    message = Message(
+        catalogue_id="fa.brief.daily",
+        template=Template.DIGEST,
+        brand="findingalpha",
+        blocks=tuple(blocks),
+        subject=brief.subject(document),
+        job_id=f"{kind}-{document['date']}",
+    )
+    delivery = Delivery(
+        from_address=from_address,
+        from_name="Finding Alpha",
+        to=(recipient,),
+        environment=mail_outbound.environment_name(),
+    )
+    return message, delivery
