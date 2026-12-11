@@ -6,6 +6,7 @@ import os
 import unittest
 from datetime import date
 from email import policy
+from email.message import EmailMessage
 from email.parser import BytesParser
 from typing import Any
 from unittest.mock import patch
@@ -181,11 +182,14 @@ class BriefJobsTest(unittest.TestCase):
         payload = client.payloads[0]
         self.assertEqual(payload["FromEmailAddress"], "brief@example.com")
         self.assertEqual(payload["Destination"]["ToAddresses"], ["owner@example.com"])
-        parsed = BytesParser(policy=policy.default).parsebytes(payload["Content"]["Raw"]["Data"])
-        self.assertIn("Finding Alpha", str(parsed["From"]))
-        self.assertEqual(parsed["Auto-Submitted"], "auto-generated")
-        self.assertIn("fa.brief.daily", str(parsed["X-LX-Mail"]))
-        text = parsed.get_body(preferencelist=("plain",)).get_content()
+        raw_message = BytesParser(policy=policy.default).parsebytes(payload["Content"]["Raw"]["Data"])
+        assert isinstance(raw_message, EmailMessage)
+        self.assertIn("Finding Alpha", str(raw_message["From"]))
+        self.assertEqual(raw_message["Auto-Submitted"], "auto-generated")
+        self.assertIn("fa.brief.daily", str(raw_message["X-LX-Mail"]))
+        body = raw_message.get_body(preferencelist=("plain",))
+        assert isinstance(body, EmailMessage)
+        text = body.get_content()
         self.assertIn("1 order planned for the next session at 09:45 New York time", text)
         self.assertIn("AAA buy rebalance", text)
         self.assertIn("Durable pricing power.", text)

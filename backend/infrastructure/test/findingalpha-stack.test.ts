@@ -474,8 +474,13 @@ describe("findingalpha stack", () => {
     expect(document).toContain("ses:FromAddress");
     expect(document).toContain("BriefFromLocalPart");
     expect(document).toContain("MailSendingDomain");
-    expect(document).not.toContain("ses:SendRawEmail");
+    expect(document).toContain("ses:SendRawEmail");
+    expect(document).toContain("*<");
     expect(document).not.toContain("ses:SendBulkEmail");
+    const engineFunction = Object.values(resources("AWS::Lambda::Function")).find((fn) =>
+      JSON.stringify(fn).includes("jobs_handler.lambda_handler"),
+    );
+    expect(JSON.stringify(engineFunction)).toContain('"MAIL_ENVIRONMENT":"production"');
     const admin = policyTextForRole(adminRole);
     expect(admin).not.toContain("ses:");
   });

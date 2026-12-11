@@ -50,7 +50,7 @@ def notify_failed(job: str, detail: str, records: Any, *, client: Any | None = N
         )
         result = mail_outbound.deliver(message, delivery, client=client)
         if not result.ok:
-            return {"sent": False, "reason": "failed"}
+            return {"sent": False, "reason": "send_failed"}
         return {"sent": True}
     except Exception as exc:
         logger.warning("job mail failed job=%s error=%s", job, type(exc).__name__)

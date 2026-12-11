@@ -80,7 +80,6 @@ def _propose(records: MemoryRecords, **overrides: Any) -> dict[str, Any]:
         "screen_rows": ROWS,
         "closes": CLOSES,
         "counts": {"buy": 2, "hold": 1, "avoid": 0},
-        "send": lambda **_kwargs: "unused",
     }
     kwargs.update(overrides)
     return rebalance_chain.propose("2026-12-05T00-00-00.000Z", **kwargs)
@@ -196,16 +195,21 @@ class RebalanceChainTest(unittest.TestCase):
         self.assertEqual(_orders(records), [])
 
     def test_the_rebalance_brief_is_sent_once_when_email_is_on(self) -> None:
+        from email import policy
+        from email.message import EmailMessage
+        from email.parser import BytesParser
+
         records = _book()
-        sent: list[str] = []
 
-        def _send(*, subject: str, text: str, html: str) -> str:
-            sent.append(subject)
-            self.assertIn("Entering AAA: Durable pricing power. Low debt.", text)
-            self.assertNotIn("Third sentence", text)
-            self.assertNotIn("$", text)
-            return "msg-1"
+        class _Client:
+            def __init__(self) -> None:
+                self.payloads: list[dict[str, Any]] = []
 
+            def send_email(self, **payload: Any) -> dict[str, str]:
+                self.payloads.append(payload)
+                return {"MessageId": "msg-1"}
+
+        client = _Client()
         env = {
             "BRIEF_RECIPIENT_EMAIL": "owner@example.com",
             "MAIL_SENDING_DOMAIN": "example.com",
@@ -214,12 +218,28 @@ class RebalanceChainTest(unittest.TestCase):
         with (
             patch.dict(os.environ, env),
             patch("kill_switch.is_enabled", side_effect=lambda name: name == "briefEmailEnabled"),
+            patch("mail_outbound.ses_client", return_value=client),
         ):
-            first = _propose(records, send=_send)
-            second = _propose(records, send=_send)
+            first = _propose(records)
+            second = _propose(records)
         self.assertTrue(first["brief"]["sent"])
         self.assertEqual(second["status"], "unchanged")
-        self.assertEqual(sent, ["[Finding Alpha] Rebalance brief 2026-12-04: 3 orders planned"])
+        self.assertEqual(len(client.payloads), 1)
+        content = client.payloads[0]["Content"]
+        assert isinstance(content, dict)
+        raw = content["Raw"]
+        assert isinstance(raw, dict)
+        data = raw["Data"]
+        assert isinstance(data, bytes)
+        parsed = BytesParser(policy=policy.default).parsebytes(data)
+        assert isinstance(parsed, EmailMessage)
+        self.assertEqual(str(parsed["Subject"]), "[Finding Alpha] Rebalance brief 2026-12-04: 3 orders planned")
+        body = parsed.get_body(preferencelist=("plain",))
+        assert isinstance(body, EmailMessage)
+        text = body.get_content()
+        self.assertIn("Entering AAA: Durable pricing power. Low debt.", text)
+        self.assertNotIn("Third sentence", text)
+        self.assertNotIn("$", text)
 
     def test_a_failed_proposal_fails_the_parent_job_row(self) -> None:
         with (

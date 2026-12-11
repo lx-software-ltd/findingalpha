@@ -1,4 +1,4 @@
-"""The copied mail kit stays a byte-for-byte match of the nine upstream files."""
+"""The nine mail kit files stay pinned to the reviewed copy."""
 
 from __future__ import annotations
 

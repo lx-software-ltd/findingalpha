@@ -7,8 +7,10 @@ import os
 import unittest
 from datetime import datetime, timezone
 from email import policy
+from email.message import EmailMessage
 from email.parser import BytesParser
 from pathlib import Path
+from typing import Any
 from unittest.mock import patch
 
 import job_mail
@@ -17,9 +19,9 @@ from memory_records import MemoryRecords
 
 class _Client:
     def __init__(self) -> None:
-        self.payloads: list[dict] = []
+        self.payloads: list[dict[str, Any]] = []
 
-    def send_email(self, **payload: object) -> dict[str, str]:
+    def send_email(self, **payload: Any) -> dict[str, str]:
         self.payloads.append(payload)
         return {"MessageId": "ses-job-1"}
 
@@ -33,9 +35,16 @@ class _Capture(logging.Handler):
         self.records.append(record)
 
 
-def _parsed(payload: dict) -> object:
-    raw = payload["Content"]["Raw"]["Data"]
-    return BytesParser(policy=policy.default).parsebytes(raw)
+def _parsed(payload: dict[str, Any]) -> EmailMessage:
+    content = payload["Content"]
+    assert isinstance(content, dict)
+    raw = content["Raw"]
+    assert isinstance(raw, dict)
+    data = raw["Data"]
+    assert isinstance(data, bytes)
+    parsed = BytesParser(policy=policy.default).parsebytes(data)
+    assert isinstance(parsed, EmailMessage)
+    return parsed
 
 
 class JobMailTest(unittest.TestCase):
@@ -69,7 +78,9 @@ class JobMailTest(unittest.TestCase):
         self.assertIn("Finding Alpha", str(parsed["From"]))
         self.assertEqual(parsed["Auto-Submitted"], "auto-generated")
         self.assertIn("fa.job.failed", str(parsed["X-LX-Mail"]))
-        text = parsed.get_body(preferencelist=("plain",)).get_content()
+        body = parsed.get_body(preferencelist=("plain",))
+        assert isinstance(body, EmailMessage)
+        text = body.get_content()
         self.assertIn("The prices job failed.", text)
         self.assertIn("RuntimeError", text)
 
@@ -93,7 +104,7 @@ class JobMailTest(unittest.TestCase):
         records = MemoryRecords()
         with patch.dict(os.environ, self.env), patch("kill_switch.is_enabled", return_value=True):
             result = job_mail.notify_failed("tick", "failed", records, client=_Boom())
-        self.assertEqual(result["reason"], "failed")
+        self.assertEqual(result["reason"], "send_failed")
         self.assertFalse(result["sent"])
 
     def test_the_log_names_the_catalogue_not_the_address(self) -> None:
@@ -110,6 +121,7 @@ class JobMailTest(unittest.TestCase):
         dumped = " ".join(record.getMessage() for record in handler.records)
         self.assertIn("fa.job.failed", dumped)
         self.assertIn("ses-job-1", dumped)
+        self.assertIn('"to": 1', dumped)
         self.assertNotIn("owner@example.com", dumped)
 
     def test_breakers_still_call_cycle_alert(self) -> None:
