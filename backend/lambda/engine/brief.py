@@ -43,12 +43,17 @@ def compile(date: str, kind: str, view: dict[str, Any]) -> dict[str, Any]:
 
 def subject(brief: dict[str, Any]) -> str:
     """The subject line. It names the date and whether anything is planned."""
+    from mail_kit.subjects import internal_subject
+
     planned = brief.get("planned") or []
-    label = "Rebalance Brief" if brief.get("kind") == "rebalance" else "Daily Brief"
+    label = "Rebalance brief" if brief.get("kind") == "rebalance" else "Daily brief"
+    area = f"{label} {brief['date']}"
     if planned:
         word = "order" if len(planned) == 1 else "orders"
-        return f"[FA] {brief['date']} {label}: {len(planned)} {word} planned"
-    return f"[FA] {brief['date']} {label}: no action"
+        happened = f"{len(planned)} {word} planned"
+    else:
+        happened = "no action"
+    return internal_subject("Finding Alpha", area, happened)
 
 
 def sections(brief: dict[str, Any]) -> list[tuple[str, list[str]]]:
@@ -162,8 +167,13 @@ def _reason(value: Any) -> str:
     return str(value or "").replace("_", " ")
 
 
-def _link() -> str:
+def dashboard_link() -> str:
+    """HTTPS dashboard URL, or empty when the origin is not set."""
     origin = os.environ.get("ADMIN_WEB_ORIGIN", "").strip().rstrip("/")
     if not origin.startswith("https://"):
         return ""
     return f"{origin}/portfolio"
+
+
+def _link() -> str:
+    return dashboard_link()

@@ -121,6 +121,21 @@ class JobRunsTest(unittest.TestCase):
         self.assertEqual(table.items[-1]["status"], "succeeded")
         self.assertNotIn("errorMessage", table.items[-1])
 
+    def test_a_failed_run_sends_kit_job_mail_not_cycle_alert(self) -> None:
+        table = _Table()
+        with (
+            patch("store.put", side_effect=lambda item: table.put_item(Item=item)),
+            patch("job_mail.notify_failed") as notify,
+            patch("cycle_alert.notify") as alert,
+        ):
+            with self.assertRaises(RuntimeError):
+                with job_runs.record("tick"):
+                    raise RuntimeError("boom")
+        notify.assert_called_once()
+        self.assertEqual(notify.call_args.args[0], "tick")
+        self.assertEqual(notify.call_args.args[1], "RuntimeError")
+        alert.assert_not_called()
+
     def test_an_evaluation_result_keeps_its_message(self) -> None:
         table = _Table()
         with patch("store.put", side_effect=lambda item: table.put_item(Item=item)):

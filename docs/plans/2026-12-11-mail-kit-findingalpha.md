@@ -1,6 +1,6 @@
 # Plan: Finding Alpha brief and job-failed mail on the kit
 
-**Status**: In progress
+**Status**: Done
 **Zone**: yellow (`backend/lambda/engine/**` remaining files). Red paths listed
 below are out of scope.
 

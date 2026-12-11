@@ -5,6 +5,8 @@ from __future__ import annotations
 import os
 import unittest
 from datetime import date
+from email import policy
+from email.parser import BytesParser
 from typing import Any
 from unittest.mock import patch
 
@@ -118,17 +120,19 @@ class BriefViewTest(unittest.TestCase):
             self.assertEqual(brief_email.addresses(), ("", ""))
 
 
+class _Ses:
+    def __init__(self) -> None:
+        self.payloads: list[dict[str, Any]] = []
+
+    def send_email(self, **payload: Any) -> dict[str, str]:
+        self.payloads.append(payload)
+        return {"MessageId": "msg-1"}
+
+
 class BriefJobsTest(unittest.TestCase):
     def test_compile_then_send_once(self) -> None:
         records = _records()
-        sent: list[str] = []
-
-        def _sender(*_args: Any) -> Any:
-            def _send(*, subject: str, text: str, html: str) -> str:
-                sent.append(subject)
-                return "msg-1"
-
-            return _send
+        client = _Ses()
 
         with (
             patch("store.get", side_effect=records.get),
@@ -136,7 +140,7 @@ class BriefJobsTest(unittest.TestCase):
             patch("store.query_pk", side_effect=records.query_pk),
             patch("store.query_gsi1", return_value=[]),
             patch("brief_view.last_session", return_value="2026-12-03"),
-            patch("brief_email.ses_sender", side_effect=_sender),
+            patch("mail_outbound.ses_client", return_value=client),
             patch("brief_email.addresses", return_value=("owner@example.com", "brief@example.com")),
             patch("kill_switch.is_enabled", return_value=True),
         ):
@@ -147,7 +151,92 @@ class BriefJobsTest(unittest.TestCase):
         self.assertEqual(compiled["planned"], 1)
         self.assertTrue(first["sent"])
         self.assertFalse(second["sent"])
-        self.assertEqual(sent, ["[FA] 2026-12-03 Daily Brief: 1 order planned"])
+        self.assertEqual(len(client.payloads), 1)
+        parsed = BytesParser(policy=policy.default).parsebytes(client.payloads[0]["Content"]["Raw"]["Data"])
+        self.assertEqual(str(parsed["Subject"]), "[Finding Alpha] Daily brief 2026-12-03: 1 order planned")
+
+    def test_the_kit_brief_keeps_body_wording_and_kit_headers(self) -> None:
+        records = MemoryRecords()
+        document = brief.compile(
+            "2026-12-04",
+            "daily",
+            {"planned": [{"symbol": "AAA", "side": "buy", "reason": "rebalance", "thesis": "Durable pricing power."}]},
+        )
+        client = _Ses()
+        env = {
+            "BRIEF_RECIPIENT_EMAIL": "owner@example.com",
+            "MAIL_SENDING_DOMAIN": "example.com",
+            "BRIEF_FROM_LOCAL_PART": "brief",
+            "ADMIN_WEB_ORIGIN": "https://admin.example.com",
+        }
+        with (
+            patch.dict(os.environ, env),
+            patch("kill_switch.is_enabled", return_value=True),
+            patch("mail_outbound.ses_client", return_value=client),
+        ):
+            first = brief_email.deliver(document, records, "t1")
+            second = brief_email.deliver(document, records, "t2")
+        self.assertTrue(first["sent"])
+        self.assertEqual(second["reason"], "already")
+        payload = client.payloads[0]
+        self.assertEqual(payload["FromEmailAddress"], "brief@example.com")
+        self.assertEqual(payload["Destination"]["ToAddresses"], ["owner@example.com"])
+        parsed = BytesParser(policy=policy.default).parsebytes(payload["Content"]["Raw"]["Data"])
+        self.assertIn("Finding Alpha", str(parsed["From"]))
+        self.assertEqual(parsed["Auto-Submitted"], "auto-generated")
+        self.assertIn("fa.brief.daily", str(parsed["X-LX-Mail"]))
+        text = parsed.get_body(preferencelist=("plain",)).get_content()
+        self.assertIn("1 order planned for the next session at 09:45 New York time", text)
+        self.assertIn("AAA buy rebalance", text)
+        self.assertIn("Durable pricing power.", text)
+        self.assertIn("Sent automatically.", text)
+        self.assertIn("fa.brief.daily", text)
+
+    def test_a_kit_send_failure_is_recorded_and_not_retried(self) -> None:
+        class _Boom:
+            def send_email(self, **_payload: Any) -> dict[str, str]:
+                raise RuntimeError("AccessDenied")
+
+        records = MemoryRecords()
+        document = brief.compile("2026-12-04", "daily", {})
+        env = {
+            "BRIEF_RECIPIENT_EMAIL": "owner@example.com",
+            "MAIL_SENDING_DOMAIN": "example.com",
+            "BRIEF_FROM_LOCAL_PART": "brief",
+        }
+        with (
+            patch.dict(os.environ, env),
+            patch("kill_switch.is_enabled", return_value=True),
+            patch("mail_outbound.ses_client", return_value=_Boom()),
+        ):
+            first = brief_email.deliver(document, records, "t1")
+            second = brief_email.deliver(document, records, "t2")
+        self.assertEqual(first["reason"], "send_failed")
+        self.assertEqual(second["reason"], "already")
+        self.assertEqual((records.get("BRIEF#2026-12-04", "DAILY") or {})["sendError"], "RuntimeError")
+
+    def test_staging_prefixes_the_brief_subject_and_keeps_the_recipient(self) -> None:
+        records = MemoryRecords()
+        document = brief.compile("2026-12-04", "daily", {})
+        client = _Ses()
+        env = {
+            "BRIEF_RECIPIENT_EMAIL": "owner@example.com",
+            "MAIL_SENDING_DOMAIN": "example.com",
+            "BRIEF_FROM_LOCAL_PART": "brief",
+            "MAIL_ENVIRONMENT": "staging",
+        }
+        with (
+            patch.dict(os.environ, env),
+            patch("kill_switch.is_enabled", return_value=True),
+            patch("mail_outbound.ses_client", return_value=client),
+        ):
+            result = brief_email.deliver(document, records, "t1")
+        self.assertTrue(result["sent"])
+        self.assertEqual(client.payloads[0]["Destination"]["ToAddresses"], ["owner@example.com"])
+        parsed = BytesParser(policy=policy.default).parsebytes(client.payloads[0]["Content"]["Raw"]["Data"])
+        self.assertTrue(
+            str(parsed["Subject"]).startswith("[staging] [Finding Alpha] Daily brief 2026-12-04: no action")
+        )
 
     def test_send_fails_when_the_brief_was_not_compiled(self) -> None:
         with patch("store.get", return_value=None), patch("brief_view.last_session", return_value="2026-12-03"):
