@@ -144,6 +144,31 @@ test("theses and costs show a case and the month total", async ({ page }) => {
   expect(await overflows(page)).toBe(false);
 });
 
+test("holds keeps the veto control inside the phone viewport", async ({ page }, testInfo) => {
+  await page.goto("/holds");
+  await expect(page.getByRole("heading", { name: "Holds" })).toBeVisible();
+  await expect(page.getByText("December 7, 2026 at 10:45pm HKT")).toBeVisible();
+  const veto = page.getByRole("button", { name: "Veto" });
+  await expect(veto).toBeVisible();
+  expect(await overflows(page)).toBe(false);
+  if (testInfo.project.name === "phone") {
+    const scroller = page.locator(".table-responsive");
+    await scroller.evaluate((el) => {
+      el.scrollLeft = el.scrollWidth;
+    });
+    const box = await veto.boundingBox();
+    const note = page.getByRole("textbox", { name: "Veto note for AAA" });
+    const noteBox = await note.boundingBox();
+    const width = page.viewportSize()?.width ?? 0;
+    expect(box).not.toBeNull();
+    expect(noteBox).not.toBeNull();
+    expect(noteBox!.width).toBeGreaterThan(120);
+    expect(noteBox!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(width + 1);
+  }
+});
+
 test("system shows the three tables", async ({ page }, testInfo) => {
   await page.goto("/system");
   await expect(page.getByRole("heading", { name: "Switches" })).toBeVisible();

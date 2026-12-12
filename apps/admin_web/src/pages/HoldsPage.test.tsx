@@ -34,6 +34,9 @@ describe("holds", () => {
       </QueryClientProvider>,
     );
     expect(await screen.findByText("4")).toBeTruthy();
-    expect(screen.getByText("7 Dec 2026, 22:45 HKT")).toBeTruthy();
+    expect(screen.getByText("December 7, 2026 at 10:45pm HKT")).toBeTruthy();
+    const table = screen.getByRole("table", { name: "Orders waiting for the next session" });
+    expect(table.parentElement).toHaveClass("table-responsive", "position-relative");
+    expect(screen.getByRole("button", { name: "Veto" })).toBeTruthy();
   });
 });
