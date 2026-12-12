@@ -54,11 +54,6 @@ class ChatCompletion:
     raw: dict[str, Any] = field(default_factory=dict)
     finish_reason: str = ""
 
-    @property
-    def cost_usd(self) -> float:
-        value = self.usage.get("cost")
-        return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else 0.0
-
 
 def resolve_api_key(secrets_client: Any) -> str:
     """The ``findingalpha`` field. A missing secret or field is ``not configured``."""

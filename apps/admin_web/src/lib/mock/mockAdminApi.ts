@@ -3,12 +3,11 @@
  * (`npm run dev:mock`). Route handlers live under ./routes.
  */
 import { saveTokensFromOAuthResponse } from "../auth";
-import { isAdminMockEnabled } from "./isAdminMockEnabled";
-import { notFound, resetAdminMockState, setMockStaging } from "./routes/context";
+import { notFound, resetAdminMockState } from "./routes/context";
 import { mockRoutes } from "./routes";
 import { firstMockRoute, type MockCtx } from "./routes/types";
 
-export { isAdminMockEnabled, resetAdminMockState, setMockStaging };
+export { resetAdminMockState };
 
 function base64Url(input: string): string {
   return btoa(input).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");

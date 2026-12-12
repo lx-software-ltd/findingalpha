@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { adminFetchJson } from "../lib/apiAdminClient";
 import { queryKeys } from "../lib/queryKeys";
 
@@ -9,13 +9,6 @@ export type Settings = {
   readonly leverageEnabled: boolean;
   readonly briefEmailEnabled: boolean;
 };
-
-export function useSettings() {
-  return useQuery({
-    queryKey: queryKeys.settings,
-    queryFn: () => adminFetchJson<Settings>("/v1/admin/settings"),
-  });
-}
 
 export function usePutSettings() {
   const client = useQueryClient();

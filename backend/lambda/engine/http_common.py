@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import base64
-import binascii
 import contextvars
 import json
 from typing import Any
@@ -72,12 +70,7 @@ def _parse_json_body(event: dict[str, Any]) -> dict[str, Any]:
 
 
 def _claims(event: dict[str, Any]) -> dict[str, Any]:
-    return (
-        event.get("requestContext", {})
-        .get("authorizer", {})
-        .get("jwt", {})
-        .get("claims", {})
-    )
+    return event.get("requestContext", {}).get("authorizer", {}).get("jwt", {}).get("claims", {})
 
 
 def _groups_include_admin(claims: dict[str, Any]) -> bool:
@@ -120,19 +113,3 @@ def _log_event(level: str, **fields: Any) -> None:
         logger.error(line)
     else:
         logger.info(line)
-
-
-def _decode_cursor(raw: str) -> dict[str, Any] | None:
-    if not raw:
-        return None
-    try:
-        pad = "=" * ((4 - len(raw) % 4) % 4)
-        blob = base64.urlsafe_b64decode(raw + pad)
-        return json.loads(blob.decode("utf-8"))
-    except (binascii.Error, json.JSONDecodeError, UnicodeDecodeError):
-        return None
-
-
-def _encode_cursor(value: dict[str, Any]) -> str:
-    raw = json.dumps(value, separators=(",", ":")).encode("utf-8")
-    return base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")

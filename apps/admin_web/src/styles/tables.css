@@ -305,71 +305,6 @@ textarea.form-control + .form-text {
   border-bottom: 1px solid var(--admin-line);
 }
 
-.admin-star {
-  appearance: none;
-  display: inline-block;
-  padding: 0;
-  border: 0;
-  margin: 0 0.3em 0 0;
-  background: transparent;
-  color: var(--admin-text-2);
-  font: inherit;
-  line-height: 1;
-  vertical-align: baseline;
-}
-
-.admin-star:hover {
-  color: #e6b800;
-}
-
-.admin-star.is-on {
-  color: #f5c518;
-}
-
-.admin-star i {
-  font-size: 1em;
-  line-height: 1;
-}
-
-/* Bootstrap Icons drop glyphs 0.125em for centring; on the baseline the star points meet the letter bottoms. */
-.admin-star i::before {
-  vertical-align: 0;
-}
-
-.admin-kebab {
-  width: 2rem;
-  height: 2rem;
-  border-radius: 8px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--admin-text-2);
-}
-
-.admin-kebab:hover,
-.admin-expand-summary:hover .admin-kebab,
-.admin-expand-summary:focus-within .admin-kebab {
-  border-color: var(--admin-line-strong);
-  background: var(--admin-surface);
-  color: var(--admin-text);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .admin-row-actions {
-    opacity: 0;
-  }
-
-  .admin-expand-summary:hover .admin-row-actions,
-  .admin-expand-summary:focus-within .admin-row-actions {
-    opacity: 1;
-  }
-
-  /* Plain AdminDataTable rows (Progress candidates) are not .admin-expand-summary,
-     so the hover rule above would leave the kebab invisible on a desktop pointer. */
-  .admin-data-table .admin-row-actions {
-    opacity: 1;
-  }
-}
-
 .admin-expand {
   display: grid;
   grid-template-rows: 0fr;
@@ -386,40 +321,6 @@ textarea.form-control + .form-text {
   min-width: 0;
 }
 
-.admin-row-menu {
-  margin: 0;
-  padding: 0.25rem;
-  border: 1px solid var(--admin-line-strong);
-  border-radius: var(--admin-radius-sm);
-  background: var(--admin-surface);
-  color: var(--admin-text);
-  min-width: 12rem;
-}
-
-.admin-row-menu:is(:popover-open, .\:popover-open) {
-  position: fixed;
-  inset: auto;
-  margin: 0;
-}
-
-.admin-row-menu-item {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  width: 100%;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  text-align: start;
-  padding: 0.35rem 0.5rem;
-  border-radius: 0.25rem;
-}
-
-.admin-row-menu-item:hover {
-  background: var(--admin-hover);
-  color: var(--admin-text);
-}
-
 .admin-confirm-dialog {
   border: 1px solid var(--admin-line);
   border-radius: var(--admin-radius);
@@ -431,13 +332,6 @@ textarea.form-control + .form-text {
 
 .admin-confirm-dialog::backdrop {
   background: rgba(15, 23, 42, 0.45);
-}
-
-.admin-skeleton-bar {
-  display: block;
-  height: 0.75rem;
-  border-radius: 0.25rem;
-  background: var(--admin-line);
 }
 
 @media (max-width: 767.98px) {
