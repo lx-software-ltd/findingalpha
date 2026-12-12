@@ -60,7 +60,3 @@ export function resetAdminMockState(): void {
   mockHolds.splice(0, mockHolds.length, { ...OPENING_HOLD });
   if (typeof sessionStorage !== "undefined") sessionStorage.removeItem(HOLD_STORAGE_KEY);
 }
-
-export function setMockStaging(on: boolean): void {
-  void on;
-}
