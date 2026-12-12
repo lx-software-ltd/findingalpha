@@ -24,8 +24,7 @@ body {
   color: var(--admin-text);
 }
 
-#root,
-.admin-full-height {
+#root {
   min-height: 100vh;
   min-height: 100dvh;
 }

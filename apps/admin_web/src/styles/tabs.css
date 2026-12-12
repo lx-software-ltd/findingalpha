@@ -70,10 +70,6 @@
   line-height: 1;
 }
 
-.admin-tab-select {
-  min-height: 2.75rem;
-}
-
 @media (min-width: 768px) {
   .admin-tab-list {
     display: flex;
