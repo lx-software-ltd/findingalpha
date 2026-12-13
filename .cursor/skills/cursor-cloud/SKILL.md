@@ -10,8 +10,10 @@ description: Run the admin console in the cloud-agent VM without AWS credentials
 | Service | Command | Port |
 | --- | --- | --- |
 | Public www | `cd apps/public_www && npm run dev` | 5173 |
-| Admin console | `cd apps/admin_web && npm run dev` | 5174 |
+| Admin console | `cd apps/admin_web && npm run dev -- --port 5174` | 5174 |
 | Admin fixtures | `cd apps/admin_web && npm run dev:mock` | 5174 |
+
+`npm run dev` in the admin app does not set a port. Pass `--port 5174` so it does not take 5173 from the public site. `dev:mock` already listens on 5174.
 
 `dev:mock` signs in with a fake admin token and serves fixtures. Use it for UI work. CDK synth and deploy need AWS credentials and are not part of local website development.
 

@@ -1,6 +1,6 @@
 # Plan: remove unused admin and engine code
 
-**Status**: Draft
+**Status**: Done. Merged in pull request 197.
 **Zone**: yellow
 
 ## Goal

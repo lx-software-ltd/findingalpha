@@ -23,9 +23,10 @@ backend/lambda/public_api_authorizer/  Bearer token check for /v1/partner/* rout
 backend/scripts/run-cdk-app.sh
 contracts/          JSON sources of truth
 docs/architecture/  overview.md, zones.md, security.md
-docs/deployment/    setup.md, admin-website.md, knowledge-base.md, runbook.md
-docs/plans/         this plan
-docs/research/      memos (backtest, KB evaluation)
+docs/deployment/    setup.md, admin-website.md, public-website.md, knowledge-base.md, runbook.md
+docs/knowledge-base/formula-notes/
+docs/plans/         the build plan and this reference
+docs/research/      memos (backtest, KB evaluation, leverage overlay)
 scripts/            checks, contract sync, deploy helpers, offline tools
 ```
 
@@ -58,7 +59,7 @@ scripts/            checks, contract sync, deploy helpers, offline tools
 | Response headers policy | `findingalpha-admin-security-headers` |
 | API key prefix | `fapk_` |
 
-Both stacks set `Organization` to `LX Software` and `Project` to `Finding Alpha` on the stack and on every resource CloudFormation can tag. `Repository`, `Environment`, and `ManagedBy` stay as they are.
+The three stacks set `Organization` to `LX Software` and `Project` to `Finding Alpha` on the stack and on every resource CloudFormation can tag. `Repository`, `Environment`, and `ManagedBy` stay as they are.
 
 All bucket names stay under 63 characters. Buckets are private
 (`BLOCK_ALL`), `enforceSSL`, versioned, `RETAIN`.
@@ -93,8 +94,8 @@ come from the GitHub `production` environment, not from the file.
 | `PublicApiWritesEnabled` | params file | `true` | Kill switch for writes by API key. CDK default stays `false` |
 | `ApiCustomDomainName` | GitHub var `API_CUSTOM_DOMAIN_NAME` | empty | `api.<domain>`. Empty skips the custom domain |
 | `ApiCustomDomainCertificateArn` | production secret `API_CUSTOM_DOMAIN_CERTIFICATE_ARN` | empty | ACM in `ap-southeast-1`, not us-east-1 |
-| `CommitteeAnalystModel` | params file | set in M08 | OpenRouter slug |
-| `CommitteeChairModel` | params file | set in M08 | OpenRouter slug |
+| `CommitteeAnalystModel` | params file | empty | OpenRouter slug. `production.json` sets `mistralai/mistral-large-2512` |
+| `CommitteeChairModel` | params file | empty | OpenRouter slug. `production.json` sets `mistralai/mistral-large-2512` |
 | `KbMaxRawBytes` | params file | `2147483648` | 2 GB cap |
 | `KbMaxRetrievalsPerMonth` | params file | `5000` | |
 
@@ -136,8 +137,8 @@ The list with values and timing is in
 
 | Function | Folder | Handler | Timeout | Memory | Holds |
 | --- | --- | --- | --- | --- | --- |
-| `AdminApiFn` | `backend/lambda/engine` | `api_handler.lambda_handler` | 29 s | 512 MB | Table read/write, data bucket read, invoke `EngineFn` async |
-| `EngineFn` | `backend/lambda/engine` | `jobs_handler.lambda_handler` | 900 s | 2048 MB | Table, buckets, both secrets, Bedrock retrieve and ingest, SES send |
+| `AdminApiFn` | `backend/lambda/engine` | `api_handler.lambda_handler` | 29 s | 512 MB | Records read/write, audit write, data bucket read, invoke `EngineFn` async, invoke `lxsoftware-partner-key-notify` |
+| `EngineFn` | `backend/lambda/engine` | `jobs_handler.lambda_handler` | 900 s | 2048 MB | Records, buckets, both secrets, Bedrock retrieve and ingest, mail kit to SES (`ses:SendEmail` and `ses:SendRawEmail`), invoke itself |
 | `PreTokenGenerationFn` | `backend/lambda/pre_token_generation` | `handler.lambda_handler` | 10 s | 256 MB | Nothing |
 | `PublicApiKeyAuthorizerFn` | `backend/lambda/public_api_authorizer` | `handler.lambda_handler` | 5 s | 256 MB | Get and update on `APIKEY#*` rows only (M03A) |
 
@@ -148,6 +149,8 @@ Environment variables (both engine functions unless noted):
 | `RECORDS_TABLE_NAME`, `AUDIT_LOG_TABLE_NAME` | Table names |
 | `DATA_BUCKET_NAME`, `KB_BUCKET_NAME` | Bucket names |
 | `ENGINE_FUNCTION_NAME` | `AdminApiFn` only. Target for async job starts |
+| `PARTNER_KEY_NOTIFY_FUNCTION` | `AdminApiFn` only. Fixed name `lxsoftware-partner-key-notify` |
+| `MAIL_ENVIRONMENT` | `EngineFn` only. `production`, or `staging` when the synth context is `mailEnvironment=staging` |
 | `INGEST_ENABLED`, `COMMITTEE_ENABLED`, `TRADING_ENABLED`, `LEVERAGE_ENABLED`, `BRIEF_EMAIL_ENABLED` | Kill switch parameters |
 | `BROKER_MODE` | `paper` |
 | `PUBLIC_API_WRITES_ENABLED` | `AdminApiFn` only. From `PublicApiWritesEnabled` |
@@ -182,23 +185,25 @@ point-in-time recovery on, encrypted with the shared key, `RETAIN`.
 | Usage month | `USAGE#<yyyy-mm>` | `LLM` or `KB` | | M07, M08 |
 | Committee run | `COMMITTEE#<runId>` | `META` | `COMMITTEE_RUNS` / `<startIso>` | M08 |
 | Committee case | `COMMITTEE#<runId>` | `CASE#<symbol>` | | M08 |
-| Thesis version | `THESIS#<symbol>` | `V#<iso>` | `THESIS_ACTIVE` / `<symbol>` when active | M08 |
+| Thesis version | `THESIS#<symbol>` | `V#<iso>` | `THESIS_ACTIVE` / `<symbol>` while active. An exit uses `THESIS_EXIT` | M08 |
 | Methodology proposal | `PROPOSAL#<id>` | `META` | `PROPOSALS` / `<iso>` | M08 |
-| Target portfolio | `PORTFOLIO#paper` | `TARGET#<date>` | | M09 |
-| Position | `POSITION#paper` | `<symbol>` | | M09 |
-| Ledger entry | `LEDGER#paper` | `TXN#<iso>#<seq>` | | M09 |
-| Daily snapshot | `LEDGER#paper` | `SNAP#<date>` | | M09 |
-| Order | `ORDER#<orderId>` | `META` | `ORDERS#<status>` / `<createdIso>` | M09 |
-| Hold | `HOLD#<holdId>` | `META` | `HOLDS#<status>` / `<executeAtIso>` | M10 |
+| Order | `PORTFOLIO#paper` | `ORDER#<orderId>` | | M09 |
+| Hold | `PORTFOLIO#paper` | `HOLD#<holdId>` | | M10 |
+| Ledger entry | `PORTFOLIO#paper` | `LEDGER#<entryId>` | | M09 |
+| Daily snapshot | `PORTFOLIO#paper` | `SNAP#<date>` | | M09 |
 | Brief | `BRIEF#<date>` | `DAILY` or `REBALANCE` | `BRIEFS` / `<date>#<kind>` | M10 |
 | Breaker | `BREAKER#<name>` | `STATE` | | M11 |
 | Alert sent | `ALERT#<date>` | `<cause>` | | M11 |
 | Gate check | `GATE#paper` | `CHECK#<date>` | | M11 |
 | Drill record | `GATE#paper` | `DRILL#<date>` | | M11 |
 
-`paper` in a key is the account id. Real money will use `live`, so the
-two never mix. Job runs and usage rows expire after 400 days through
-`expiresAt`. Ledger, orders, theses and snapshots never expire.
+`paper` in `PORTFOLIO#paper` is the account id. Real money will use `live`, so the
+two never mix. Orders, holds, ledger rows, and daily snapshots share that
+partition key and are told apart by the sort-key prefix. Positions are the
+sum of ledger buys and sells. There is no stored position row and no stored
+target-portfolio row. A rebalance writes orders and holds. Job runs and usage
+rows expire after 400 days through `expiresAt`. Ledger, orders, theses and
+snapshots never expire.
 
 Audit table: `pk = USER#<sub>`, `sk = <epochMillis>#<action>`,
 attributes `target`, `requestId`. Written on every state-changing API
@@ -309,7 +314,7 @@ digest. JSON field names on the wire are snake_case.
 | `GET /v1/admin/ledger` | Ledger entries, paged | M09 | `portfolio` |
 | `GET /v1/admin/holds` | Holds | M10 | `portfolio` |
 | `POST /v1/admin/holds/{hold_id}/veto` | Veto a hold | M10 | `operate` |
-| `GET /v1/admin/briefs`, `GET /v1/admin/briefs/{date}` | Daily briefs | M10 | `portfolio` |
+| `GET /v1/admin/briefs` | Daily briefs, newest from the `BRIEFS` index. There is no by-date route | M10 | `portfolio` |
 | `GET /v1/admin/breakers` | Breakers | M11 | `system` |
 | `POST /v1/admin/breakers/{name}/reset` | Reset a breaker | M11 | owner only |
 | `GET /v1/admin/gate` | Go-live gate report | M11 | `system` |
@@ -334,8 +339,10 @@ Scheduler schedules (not `events.Rule`) with an IAM-role target.
 | `monthly_review` | `findingalpha-monthly-review` | `0 10 ? * 1#1 *` | Asia/Hong_Kong | `CommitteeEnabled` |
 | `tick` | `findingalpha-tick` | `rate(15 minutes)` | | none |
 
-`SAT#1` is the first Saturday and `1#1` the first Sunday in EventBridge
-cron syntax. Check both in the Scheduler console after the first deploy.
+`SAT#1` is the first Saturday. `contracts/jobs.json` stores the first Sunday
+as `1#1`, and EventBridge treats day-of-week `1` as Sunday.
+`backend/infrastructure/lib/schedules.ts` writes that same Sunday as `SUN#1`.
+Check both in the Scheduler console after the first deploy.
 
 A job that is switched off still writes a job run with status
 `skipped_disabled`, so the dashboard shows that it was asked to run.
@@ -388,22 +395,25 @@ cannot resume a job is `failed` and names that job.
 | `breaker_drill` | Trips `data_stale` for the drill | M11 |
 | `record_drill` | Stores the drill result for the gate | M11 |
 
-## 10. Engine modules (target)
+## 10. Engine modules
 
-Flat files in `backend/lambda/engine/`, each at most 500 lines, each
-with a `test_<name>.py` beside it.
+Flat files in `backend/lambda/engine/`. The engine rule is 500 lines, and a
+`test_<name>.py` sits beside the code. `contract_constants.py` is generated
+by `scripts/sync-contracts.py`. The mail kit is the package `mail_kit/`.
 
 | Area | Modules |
 | --- | --- |
-| Entry | `api_handler`, `jobs_handler`, `router`, `public_api`, `http_common`, `runtime`, `config`, `timeutil` |
+| Entry | `api_handler`, `jobs_handler`, `router`, `public_api`, `http_common`, `http_call`, `runtime`, `config`, `timeutil`, `wire_format`, `storage_errors`, `memory_records` |
 | Storage | `store`, `s3io`, `settings`, `owner_tasks`, `system_status`, `kill_switch`, `job_runs`, `chunked`, `audit`, `secrets_read`, `http_client` |
-| Data | `alpaca_data`, `sec_edgar`, `universe`, `ingest_prices`, `ingest_fundamentals`, `fundamentals_pit`, `ingest_news`, `market_calendar` |
-| Method | `methodology`, `snapshot`, `factors_quality`, `factors_value`, `factors_trend`, `composite`, `screen`, `backtest`, `backtest_metrics` |
-| Knowledge | `kb_client`, `kb_sync`, `kb_eval` |
-| Models | `openrouter_client`, `llm_budget`, `fact_sheet`, `doctrine`, `committee`, `committee_prompts`, `committee_schema`, `thesis_store`, `monthly_review` |
-| Money | `portfolio`, `leverage`, `limits`, `orders`, `broker`, `broker_alpaca`, `ledger`, `tax`, `benchmark`, `reconcile` |
-| Daily | `daily_check`, `holds`, `brief`, `brief_email`, `costs` |
+| Data | `alpaca_data`, `alpaca_bars`, `sec_edgar`, `universe`, `universe_data`, `universe_screen`, `ingest_prices`, `ingest_fundamentals`, `ingest_jobs`, `ingest_job_state`, `ingest_news`, `fundamentals_pit`, `market_calendar`, `market_files`, `filing_items`, `monthly_stats`, `share_count` |
+| Method | `methodology`, `snapshot`, `factors_quality`, `factors_value`, `factors_trend`, `composite`, `screen`, `backtest`, `backtest_inputs`, `backtest_job`, `backtest_metrics` |
+| Knowledge | `kb_client`, `kb_sync`, `kb_sync_jobs`, `kb_status`, `kb_eval` |
+| Models | `openrouter_client`, `llm_budget`, `fact_sheet`, `fact_sheet_load`, `doctrine`, `committee`, `committee_prompts`, `committee_schema`, `committee_contract`, `committee_runtime`, `committee_eval`, `committee_api`, `thesis_store`, `monthly_review` |
+| Money | `portfolio`, `portfolio_api`, `leverage`, `limits`, `orders`, `execution`, `broker`, `broker_alpaca`, `ledger`, `tax`, `benchmark`, `reconcile`, `trading_jobs` |
+| Daily | `daily_check`, `holds`, `brief`, `brief_view`, `brief_email`, `costs`, `rebalance_chain`, `cycle_alert`, `cycle_data`, `cycle_load` |
+| Mail | `job_mail`, `mail_outbound`, `mail_kit` |
 | Safety | `breakers`, `gate` |
+| Partner | `partner_key_notify`, `research_api` |
 
 ## 11. External services
 

@@ -18,9 +18,11 @@ that lacks the JSON fields the engine expects counts as not configured.
 
 `AdminApiFn` cannot read either secret. `EngineFn` can read both.
 
-`EngineFn` may call `ses:SendEmail` only when `MailSendingDomain` is set.
-The statement allows that one action, and only from
-`BriefFromLocalPart` at that domain. `AdminApiFn` has no SES permission.
+`EngineFn` may call `ses:SendEmail` and `ses:SendRawEmail` only when `MailSendingDomain` is set.
+The statement allows those two actions, and only from
+`BriefFromLocalPart` at that domain, including a display name around that address.
+Briefs and job-failed notices go through the mail kit, which calls `sesv2.send_email` with raw MIME.
+`AdminApiFn` has no SES permission.
 An empty domain leaves the statement out of the stack.
 
 ## Sign-in
@@ -73,6 +75,9 @@ ignored on `/v1/partner`.
 CORS stays the dashboard origin. Key callers are servers and do not
 send a browser preflight. `GET /v1/admin/api-keys` is the dashboard list and
 never returns the digest. No key can read it.
+
+`AdminApiFn` may invoke `lxsoftware-partner-key-notify` when a partner key is used.
+That invoke does not grant the broker or model secrets.
 
 ## Edge
 

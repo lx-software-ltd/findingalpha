@@ -64,9 +64,10 @@ argues, cites and proposes. It never computes a number that decides money.
 Three stacks: `findingalpha` (everything except web hosting),
 `findingalpha-admin-web` (S3 and CloudFront for the dashboard), and
 `findingalpha-public-www` (S3 and CloudFront for the logo site). Two Lambda functions share
-`backend/lambda/engine`. `AdminApiFn` serves the dashboard and holds no
-broker or model keys. `EngineFn` runs jobs and holds those keys.
-`PreTokenGenerationFn` guards sign-in. One DynamoDB table uses `pk` /
+`backend/lambda/engine`. `AdminApiFn` serves the dashboard and the partner API. It holds no
+broker or model keys. It can start `EngineFn` and report a partner-key use to
+`lxsoftware-partner-key-notify`. `EngineFn` runs jobs and holds the broker and model keys. Briefs and job-failed mail go through the mail kit to SES.
+`PreTokenGenerationFn` guards sign-in. `PublicApiKeyAuthorizerFn` checks partner tokens. One DynamoDB table uses `pk` /
 `sk` and the index `gsi1`. One KMS key encrypts Lambda environment
 variables, logs, DynamoDB and the dead-letter queue.
 
