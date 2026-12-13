@@ -14,23 +14,29 @@ come from the GitHub `production` environment. See
 
 ## Bootstrap
 
-This repository does not bootstrap CDK and has no bootstrap workflow. It
-reuses the existing bootstrap whose qualifier is `siutindei`. Set the
+The stacks reuse the existing bootstrap whose qualifier is `siutindei`. Set the
 GitHub variable `CDK_BOOTSTRAP_QUALIFIER` to `siutindei`. Deploys read
 `/cdk-bootstrap/siutindei/version`. Do not pass `--qualifier` to
 `cdk deploy` or `cdk diff`.
 
+**CDK Bootstrap** (`.github/workflows/cdk-bootstrap.yml`) is manual. It
+bootstraps only the qualifier in `CDK_BOOTSTRAP_QUALIFIER`. Do not run it
+to create a second qualifier.
+
 ## What belongs in the file
 
 Committed rows are the non-secret defaults: the Cognito prefix, the
-sender local part, the kill switches (all `false`), `BrokerMode` (`paper`),
-and the knowledge-base caps. Leave a value out when it is empty. The
-parameter's CloudFormation default applies.
+sender local part, `BrokerMode` (`paper`), the knowledge-base caps, and
+the kill switches. In `production.json`, ingest, committee, trading,
+brief email, and public API writes are `true`. Leverage stays `false`.
+The CloudFormation default for each switch is still `false`, so a missing
+row fails closed. Leave a value out when it is empty. The parameter's
+CloudFormation default applies.
 
 Do not commit the dashboard hostname, the Cognito custom Hosted UI
-hostname, the Google client, the allow-list, the bootstrap email or
-password, mail recipients, or certificate ARNs. Those come from the
-GitHub `production` environment (same pattern as `api.<domain>`).
+hostname, the Google client, the allow-list, mail recipients, or
+certificate ARNs. Those come from the GitHub `production` environment
+(same pattern as `api.<domain>`).
 
 ## Local deploy
 

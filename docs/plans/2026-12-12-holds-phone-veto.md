@@ -1,6 +1,6 @@
 # Plan: keep the Holds veto reachable on a phone
 
-**Status**: Draft
+**Status**: Done. Merged in pull request 198.
 **Zone**: yellow
 
 ## Goal

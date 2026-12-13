@@ -1,6 +1,9 @@
 # Plan: M10 daily cycle
 
-**Status**: Draft
+**Status**: Draft as a milestone. The by-date brief route in T06 was not
+built. Briefs are `GET /v1/admin/briefs` only. Mail is `ses:SendEmail` and
+`ses:SendRawEmail` through the mail kit. Current routes and keys are in
+`reference.md`.
 **Zone**: red (`holds.py`, order submission, SES policy, schedules,
 routes)
 

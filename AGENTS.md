@@ -7,7 +7,7 @@ Applies to Cursor agents working in this repository. Path-scoped rules in `.curs
 ## Bootstrap
 
 1. Always-applied constraints are in `.cursor/rules/00-repository-core.mdc`.
-2. Read `docs/plans/00-overview.md` and `docs/plans/reference.md` before changing the system. `docs/architecture/overview.md` replaces the overview once milestone 2 writes it.
+2. Read `docs/architecture/overview.md` for the current shape. Read `docs/plans/00-overview.md` and `docs/plans/reference.md` before changing names, routes, or schedules.
 
 ## Zones
 
@@ -22,8 +22,10 @@ Autonomy follows blast radius. The map is `docs/architecture/zones.md`. The stri
 | Service | Path | Dev command | Port |
 | --- | --- | --- | --- |
 | Public www | `apps/public_www/` | `npm run dev` | 5173 |
-| Admin console | `apps/admin_web/` | `npm run dev` | 5174 |
+| Admin console | `apps/admin_web/` | `npm run dev -- --port 5174` | 5174 |
 | Admin fixtures | `apps/admin_web/` | `npm run dev:mock` | 5174 |
+
+`npm run dev` in the admin app does not set a port, so Vite takes 5173 and collides with the public site. Pass `--port 5174`. `dev:mock` already listens on 5174.
 
 Copy `apps/admin_web/.env.example` to `.env` for a real API. `npm run dev:mock` needs no AWS. Read `.cursor/skills/cursor-cloud/SKILL.md` before running services.
 

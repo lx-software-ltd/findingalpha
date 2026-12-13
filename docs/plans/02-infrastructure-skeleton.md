@@ -1,6 +1,9 @@
 # Plan: M02 infrastructure skeleton
 
-**Status**: Built. The password bootstrap user and TOTP enrolment described below were removed. Sign-in is Google only.
+**Status**: Built. The password bootstrap user and TOTP enrolment described
+below were removed. Sign-in is Google only. A manual CDK Bootstrap workflow
+now exists for the existing `siutindei` qualifier. T16 below still says no
+bootstrap workflow exists.
 **Zone**: red
 
 ## Goal

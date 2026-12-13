@@ -16,22 +16,23 @@ except `contracts/roadmap.json` alone. It can also be started with
 **Run workflow**. Re-running a failed attempt uses the workflow from
 that attempt. A fix to the workflow needs a new run.
 
-1. **GitHub environment** — variables `AWS_REGION`,
-   `CDK_BOOTSTRAP_QUALIFIER` (`siutindei`), `CDK_PARAM_FILE`,
-   `ADMIN_WEB_DOMAIN_NAME`, `ADMIN_WEB_CERTIFICATE_ARN`,
-   `ADMIN_GOOGLE_CLIENT_ID`, and optionally `ADMIN_WAF_WEB_ACL_ARN`,
-   `ADMIN_COGNITO_CUSTOM_DOMAIN_NAME`, and
+1. **GitHub environment** — organization variables `AWS_REGION`,
+   `CDK_BOOTSTRAP_QUALIFIER` (`siutindei`), and `CDK_PARAM_FILE`.
+   `AWS_ACCOUNT_ID` is an organization secret. Workflows read
+   `secrets.AWS_ACCOUNT_ID`. Environment `production` variables:
+   `ADMIN_WEB_DOMAIN_NAME`, `ADMIN_GOOGLE_CLIENT_ID`, and optionally
+   `ADMIN_WAF_WEB_ACL_ARN`, `ADMIN_COGNITO_CUSTOM_DOMAIN_NAME`, and
    `ADMIN_COGNITO_CUSTOM_DOMAIN_CERTIFICATE_ARN` (both required together
-   to create Hosted UI on `auth.<domain>`). Repository variable
-   `AWS_ACCOUNT_ID`. Environment secrets `ADMIN_GOOGLE_CLIENT_SECRET`
-   and `ADMIN_FEDERATED_EMAIL_ALLOWLIST` (comma-separated lower-case
-   emails that receive `admin`). The workflow stops immediately when the
-   domain, the certificate, or the account id is empty, when the
-   allow-list is empty as both a secret and a variable, or when exactly
-   one of the two Cognito custom-domain variables is set. A set secret
-   is used. The variable is the fallback. The account id is a variable
-   on purpose: the first settings block shows it and later lines are
-   masked, with no warning. An email read from a variable warns.
+   to create Hosted UI on `auth.<domain>`). `ADMIN_WEB_CERTIFICATE_ARN`
+   is a production secret. A variable of the same name still works and
+   the log warns until that variable is deleted. Environment secrets
+   `ADMIN_GOOGLE_CLIENT_SECRET` and `ADMIN_FEDERATED_EMAIL_ALLOWLIST`
+   (comma-separated lower-case emails that receive `admin`). The
+   workflow stops immediately when the domain, the certificate, or the
+   account id is empty, when the allow-list is empty as both a secret
+   and a variable, or when exactly one of the two Cognito custom-domain
+   settings is set. A set secret is used. The variable is the fallback.
+   An email read from a variable warns.
    **Deploy Admin Web** reads `UserPoolClientId`, `CognitoDomain`, and
    `AdminApiBaseUrl` from the `findingalpha` stack via describe-stacks
    (`CognitoDomain` has no export). When both custom-domain vars are set,
@@ -58,7 +59,7 @@ not authorized.**). The variable is the complete admin list.
 
 ## 1. CDK Bootstrap and ACM
 
-Do not bootstrap. The qualifier `siutindei` is already in place. See
+Do not bootstrap a second qualifier. The qualifier `siutindei` is already in place. A manual **CDK Bootstrap** workflow can repair that qualifier. See
 [`setup.md`](./setup.md#3-cdk-bootstrap).
 
 The owner requests a certificate for `admin.<domain>` in **us-east-1**,
@@ -67,17 +68,19 @@ validates it by DNS in Cloudflare with the proxy disabled, waits for
 
 ## 2. Deploy admin infrastructure
 
-Run **Deploy Backend**. Confirm both stacks finish:
+Run **Deploy Backend**. Confirm these stacks finish:
 
 - `findingalpha` — Cognito, DynamoDB, S3, HTTP API, the `findingalpha-tick` schedule
 - `findingalpha-admin-web` — S3 origin and CloudFront for the SPA
+
+When the public domain and certificate are set, the same workflow also deploys `findingalpha-public-www`. See [`public-website.md`](./public-website.md).
 
 **Deploy Admin Web** reads `UserPoolClientId`, `CognitoDomain` (the full
 `https://` origin), and `AdminApiBaseUrl` from `findingalpha` when it
 builds the SPA. The CloudFront domain is the DNS target for
 `admin.<domain>`.
 
-The deploy command names both stacks and does not use `--exclusively`.
+The deploy names the stacks for this run and does not use `--exclusively`.
 The web stack imports the API origin from the backend stack.
 
 If a deploy leaves `findingalpha` in `UPDATE_ROLLBACK_FAILED` on a

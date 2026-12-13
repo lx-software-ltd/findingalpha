@@ -12,3 +12,4 @@ change code.
 | [`backtest-2017-2026.md`](backtest-2017-2026.md) | Screen backtest 2017–2026 |
 | [`committee-models.md`](committee-models.md) | Committee model choice |
 | [`alpaca-paper.md`](alpaca-paper.md) | Alpaca paper trading API |
+| [`leverage-overlay.md`](leverage-overlay.md) | Leverage step rule, not a stored replay |

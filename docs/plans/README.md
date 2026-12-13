@@ -39,9 +39,13 @@ dashboard's Roadmap page shows those ids, so do not renumber them.
 | File | What it covers |
 | --- | --- |
 | [`data-precision-followups.md`](data-precision-followups.md) | Follow-ups on data precision |
+| [`data-precision-review-fixes.md`](data-precision-review-fixes.md) | Fix the data-precision review findings |
 | [`2026-11-24-bandit-application-asserts.md`](2026-11-24-bandit-application-asserts.md) | Reviewed asserts Bandit still reports in engine code |
+| [`2026-11-24-public-www-lighthouse-ci.md`](2026-11-24-public-www-lighthouse-ci.md) | Lighthouse CI for the public logo site |
 | [`2026-11-25-code-scanning-alerts.md`](2026-11-25-code-scanning-alerts.md) | Clear the open Semgrep alerts on secret reads and the data-source probe |
+| [`2026-11-26-api-review-r3-f1.md`](2026-11-26-api-review-r3-f1.md) | Deny a DynamoDB error from the public API authorizer and tidy the wire codec |
 | [`2026-11-26-semgrep-category.md`](2026-11-26-semgrep-category.md) | Upload Semgrep to the category the open alerts already use |
+| [`2026-11-27-boto3-pin.md`](2026-11-27-boto3-pin.md) | Accept the engine boto3 and botocore 1.44.7 pin |
 | [`2026-11-27-dependabot-batch.md`](2026-11-27-dependabot-batch.md) | Open one pull request for routine Dependabot updates |
 | [`2026-11-30-admin-sidebar-toggle.md`](2026-11-30-admin-sidebar-toggle.md) | Hide and show the admin navigation rail |
 | [`2026-11-30-committee-dynamodb-decimals.md`](2026-11-30-committee-dynamodb-decimals.md) | Convert floats before DynamoDB writes so committee cases save |
@@ -65,11 +69,21 @@ dashboard's Roadmap page shows those ids, so do not renumber them.
 | [`2026-12-01-committee-trend-facts.md`](2026-12-01-committee-trend-facts.md) | Precompute the year-on-year change, cache the day's reads, replay DXC and CF at full size |
 | [`2026-12-01-committee-decline-buy.md`](2026-12-01-committee-decline-buy.md) | Refuse a buy when both year-on-year figures are negative |
 | [`2026-12-01-boto3-pin.md`](2026-12-01-boto3-pin.md) | Accept the engine boto3 and botocore 1.44.9 pin |
+| [`2026-12-03-committee-review-fixes.md`](2026-12-03-committee-review-fixes.md) | Correct the committee close-out |
 | [`2026-12-04-ses-send.md`](2026-12-04-ses-send.md) | Let EngineFn send the brief from one address when a domain is set |
 | [`2026-12-04-brief-email-on.md`](2026-12-04-brief-email-on.md) | Turn the BriefEmailEnabled stack parameter on |
 | [`2026-12-04-paper-trading-on.md`](2026-12-04-paper-trading-on.md) | Turn paper TradingEnabled on and confirm broker_setup from System |
+| [`2026-12-04-paper-cycle-fixes.md`](2026-12-04-paper-cycle-fixes.md) | Paper cycle review fixes |
+| [`2026-12-04-rebalance-chain.md`](2026-12-04-rebalance-chain.md) | Rebalance chain and the daily brief |
+| [`2026-12-05-brief-email-subject.md`](2026-12-05-brief-email-subject.md) | Brief email subject format |
+| [`2026-12-05-paper-cycle-fixes.md`](2026-12-05-paper-cycle-fixes.md) | Paper cycle fixes and the return rules |
+| [`2026-12-05-stale-trailing-figures.md`](2026-12-05-stale-trailing-figures.md) | Stale trailing figures and the displayed schedules |
 | [`2026-12-07-boto3-pin.md`](2026-12-07-boto3-pin.md) | Accept the engine boto3 and botocore 1.44.15 pin |
+| [`2026-12-08-partner-key-use-mail.md`](2026-12-08-partner-key-use-mail.md) | Report a partner-key use to the shared mailer |
+| [`2026-12-11-mail-kit-findingalpha.md`](2026-12-11-mail-kit-findingalpha.md) | Send the brief and job-failed mail through the mail kit |
 | [`2026-12-11-mail-kit-findingalpha-review.md`](2026-12-11-mail-kit-findingalpha-review.md) | Grant raw send, and fix the brief and job-mail review findings |
+| [`2026-12-12-holds-phone-veto.md`](2026-12-12-holds-phone-veto.md) | Keep the Holds veto reachable on a phone |
+| [`2026-12-12-remove-dead-code.md`](2026-12-12-remove-dead-code.md) | Remove unused admin helpers and engine accessors |
 
 ## Status values
 

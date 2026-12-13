@@ -3,8 +3,9 @@
 One-time prerequisites for **Deploy Backend** and **Deploy Admin Web**.
 Do these before [`admin-website.md`](./admin-website.md).
 
-This repository does not create a CDK bootstrap and has no bootstrap
-workflow. It reuses the existing bootstrap with qualifier `siutindei`.
+This repository reuses the existing bootstrap with qualifier `siutindei`.
+A manual **CDK Bootstrap** workflow can repair that qualifier. It is not
+part of a normal deploy.
 
 ## 1. GitHub OIDC provider
 
@@ -79,9 +80,12 @@ prefix. That is an owner check, not something this repository can grant.
 
 ## 3. CDK Bootstrap
 
-Already done, with qualifier `siutindei`, in the account and region
-these stacks use. Do not run `cdk bootstrap` again from this repository.
-There is no **CDK Bootstrap** workflow here.
+The qualifier `siutindei` is already in place for the account and region
+these stacks use. Do not bootstrap a second qualifier.
+
+**CDK Bootstrap** (`.github/workflows/cdk-bootstrap.yml`) is manual. It
+reads `CDK_BOOTSTRAP_QUALIFIER`, `AWS_REGION`, and the organization
+secret `AWS_ACCOUNT_ID`. Leave the qualifier as `siutindei`.
 
 The deploy jobs read `/cdk-bootstrap/siutindei/version` when
 `CDK_BOOTSTRAP_QUALIFIER` is `siutindei`. CloudFront certificates for
@@ -118,8 +122,8 @@ Secrets:
 | --- | --- | --- |
 | `ADMIN_GOOGLE_CLIENT_SECRET` | Environment `production` | Google OAuth client secret (`noEcho`). |
 | `ADMIN_FEDERATED_EMAIL_ALLOWLIST` | Environment `production` | Comma-separated lower-case emails that may sign in with Google. The variable is the fallback until this secret exists, and the job warns while it is used. |
-| `BRIEF_RECIPIENT_EMAIL` | Environment `production` | Where the daily email will go. Unset until that milestone. |
-| `SEC_CONTACT_EMAIL` | Environment `production` | Contact address in the SEC User-Agent. Unset until ingest. |
+| `BRIEF_RECIPIENT_EMAIL` | Environment `production` | Where the daily brief goes. |
+| `SEC_CONTACT_EMAIL` | Environment `production` | Contact address in the SEC User-Agent. |
 
 Do not put any of these values in git. Copy an email variable into the
 secret of the same name, then delete the variable. Until the secret

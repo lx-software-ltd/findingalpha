@@ -1,6 +1,8 @@
 # Plan: findingalpha build overview
 
-**Status**: Draft
+**Status**: The decisions in this file still hold. Milestone progress is in
+`contracts/roadmap.json`. Current names, routes, and schedules are in
+`reference.md`. The running shape is `docs/architecture/overview.md`.
 **Zone**: red (most milestones touch infrastructure, contracts or money paths)
 
 This file is the map. A developer who has never seen the project should
