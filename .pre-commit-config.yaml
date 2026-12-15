@@ -20,7 +20,7 @@ repos:
       - id: detect-private-key
 
   - repo: https://github.com/lx-software-ltd/actions
-    rev: 36da2f8a7578d0604fa94a8da30769433f35e9a0
+    rev: be184b20dcef69d97eaee33ecaf8dd8222d07ce4
     hooks:
       - id: check-pii
       - id: validate-agent-rules
