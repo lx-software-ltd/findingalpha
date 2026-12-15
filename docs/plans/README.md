@@ -84,6 +84,7 @@ dashboard's Roadmap page shows those ids, so do not renumber them.
 | [`2026-12-11-mail-kit-findingalpha-review.md`](2026-12-11-mail-kit-findingalpha-review.md) | Grant raw send, and fix the brief and job-mail review findings |
 | [`2026-12-12-holds-phone-veto.md`](2026-12-12-holds-phone-veto.md) | Keep the Holds veto reachable on a phone |
 | [`2026-12-12-remove-dead-code.md`](2026-12-12-remove-dead-code.md) | Remove unused admin helpers and engine accessors |
+| [`2026-12-15-boto3-pin.md`](2026-12-15-boto3-pin.md) | Keep engine boto3 patch bumps on the checked 1.44 line |
 
 ## Status values
 
