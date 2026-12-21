@@ -21,23 +21,23 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Node.js
-        uses: lx-software-ltd/actions/setup-node@be184b20dcef69d97eaee33ecaf8dd8222d07ce4 # main 2026-12-08
+        uses: lx-software-ltd/actions/setup-node@cff8ee79b951fbda0dba1fbe90e5fe825875587f # main 2026-12-08
         with:
           cache: npm
           working-directory: backend/infrastructure
           install: "false"
 
       - name: Set up Python
-        uses: lx-software-ltd/actions/setup-python@be184b20dcef69d97eaee33ecaf8dd8222d07ce4 # main 2026-12-08
+        uses: lx-software-ltd/actions/setup-python@cff8ee79b951fbda0dba1fbe90e5fe825875587f # main 2026-12-08
 
       - name: Configure AWS credentials
-        uses: lx-software-ltd/actions/aws-oidc@be184b20dcef69d97eaee33ecaf8dd8222d07ce4 # main 2026-12-08
+        uses: lx-software-ltd/actions/aws-oidc@cff8ee79b951fbda0dba1fbe90e5fe825875587f # main 2026-12-08
         with:
           account-id: ${{ secrets.AWS_ACCOUNT_ID }}
           region: ${{ vars.AWS_REGION }}
 
       - name: Bootstrap CDK
-        uses: lx-software-ltd/actions/cdk-bootstrap@be184b20dcef69d97eaee33ecaf8dd8222d07ce4 # main 2026-12-08
+        uses: lx-software-ltd/actions/cdk-bootstrap@cff8ee79b951fbda0dba1fbe90e5fe825875587f # main 2026-12-08
         with:
           working-directory: backend/infrastructure
           account-id: ${{ secrets.AWS_ACCOUNT_ID }}

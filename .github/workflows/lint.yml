@@ -25,10 +25,10 @@ jobs:
           fetch-depth: 0
 
       - name: Set up Python
-        uses: lx-software-ltd/actions/setup-python@be184b20dcef69d97eaee33ecaf8dd8222d07ce4 # main 2026-12-08
+        uses: lx-software-ltd/actions/setup-python@cff8ee79b951fbda0dba1fbe90e5fe825875587f # main 2026-12-08
 
       - name: Run harness checks
-        uses: lx-software-ltd/actions/agent-harness@be184b20dcef69d97eaee33ecaf8dd8222d07ce4 # main 2026-12-08
+        uses: lx-software-ltd/actions/agent-harness@cff8ee79b951fbda0dba1fbe90e5fe825875587f # main 2026-12-08
 
   repo-checks:
     name: Repository checks
@@ -40,10 +40,10 @@ jobs:
           fetch-depth: 0
 
       - name: Set up Python
-        uses: lx-software-ltd/actions/setup-python@be184b20dcef69d97eaee33ecaf8dd8222d07ce4 # main 2026-12-08
+        uses: lx-software-ltd/actions/setup-python@cff8ee79b951fbda0dba1fbe90e5fe825875587f # main 2026-12-08
 
       - name: Set up Node.js
-        uses: lx-software-ltd/actions/setup-node@be184b20dcef69d97eaee33ecaf8dd8222d07ce4 # main 2026-12-08
+        uses: lx-software-ltd/actions/setup-node@cff8ee79b951fbda0dba1fbe90e5fe825875587f # main 2026-12-08
         with:
           install: "false"
 
@@ -61,14 +61,14 @@ jobs:
 
 
       - name: Set up Python
-        uses: lx-software-ltd/actions/setup-python@be184b20dcef69d97eaee33ecaf8dd8222d07ce4 # main 2026-12-08
+        uses: lx-software-ltd/actions/setup-python@cff8ee79b951fbda0dba1fbe90e5fe825875587f # main 2026-12-08
         with:
           # template:set
           requirements: ""
           # template:end
 
       - name: Set up Node.js
-        uses: lx-software-ltd/actions/setup-node@be184b20dcef69d97eaee33ecaf8dd8222d07ce4 # main 2026-12-08
+        uses: lx-software-ltd/actions/setup-node@cff8ee79b951fbda0dba1fbe90e5fe825875587f # main 2026-12-08
         with:
           install: "false"
 
@@ -93,7 +93,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Node.js
-        uses: lx-software-ltd/actions/setup-node@be184b20dcef69d97eaee33ecaf8dd8222d07ce4 # main 2026-12-08
+        uses: lx-software-ltd/actions/setup-node@cff8ee79b951fbda0dba1fbe90e5fe825875587f # main 2026-12-08
         with:
           cache: npm
           working-directory: apps/admin_web
@@ -110,7 +110,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Node.js
-        uses: lx-software-ltd/actions/setup-node@be184b20dcef69d97eaee33ecaf8dd8222d07ce4 # main 2026-12-08
+        uses: lx-software-ltd/actions/setup-node@cff8ee79b951fbda0dba1fbe90e5fe825875587f # main 2026-12-08
         with:
           cache: npm
           working-directory: apps/public_www
@@ -127,13 +127,13 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Node.js
-        uses: lx-software-ltd/actions/setup-node@be184b20dcef69d97eaee33ecaf8dd8222d07ce4 # main 2026-12-08
+        uses: lx-software-ltd/actions/setup-node@cff8ee79b951fbda0dba1fbe90e5fe825875587f # main 2026-12-08
         with:
           cache: npm
           working-directory: backend/infrastructure
 
       - name: Set up Python
-        uses: lx-software-ltd/actions/setup-python@be184b20dcef69d97eaee33ecaf8dd8222d07ce4 # main 2026-12-08
+        uses: lx-software-ltd/actions/setup-python@cff8ee79b951fbda0dba1fbe90e5fe825875587f # main 2026-12-08
 
 
       - name: Lint CDK
@@ -164,7 +164,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Node.js
-        uses: lx-software-ltd/actions/setup-node@be184b20dcef69d97eaee33ecaf8dd8222d07ce4 # main 2026-12-08
+        uses: lx-software-ltd/actions/setup-node@cff8ee79b951fbda0dba1fbe90e5fe825875587f # main 2026-12-08
 
       - name: Type-check Node apps
         run: |
@@ -186,7 +186,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Check workflows
-        uses: lx-software-ltd/actions/workflow-conformance@be184b20dcef69d97eaee33ecaf8dd8222d07ce4 # main 2026-12-08
+        uses: lx-software-ltd/actions/workflow-conformance@cff8ee79b951fbda0dba1fbe90e5fe825875587f # main 2026-12-08
 
   node-lockfiles:
     name: Check Node.js lockfiles
@@ -196,10 +196,10 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Node.js
-        uses: lx-software-ltd/actions/setup-node@be184b20dcef69d97eaee33ecaf8dd8222d07ce4 # main 2026-12-08
+        uses: lx-software-ltd/actions/setup-node@cff8ee79b951fbda0dba1fbe90e5fe825875587f # main 2026-12-08
 
       - name: Validate package-lock.json
-        uses: lx-software-ltd/actions/node-lockfiles@be184b20dcef69d97eaee33ecaf8dd8222d07ce4 # main 2026-12-08
+        uses: lx-software-ltd/actions/node-lockfiles@cff8ee79b951fbda0dba1fbe90e5fe825875587f # main 2026-12-08
         with:
           # template:set
           directories: |
@@ -216,7 +216,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Check requirement pins
-        uses: lx-software-ltd/actions/python-requirements-pins@be184b20dcef69d97eaee33ecaf8dd8222d07ce4 # main 2026-12-08
+        uses: lx-software-ltd/actions/python-requirements-pins@cff8ee79b951fbda0dba1fbe90e5fe825875587f # main 2026-12-08
         with:
           # template:set
           files: |
@@ -244,6 +244,6 @@ jobs:
     if: always()
     steps:
       - name: Require every lint job
-        uses: lx-software-ltd/actions/require-jobs@be184b20dcef69d97eaee33ecaf8dd8222d07ce4 # main 2026-12-08
+        uses: lx-software-ltd/actions/require-jobs@cff8ee79b951fbda0dba1fbe90e5fe825875587f # main 2026-12-08
         with:
           needs-json: ${{ toJson(needs) }}
