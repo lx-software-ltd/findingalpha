@@ -125,3 +125,16 @@ class SyncActionsPinTest(unittest.TestCase):
         self.assertNotIn("frozen:", pre_commit)
         hook = (ROOT / ".pre-commit-config.yaml").read_text(encoding="utf-8")
         self.assertIn(r".github/workflows/.*\.ya?ml", hook)
+
+    def test_dependabot_keeps_engine_boto_on_the_checked_line(self) -> None:
+        text = (ROOT / ".github" / "dependabot.yml").read_text(encoding="utf-8")
+        pip = text.split('package-ecosystem: "pip"\n', 1)[1]
+        self.assertIn('directory: "/backend/lambda/engine"\n', pip)
+        self.assertIn('dependency-name: "boto3"\n', pip)
+        self.assertIn('dependency-name: "botocore"\n', pip)
+        self.assertIn(
+            'update-types: ["version-update:semver-minor", "version-update:semver-major"]\n',
+            pip,
+        )
+        ignored = 'update-types: ["version-update:semver-minor", "version-update:semver-major"]\n'
+        self.assertEqual(pip.count(ignored), 2)

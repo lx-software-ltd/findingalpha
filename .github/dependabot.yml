@@ -160,3 +160,10 @@ updates:
       pip:
         patterns:
           - "*"
+    # Engine pins stay on the checked 1.44 line. A 1.45 bump fails
+    # test_boto3_pin.py. Patch bumps on 1.44 still open.
+    ignore:
+      - dependency-name: "boto3"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: "botocore"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]

@@ -22,6 +22,13 @@ on:
 permissions:
   contents: read
 
+# Leave the set block empty to assume GitHubActionsRole. Set DEPLOY_ROLE_NAME
+# to assume a different role. Do not copy a sample role name into the block.
+env:
+  DEPLOY_ROLE_FALLBACK: GitHubActionsRole
+  # template:set
+  # template:end
+
 concurrency:
   group: cdk-diff-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -42,13 +49,13 @@ jobs:
 
 
       - name: Set up Node.js
-        uses: lx-software-ltd/actions/setup-node@be184b20dcef69d97eaee33ecaf8dd8222d07ce4 # main 2026-12-08
+        uses: lx-software-ltd/actions/setup-node@cff8ee79b951fbda0dba1fbe90e5fe825875587f # main 2026-12-16
         with:
           cache: npm
           working-directory: backend/infrastructure
 
       - name: Set up Python
-        uses: lx-software-ltd/actions/setup-python@be184b20dcef69d97eaee33ecaf8dd8222d07ce4 # main 2026-12-08
+        uses: lx-software-ltd/actions/setup-python@cff8ee79b951fbda0dba1fbe90e5fe825875587f # main 2026-12-16
 
       - name: Determine deployment region
         id: region
@@ -59,11 +66,11 @@ jobs:
 
       - name: Configure AWS credentials
         id: aws
-        uses: lx-software-ltd/actions/aws-oidc@be184b20dcef69d97eaee33ecaf8dd8222d07ce4 # main 2026-12-08
+        uses: lx-software-ltd/actions/aws-oidc@cff8ee79b951fbda0dba1fbe90e5fe825875587f # main 2026-12-16
         with:
           account-id: ${{ secrets.AWS_ACCOUNT_ID }}
           region: ${{ steps.region.outputs.region }}
-          role-name: GitHubActionsRole
+          role-name: ${{ env.DEPLOY_ROLE_NAME || env.DEPLOY_ROLE_FALLBACK }}
           required: "true"
 
       - name: Set up QEMU for arm64 Lambda bundling
@@ -74,7 +81,7 @@ jobs:
 
       - name: Check CDK Bootstrap status
         if: steps.aws.outputs.ready == 'true'
-        uses: lx-software-ltd/actions/cdk-bootstrap-check@be184b20dcef69d97eaee33ecaf8dd8222d07ce4 # main 2026-12-08
+        uses: lx-software-ltd/actions/cdk-bootstrap-check@cff8ee79b951fbda0dba1fbe90e5fe825875587f # main 2026-12-16
         with:
           qualifier: ${{ vars.CDK_BOOTSTRAP_QUALIFIER }}
           region: ${{ steps.region.outputs.region }}
@@ -94,7 +101,7 @@ jobs:
 
       - name: Run CDK diff
         if: steps.aws.outputs.ready == 'true' && steps.prep.outputs.run == 'true'
-        uses: lx-software-ltd/actions/cdk-diff@be184b20dcef69d97eaee33ecaf8dd8222d07ce4 # main 2026-12-08
+        uses: lx-software-ltd/actions/cdk-diff@cff8ee79b951fbda0dba1fbe90e5fe825875587f # main 2026-12-16
         with:
           working-directory: backend/infrastructure
           stacks: ${{ steps.prep.outputs.stacks }}
@@ -137,13 +144,13 @@ jobs:
 
 
       - name: Set up Node.js
-        uses: lx-software-ltd/actions/setup-node@be184b20dcef69d97eaee33ecaf8dd8222d07ce4 # main 2026-12-08
+        uses: lx-software-ltd/actions/setup-node@cff8ee79b951fbda0dba1fbe90e5fe825875587f # main 2026-12-16
         with:
           cache: npm
           working-directory: backend/infrastructure
 
       - name: Set up Python
-        uses: lx-software-ltd/actions/setup-python@be184b20dcef69d97eaee33ecaf8dd8222d07ce4 # main 2026-12-08
+        uses: lx-software-ltd/actions/setup-python@cff8ee79b951fbda0dba1fbe90e5fe825875587f # main 2026-12-16
 
       - name: Determine deployment region
         id: region
@@ -153,15 +160,22 @@ jobs:
         run: bash scripts/deploy/cdk-prepare.sh region
 
       - name: Refuse the deploy role on a pull request
-        if: vars.AWS_DIFF_ROLE_NAME == 'GitHubActionsRole'
+        env:
+          DIFF_ROLE_NAME: ${{ vars.AWS_DIFF_ROLE_NAME }}
         run: |
-          echo "::error::AWS_DIFF_ROLE_NAME must name a read-only role. A pull request does not assume GitHubActionsRole."
-          exit 1
+          deploy_role="${DEPLOY_ROLE_NAME:-${DEPLOY_ROLE_FALLBACK:-GitHubActionsRole}}"
+          if [ -z "${DIFF_ROLE_NAME}" ]; then
+            exit 0
+          fi
+          if [ "${DIFF_ROLE_NAME}" = "GitHubActionsRole" ] || [ "${DIFF_ROLE_NAME}" = "${deploy_role}" ]; then
+            echo "::error::AWS_DIFF_ROLE_NAME must name a read-only role. A pull request does not assume ${deploy_role}."
+            exit 1
+          fi
 
       - name: Configure AWS credentials
         id: aws
         if: vars.AWS_DIFF_ROLE_NAME != ''
-        uses: lx-software-ltd/actions/aws-oidc@be184b20dcef69d97eaee33ecaf8dd8222d07ce4 # main 2026-12-08
+        uses: lx-software-ltd/actions/aws-oidc@cff8ee79b951fbda0dba1fbe90e5fe825875587f # main 2026-12-16
         with:
           account-id: ${{ secrets.AWS_ACCOUNT_ID }}
           region: ${{ steps.region.outputs.region }}
@@ -171,7 +185,7 @@ jobs:
       - name: Note when a pull request diff did not run
         if: steps.aws.outputs.ready != 'true'
         run: |
-          echo "::warning::This pull request did not assume a role. Set AWS_DIFF_ROLE_NAME to a read-only role that trusts only pull_request. GitHubActionsRole is not assumed from a pull request."
+          echo "::warning::This pull request did not assume a role. Set AWS_DIFF_ROLE_NAME to a read-only role that trusts only pull_request. The deploy role is not assumed from a pull request."
 
       - name: Set up QEMU for arm64 Lambda bundling
         if: steps.aws.outputs.ready == 'true'
@@ -181,7 +195,7 @@ jobs:
 
       - name: Check CDK Bootstrap status
         if: steps.aws.outputs.ready == 'true'
-        uses: lx-software-ltd/actions/cdk-bootstrap-check@be184b20dcef69d97eaee33ecaf8dd8222d07ce4 # main 2026-12-08
+        uses: lx-software-ltd/actions/cdk-bootstrap-check@cff8ee79b951fbda0dba1fbe90e5fe825875587f # main 2026-12-16
         with:
           qualifier: ${{ vars.CDK_BOOTSTRAP_QUALIFIER }}
           region: ${{ steps.region.outputs.region }}
@@ -201,7 +215,7 @@ jobs:
 
       - name: Run CDK diff
         if: steps.aws.outputs.ready == 'true' && steps.prep.outputs.run == 'true'
-        uses: lx-software-ltd/actions/cdk-diff@be184b20dcef69d97eaee33ecaf8dd8222d07ce4 # main 2026-12-08
+        uses: lx-software-ltd/actions/cdk-diff@cff8ee79b951fbda0dba1fbe90e5fe825875587f # main 2026-12-16
         with:
           working-directory: backend/infrastructure
           stacks: ${{ steps.prep.outputs.stacks }}
