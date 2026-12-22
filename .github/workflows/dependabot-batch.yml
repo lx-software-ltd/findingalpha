@@ -23,7 +23,7 @@ jobs:
       pull-requests: write
     steps:
       - name: Open the batch pull request
-        uses: lx-software-ltd/actions/dependabot-batch@be184b20dcef69d97eaee33ecaf8dd8222d07ce4 # main 2026-12-08
+        uses: lx-software-ltd/actions/dependabot-batch@cff8ee79b951fbda0dba1fbe90e5fe825875587f # main 2026-12-16
         with:
           mode: open
           start-gates: dispatch

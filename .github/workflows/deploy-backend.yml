@@ -17,6 +17,11 @@ on:
           - "findingalpha-admin-web"
           - "findingalpha-public-www"
           # template:end
+      deploy_confirm:
+        description: "Type prod when deploying a production stack if the product script requires that word. Leave empty when it does not."
+        required: false
+        default: ""
+        type: string
   push:
     branches:
       - main
@@ -31,6 +36,13 @@ on:
 
 permissions:
   contents: read
+
+# Leave the set block empty to assume GitHubActionsRole. Set DEPLOY_ROLE_NAME
+# to assume a different role. Do not copy a sample role name into the block.
+env:
+  DEPLOY_ROLE_FALLBACK: GitHubActionsRole
+  # template:set
+  # template:end
 
 concurrency:
   group: deploy-backend
@@ -50,13 +62,13 @@ jobs:
 
 
       - name: Set up Node.js
-        uses: lx-software-ltd/actions/setup-node@be184b20dcef69d97eaee33ecaf8dd8222d07ce4 # main 2026-12-08
+        uses: lx-software-ltd/actions/setup-node@cff8ee79b951fbda0dba1fbe90e5fe825875587f # main 2026-12-16
         with:
           cache: npm
           working-directory: backend/infrastructure
 
       - name: Set up Python
-        uses: lx-software-ltd/actions/setup-python@be184b20dcef69d97eaee33ecaf8dd8222d07ce4 # main 2026-12-08
+        uses: lx-software-ltd/actions/setup-python@cff8ee79b951fbda0dba1fbe90e5fe825875587f # main 2026-12-16
 
       - name: Determine deployment region
         id: region
@@ -67,10 +79,11 @@ jobs:
 
       - name: Configure AWS credentials
         id: aws
-        uses: lx-software-ltd/actions/aws-oidc@be184b20dcef69d97eaee33ecaf8dd8222d07ce4 # main 2026-12-08
+        uses: lx-software-ltd/actions/aws-oidc@cff8ee79b951fbda0dba1fbe90e5fe825875587f # main 2026-12-16
         with:
           account-id: ${{ secrets.AWS_ACCOUNT_ID }}
           region: ${{ steps.region.outputs.region }}
+          role-name: ${{ env.DEPLOY_ROLE_NAME || env.DEPLOY_ROLE_FALLBACK }}
 
       - name: Set up QEMU for arm64 Lambda bundling
         uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
@@ -79,7 +92,7 @@ jobs:
 
 
       - name: Check CDK bootstrap
-        uses: lx-software-ltd/actions/cdk-bootstrap-check@be184b20dcef69d97eaee33ecaf8dd8222d07ce4 # main 2026-12-08
+        uses: lx-software-ltd/actions/cdk-bootstrap-check@cff8ee79b951fbda0dba1fbe90e5fe825875587f # main 2026-12-16
         with:
           qualifier: ${{ vars.CDK_BOOTSTRAP_QUALIFIER }}
           region: ${{ steps.region.outputs.region }}
@@ -120,7 +133,7 @@ jobs:
 
 
       - name: Deploy stacks
-        uses: lx-software-ltd/actions/cdk-deploy@be184b20dcef69d97eaee33ecaf8dd8222d07ce4 # main 2026-12-08
+        uses: lx-software-ltd/actions/cdk-deploy@cff8ee79b951fbda0dba1fbe90e5fe825875587f # main 2026-12-16
         with:
           working-directory: backend/infrastructure
           plan-file: backend/infrastructure/cdk-plan.json

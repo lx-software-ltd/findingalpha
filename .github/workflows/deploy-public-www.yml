@@ -7,12 +7,21 @@ on:
   push:
     branches:
       - main
+    # template:set
     paths:
       - "apps/public_www/**"
       - ".github/workflows/deploy-public-www.yml"
+    # template:end
 
 permissions:
   contents: read
+
+# Leave the set block empty to assume GitHubActionsRole. Set DEPLOY_ROLE_NAME
+# to assume a different role. Do not copy a sample role name into the block.
+env:
+  DEPLOY_ROLE_FALLBACK: GitHubActionsRole
+  # template:set
+  # template:end
 
 concurrency:
   group: deploy-public-www
@@ -31,7 +40,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Node.js
-        uses: lx-software-ltd/actions/setup-node@be184b20dcef69d97eaee33ecaf8dd8222d07ce4 # main 2026-12-08
+        uses: lx-software-ltd/actions/setup-node@cff8ee79b951fbda0dba1fbe90e5fe825875587f # main 2026-12-16
         with:
           cache: npm
           working-directory: apps/public_www
@@ -45,13 +54,14 @@ jobs:
       # After the build. npm ci and the build must not see the deploy role.
       - name: Configure AWS credentials
         id: aws
-        uses: lx-software-ltd/actions/aws-oidc@be184b20dcef69d97eaee33ecaf8dd8222d07ce4 # main 2026-12-08
+        uses: lx-software-ltd/actions/aws-oidc@cff8ee79b951fbda0dba1fbe90e5fe825875587f # main 2026-12-16
         with:
           account-id: ${{ secrets.AWS_ACCOUNT_ID }}
           region: ${{ vars.AWS_REGION }}
+          role-name: ${{ env.DEPLOY_ROLE_NAME || env.DEPLOY_ROLE_FALLBACK }}
 
       - name: Deploy public website
-        uses: lx-software-ltd/actions/s3-cloudfront-deploy@be184b20dcef69d97eaee33ecaf8dd8222d07ce4 # main 2026-12-08
+        uses: lx-software-ltd/actions/s3-cloudfront-deploy@cff8ee79b951fbda0dba1fbe90e5fe825875587f # main 2026-12-16
         with:
           source: apps/public_www/dist
 # template:set
